@@ -2,15 +2,13 @@
 	<PropertyGroup>
 		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 		<PackageId>TesseractOCR</PackageId>
-		<Authors>Charles Weld &amp; Kees van Spelde</Authors>
+		<Authors>Kees van Spelde</Authors>
 		<Product>Tesseract</Product>
-		<Description>Tesseract 5.5.4 adds a new neural net (LSTM) based OCR engine which is focused on line recognition, but also still supports the legacy Tesseract OCR engine of Tesseract 3 
-which works by recognizing character patterns. Compatibility with Tesseract 3 is enabled by using the Legacy OCR Engine mode (--oem 0). It also needs traineddata files 
-which support the legacy engine, for example those from the tessdata repository.</Description>
+		<Description>TesseractOCR is a .NET wrapper for Tesseract 5.5.4 and Leptonica 1.87.0. Recognize text in images using LSTM or legacy OCR, preprocess images, inspect page layout and confidence at block, paragraph, line, word and symbol level, and visualize recognized regions. Export results as text, hOCR, ALTO, TSV and searchable PDF, among other formats. EnginePool supports concurrent recognition with reusable engines. Optional PDF packages add OCR for PDF input. Language data must be installed separately; legacy OCR requires compatible traineddata. Includes native libraries for Windows and Linux; additional platform dependencies may be required.</Description>
 		<Copyright>Copyright 2012-2021 Charles Weld - Copyright 2021-2027 Kees van Spelde</Copyright>
-		<PackageReleaseNotes>- Updated to Tesseract 5.5.4
-- Updated nuget packages
-- Includes EnginePool for concurrent OCR and optional PDF packages</PackageReleaseNotes>
+		<PackageReleaseNotes>- Visualize recognized blocks, paragraphs, lines, words or symbols on the page image, with confidence-colored outlines and optional scalable, anti-aliased percentage labels.
+- Format page and layout confidence values as percentages with two decimal places.
+- Use the optional TesseractOCRPdfImageMagick package as an alternative PDF input backend; it requires ImageMagick and a separate Ghostscript installation.</PackageReleaseNotes>
 		<PackageProjectUrl>https://github.com/Sicos1977/TesseractOCR</PackageProjectUrl>
 		<RepositoryUrl>https://github.com/Sicos1977/TesseractOCR</RepositoryUrl>
 		<PackageTags>Tesseract OCR text readable PDF</PackageTags>
@@ -19,10 +17,10 @@ which support the legacy engine, for example those from the tessdata repository.
 		<TargetFrameworks>netstandard20;netstandard21</TargetFrameworks>
 		<LangVersion>10.0</LangVersion>
 		<GeneratePackageOnBuild>True</GeneratePackageOnBuild>
-		<FileVersion>5.5.4.0</FileVersion>
-		<AssemblyVersion>5.5.4.0</AssemblyVersion>
+		<FileVersion>5.5.5.0</FileVersion>
+		<AssemblyVersion>5.5.5.0</AssemblyVersion>
 		<PackageRequireLicenseAcceptance>False</PackageRequireLicenseAcceptance>
-		<Version>5.5.4</Version>
+		<Version>5.5.5</Version>
 		<PackageIcon>ocr.png</PackageIcon>
 		<GenerateDocumentationFile>true</GenerateDocumentationFile>
 		<DocumentationFile>bin\$(Configuration)\$(TargetFramework)\$(AssemblyName).xml</DocumentationFile>
