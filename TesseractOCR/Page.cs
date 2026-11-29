@@ -271,11 +271,24 @@ public sealed class Page : DisposableBase
     /// <param name="showConfidence">Whether to draw the confidence as a rounded whole percentage.</param>
     /// <returns>A new 32-bit image. The caller must dispose it.</returns>
     /// <exception cref="ArgumentOutOfRangeException">The level is not a valid iterator level.</exception>
-    public unsafe Pix.Image GetHOcrImage(PageIteratorLevel level, bool showConfidence)
+    public Pix.Image GetHOcrImage(PageIteratorLevel level, bool showConfidence)
+    {
+        return GetHOcrImage(level, showConfidence, 12);
+    }
+
+    /// <summary>Returns a copy of the page with confidence-colored outlines and optional scaled labels.</summary>
+    /// <param name="level">The recognition level to outline.</param>
+    /// <param name="showConfidence">Whether to draw confidence labels.</param>
+    /// <param name="labelHeight">Label height in pixels, from 8 through 128.</param>
+    /// <returns>A new 32-bit image. The caller must dispose it.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The level or label height is invalid.</exception>
+    public unsafe Pix.Image GetHOcrImage(PageIteratorLevel level, bool showConfidence, int labelHeight)
     {
         VerifyNotDisposed();
         if (level < PageIteratorLevel.Block || level > PageIteratorLevel.Symbol)
             throw new ArgumentOutOfRangeException(nameof(level));
+        if (labelHeight < 8 || labelHeight > 128)
+            throw new ArgumentOutOfRangeException(nameof(labelHeight));
         if (Image.IsDisposed)
             throw new ObjectDisposedException(nameof(Image));
 
@@ -311,13 +324,13 @@ public sealed class Page : DisposableBase
                         continue;
 
                     var confidence = TessApi.Native.ResultIteratorGetConfidence(iterator, level);
-                    var color = confidence < 50 ? 0xff0000ffu : confidence < 80 ? 0xffa500ffu : 0x00ff00ffu;
+                    var color = confidence < 50 ? 0xbb2828ffu : confidence < 80 ? 0xc36a00ffu : 0x23804fffu;
                     boxes.Add((left, top, right, bottom, confidence, color));
                 } while (TessApi.Native.ResultIteratorNext(iterator, level) != Constants.False);
 
                 if (showConfidence)
                     foreach (var box in boxes)
-                        ConfidenceLabel.Draw(result, data, box.left, box.top, box.bottom, box.confidence);
+                        ConfidenceLabel.Draw(result, data, box.left, box.top, box.bottom, box.confidence, box.color, labelHeight);
 
                 var pixels = (uint*)data.PixData;
                 foreach (var box in boxes)

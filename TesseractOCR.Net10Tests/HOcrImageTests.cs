@@ -64,7 +64,7 @@ public unsafe class HOcrImageTests
             Assert.AreEqual(image.Height, annotated.Height);
             Assert.AreEqual(32, annotated.Depth);
             var first = elements[level][0];
-            var expected = first.confidence < 50 ? 0xff0000ffu : first.confidence < 80 ? 0xffa500ffu : 0x00ff00ffu;
+            var expected = first.confidence < 50 ? 0xbb2828ffu : first.confidence < 80 ? 0xc36a00ffu : 0x23804fffu;
             Assert.AreEqual(expected, Pixel(annotated, first.box.X1, first.box.Y1), $"Level {level}");
             Assert.AreEqual(expected, Pixel(withoutLabels, first.box.X1, first.box.Y1), $"Level {level}");
             var annotatedData = annotated.GetData();
@@ -80,7 +80,7 @@ public unsafe class HOcrImageTests
     }
 
     [TestMethod]
-    public void LabelShowsRoundedConfidenceAndCanBeDisabled()
+    public void LabelUsesBoxColorAndCanBeDisabledOrScaled()
     {
         using var engine = CreateEngine();
         using var image = LoadImage();
@@ -90,47 +90,70 @@ public unsafe class HOcrImageTests
             foreach (var block in blocks) Add(elements, block);
         Assert.AreEqual(1, elements.Count);
         var element = elements[0];
-        Assert.IsTrue(element.box.Y1 >= 12);
-        var label = ((int)Math.Round(element.confidence, MidpointRounding.AwayFromZero)).ToString(System.Globalization.CultureInfo.InvariantCulture) + "%";
-        var glyphs = new[] { "111101101101111", "010110010010111", "111001111100111", "111001111001111", "101101111001001", "111100111001111", "111100111101111", "111001001001001", "111101111101111", "111101111001111", "101001010100101" };
-        var left = Math.Max(0, Math.Min(element.box.X1, image.Width - (label.Length * 8 + 1)));
-        var top = element.box.Y1 - 12;
+        Assert.IsTrue(element.box.Y1 >= 24);
+        var color = element.confidence < 50 ? 0xbb2828ffu : element.confidence < 80 ? 0xc36a00ffu : 0x23804fffu;
         using var annotated = page.GetHOcrImage(PageIteratorLevel.Block);
-        using var enabled = page.GetHOcrImage(PageIteratorLevel.Block, true);
+        using var enabled = page.GetHOcrImage(PageIteratorLevel.Block, true, 12);
         using var disabled = page.GetHOcrImage(PageIteratorLevel.Block, false);
-        var differs = false;
-        for (var i = 0; i < label.Length; i++)
-        {
-            var glyph = glyphs[label[i] == '%' ? 10 : label[i] - '0'];
-            for (var y = 0; y < 5; y++)
-            for (var x = 0; x < 3; x++)
-            {
-                var px = left + 1 + i * 8 + 2 * x;
-                var py = top + 1 + 2 * y;
-                var expected = glyph[y * 3 + x] == '1' ? 0x000000ffu : 0xffffffffu;
-                Assert.AreEqual(expected, Pixel(annotated, px, py), $"Character {i}, pixel ({x},{y})");
-                Assert.AreEqual(expected, Pixel(enabled, px, py));
-                differs |= Pixel(disabled, px, py) != expected;
-            }
-        }
-        Assert.IsTrue(differs, "Disabling labels must leave the background unchanged.");
+        using var larger = page.GetHOcrImage(PageIteratorLevel.Block, true, 24);
+        Assert.IsTrue(annotated.Equals(enabled));
+        Assert.IsFalse(annotated.Equals(disabled));
+        Assert.IsFalse(annotated.Equals(larger));
+        Assert.AreEqual(color, Pixel(larger, element.box.X1, element.box.Y1));
+        var found = false;
+        for (var y = element.box.Y1 - 12; y < element.box.Y1; y++)
+        for (var x = element.box.X1; x < element.box.X1 + 20; x++)
+            found |= Pixel(annotated, x, y) == color;
+        Assert.IsTrue(found, "Label must use the box color.");
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => page.GetHOcrImage(PageIteratorLevel.Word, true, 7));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => page.GetHOcrImage(PageIteratorLevel.Word, true, 129));
     }
 
     [TestMethod]
-    public void LabelsFitAtImageEdgesAndClipOnTinyImages()
+    public void VectorLabelsRenderEachColorWithAntialiasingAndFitEdges()
     {
         var helper = typeof(Page).Assembly.GetType("TesseractOCR.Helpers.ConfidenceLabel")!;
         var draw = helper.GetMethod("Draw", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!;
-        using var image = Image.Create(40, 24, 32);
-        draw.Invoke(null, new object[] { image, image.GetData(), 39, 0, 7, 100f });
-        Assert.AreEqual(0xffffffffu, Pixel(image, 7, 7));
-        Assert.AreEqual(0x000000ffu, Pixel(image, 10, 8));
-        draw.Invoke(null, new object[] { image, image.GetData(), 39, 23, 24, 100f });
-        Assert.AreEqual(0xffffffffu, Pixel(image, 7, 11));
-        Assert.AreEqual(0x000000ffu, Pixel(image, 10, 12));
+        foreach (var color in new[] { 0xbb2828ffu, 0xc36a00ffu, 0x23804fffu })
+        foreach (var height in new[] { 8, 24, 128 })
+        {
+            using var image = Image.Create(500, 300, 32);
+            draw.Invoke(null, new object[] { image, image.GetData(), 499, 0, 7, 100f, color, height });
+            var full = false;
+            var partial = false;
+            for (var y = 7; y < 7 + height; y++)
+            for (var x = 0; x < image.Width; x++)
+            {
+                var pixel = Pixel(image, x, y);
+                full |= pixel == color;
+                partial |= pixel != 0 && pixel != 0xffffffffu && pixel != color;
+            }
+            Assert.IsTrue(full, $"Missing color {color:x} at height {height}");
+            Assert.IsTrue(partial, $"Missing anti-aliasing at height {height}");
+        }
+        using var bottomEdge = Image.Create(40, 24, 32);
+        draw.Invoke(null, new object[] { bottomEdge, bottomEdge.GetData(), 39, 23, 24, 100f, 0xff0000ffu, 12 });
+        Assert.AreEqual(0xffffffffu, Pixel(bottomEdge, 5, 11));
+        Assert.AreEqual(0u, Pixel(bottomEdge, 5, 10));
         using var tiny = Image.Create(2, 2, 32);
-        draw.Invoke(null, new object[] { tiny, tiny.GetData(), 0, 0, 1, 49.5f });
+        draw.Invoke(null, new object[] { tiny, tiny.GetData(), 0, 0, 1, 49.5f, 0xff0000ffu, 12 });
         Assert.AreEqual(0xffffffffu, Pixel(tiny, 0, 0));
+    }
+
+    [TestMethod]
+    public void VectorLabelsRoundConfidenceAndRenderDifferentDigits()
+    {
+        var helper = typeof(Page).Assembly.GetType("TesseractOCR.Helpers.ConfidenceLabel")!;
+        var draw = helper.GetMethod("Draw", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!;
+        using var roundedDown = Image.Create(100, 40, 32);
+        using var twelve = Image.Create(100, 40, 32);
+        using var roundedUp = Image.Create(100, 40, 32);
+        using var thirteen = Image.Create(100, 40, 32);
+        foreach (var item in new[] { (roundedDown, 12.49f), (twelve, 12f), (roundedUp, 12.5f), (thirteen, 13f) })
+            draw.Invoke(null, new object[] { item.Item1, item.Item1.GetData(), 0, 24, 30, item.Item2, 0xff0000ffu, 24 });
+        Assert.IsTrue(roundedDown.Equals(twelve));
+        Assert.IsTrue(roundedUp.Equals(thirteen));
+        Assert.IsFalse(twelve.Equals(thirteen));
     }
 
     [TestMethod]
@@ -158,7 +181,7 @@ public unsafe class HOcrImageTests
         var corner = Data.GetDataByte((uint*)before.PixData, 0);
         using var annotated = page.GetHOcrImage();
         Assert.AreEqual(originalPixel, Data.GetDataByte((uint*)before.PixData + box.Y1 * before.WordsPerLine, box.X1));
-        var expectedColor = confidence < 50 ? 0xff0000ffu : confidence < 80 ? 0xffa500ffu : 0x00ff00ffu;
+        var expectedColor = confidence < 50 ? 0xbb2828ffu : confidence < 80 ? 0xc36a00ffu : 0x23804fffu;
         Assert.AreEqual(expectedColor, Pixel(annotated, box.X1, box.Y1));
         Assert.AreEqual((corner << 24) | (corner << 16) | (corner << 8), Pixel(annotated, 0, 0) & 0xffffff00u);
         using var noLabels = page.GetHOcrImage(showConfidence: false);

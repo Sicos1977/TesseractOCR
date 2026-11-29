@@ -88,9 +88,15 @@ using var annotated = page.GetHOcrImage(PageIteratorLevel.Word);
 annotated.Save("recognized.png", ImageFormat.Png);
 // To omit the percentage labels:
 using var boxesOnly = page.GetHOcrImage(PageIteratorLevel.Word, showConfidence: false);
+// Use larger labels when rendering a high-resolution image:
+using var largerLabels = page.GetHOcrImage(PageIteratorLevel.Word, showConfidence: true, labelHeight: 24);
 ```
 
-Choose `Block`, `Paragraph`, `TextLine`, `Word`, or `Symbol` to draw one level at a time. Outlines are red below 50% confidence, orange from 50% to below 80%, and green at 80% or above. By default, labels show confidence rounded to a whole percentage; pass `showConfidence: false` to omit them. Labels can overlap on dense pages or be clipped on very small images. The boxes use Tesseract's recognition results, even for symbols when character boxes are not enabled in hOCR. The returned 32-bit image is an independent copy and must be disposed; the original is unchanged. For exact confidence values and recognized text, inspect `page.Layout`. A region of interest limits recognition, but boxes remain in the original image's coordinates.
+Example output from `GetHOcrImage(PageIteratorLevel.Word)`:
+
+![Recognized words outlined in green with confidence percentages above them](images/ocr-confidence.png)
+
+Choose `Block`, `Paragraph`, `TextLine`, `Word`, or `Symbol` to draw one level at a time. Outlines and labels are red below 50% confidence, orange from 50% to below 80%, and green at 80% or above. By default, labels show confidence rounded to a whole percentage; pass `showConfidence: false` to omit them. Labels are anti-aliased and rendered at a height of 12 pixels by default; `labelHeight` accepts values from 8 through 128 pixels. Labels can overlap on dense pages or be clipped on very small images. The boxes use Tesseract's recognition results, even for symbols when character boxes are not enabled in hOCR. The returned 32-bit image is an independent copy and must be disposed; the original is unchanged. For exact confidence values and recognized text, inspect `page.Layout`. A region of interest limits recognition, but boxes remain in the original image's coordinates.
 
 ## Recognize PDF documents (optional packages)
 
