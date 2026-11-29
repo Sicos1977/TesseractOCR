@@ -5,7 +5,14 @@
     <Platform Name="x86" />
   </Configurations>
   <Folder Name="/Solution Items/">
+    <File Path="AGENTS.md" />
     <File Path="README.md" />
+  </Folder>
+  <Folder Name="/.github/">
+    <File Path=".github\copilot-instructions.md" />
+  </Folder>
+  <Folder Name="/.github/workflows/">
+    <File Path=".github\workflows\docs.yml" />
   </Folder>
   <Folder Name="/_Powershell scripts_/">
     <File Path="_Powershell scripts_/Build-LanguagePackages.ps1" />

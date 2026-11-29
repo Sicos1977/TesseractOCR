@@ -61,6 +61,14 @@ public interface ILeptonicaApiSignatures
     [RuntimeDllImport(Constants.LeptonicaDllName, CallingConvention = CallingConvention.Cdecl, EntryPoint = "pixClone")]
     IntPtr pixClone(HandleRef pix);
 
+    /// <summary>Copies an image into a destination, or creates a new copy.</summary>
+    [RuntimeDllImport(Constants.LeptonicaDllName, CallingConvention = CallingConvention.Cdecl, EntryPoint = "pixCopy")]
+    IntPtr pixCopy(IntPtr destination, HandleRef source);
+
+    /// <summary>Converts an image to 32-bit RGB.</summary>
+    [RuntimeDllImport(Constants.LeptonicaDllName, CallingConvention = CallingConvention.Cdecl, EntryPoint = "pixConvertTo32")]
+    IntPtr pixConvertTo32(HandleRef pix);
+
     /// <summary>Destroys a pix image and releases its resources.</summary>
     [RuntimeDllImport(Constants.LeptonicaDllName, CallingConvention = CallingConvention.Cdecl, EntryPoint = "pixDestroy")]
     void pixDestroy(ref IntPtr pix);

@@ -87,10 +87,14 @@ public class EnumeratorBase
     public string Text => TessApi.ResultIteratorGetUTF8Text(IteratorHandleRef, PageIteratorLevel);
 
     /// <summary>
-    ///     Returns the confidence for the current <see cref="PageIteratorLevel"/>
+    ///     Returns the confidence for the current <see cref="PageIteratorLevel"/> on a scale from 0 to 100.
     /// </summary>
-    /// <returns></returns>
     public float Confidence => TessApi.Native.ResultIteratorGetConfidence(IteratorHandleRef, PageIteratorLevel);
+
+    /// <summary>
+    ///     Returns the confidence as a percentage with two decimal places using the current culture.
+    /// </summary>
+    public string ConfidencePercentage => Confidence.ToString("F2", System.Globalization.CultureInfo.CurrentCulture) + "%";
 
     /// <summary>
     ///     Returns a binary (gray) <see cref="Pix.Image"/> at the current <see cref="PageIteratorLevel"/>

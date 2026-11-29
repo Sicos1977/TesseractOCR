@@ -81,6 +81,17 @@ Console.WriteLine(page.Text);
 
 For multiple images, reuse engines safely with [EnginePool](#recognize-images-in-parallel-with-enginepool) instead of sharing one `Engine` between concurrent scans.
 
+### Visualize recognized regions
+
+```csharp
+using var annotated = page.GetHOcrImage(PageIteratorLevel.Word);
+annotated.Save("recognized.png", ImageFormat.Png);
+// To omit the percentage labels:
+using var boxesOnly = page.GetHOcrImage(PageIteratorLevel.Word, showConfidence: false);
+```
+
+Choose `Block`, `Paragraph`, `TextLine`, `Word`, or `Symbol` to draw one level at a time. Outlines are red below 50% confidence, orange from 50% to below 80%, and green at 80% or above. By default, labels show confidence rounded to a whole percentage; pass `showConfidence: false` to omit them. Labels can overlap on dense pages or be clipped on very small images. The boxes use Tesseract's recognition results, even for symbols when character boxes are not enabled in hOCR. The returned 32-bit image is an independent copy and must be disposed; the original is unchanged. For exact confidence values and recognized text, inspect `page.Layout`. A region of interest limits recognition, but boxes remain in the original image's coordinates.
+
 ## Recognize PDF documents (optional packages)
 
 Choose one PDF renderer without adding its dependencies to the base package:
@@ -230,7 +241,7 @@ Console.WriteLine(page.Text);
 
 ## Inspect page layout
 
-A recognized page exposes blocks, paragraphs, text lines, words, and symbols. Use their bounding boxes and confidence values when you need more than the combined text:
+A recognized page exposes blocks, paragraphs, text lines, words, and symbols. Use their bounding boxes and confidence values when you need more than the combined text. `ConfidencePercentage` formats an element's confidence with two decimal places and a percent sign using the current culture; `page.MeanConfidencePercentage` does the same for the page average. The existing numeric `Confidence` uses a 0–100 scale, whereas `MeanConfidence` uses a 0–1 scale. Skew and orientation confidence scores are not percentages.
 
 ```csharp
 using System;
@@ -244,14 +255,14 @@ using var page = engine.Process(image);
 
 foreach (var block in page.Layout)
 {
-    Console.WriteLine($"Block (confidence {block.Confidence}): {block.Text}");
+    Console.WriteLine($"Block (confidence {block.ConfidencePercentage}): {block.Text}");
 
     foreach (var paragraph in block.Paragraphs)
     foreach (var line in paragraph.TextLines)
     foreach (var word in line.Words)
     {
         var box = word.BoundingBox;
-        Console.WriteLine($"{word.Text}: confidence {word.Confidence}, " +
+        Console.WriteLine($"{word.Text}: confidence {word.ConfidencePercentage}, " +
                           $"box {box?.X1},{box?.Y1} - {box?.X2},{box?.Y2}");
     }
 }

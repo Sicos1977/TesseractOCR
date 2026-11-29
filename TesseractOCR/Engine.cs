@@ -278,6 +278,11 @@ public class Engine : DisposableBase
     #endregion
 
     #region OnIteratorDisposed
+    /// <summary>
+    ///     Decrements the process count when an iterator is disposed.
+    /// </summary>
+    /// <param name="sender">The object that raised the event.</param>
+    /// <param name="e">The event data.</param>
     private void OnIteratorDisposed(object sender, EventArgs e)
     {
         _processCount--;
@@ -285,7 +290,11 @@ public class Engine : DisposableBase
     #endregion
 
     #region GetTessDataPrefix
-    private string GetTessDataPrefix()
+    /// <summary>
+    ///     Gets the value of the `TESSDATA_PREFIX` environment variable.
+    /// </summary>
+    /// <returns>The environment variable value, or `null` if it is not set or cannot be accessed.</returns>
+    private static string GetTessDataPrefix()
     {
         try
         {
@@ -293,7 +302,7 @@ public class Engine : DisposableBase
         }
         catch (SecurityException exception)
         {
-            Logger.LogError($"Failed to detect if the environment variable 'TESSDATA_PREFIX' is set: {exception.Message}");
+            Logger.LogError($"Failed to detect if the environment variable 'TESSDATA_PREFIX' is set: '{exception.Message}'");
             return null;
         }
     }

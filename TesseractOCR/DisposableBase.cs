@@ -50,7 +50,7 @@ public abstract class DisposableBase : IDisposable
     ~DisposableBase()
     {
         Dispose(false);
-        Logger.LogError($"{this} was not disposed");
+        Logger.LogError($"'{this}' was not disposed");
     }
     #endregion
 

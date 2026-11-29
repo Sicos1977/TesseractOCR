@@ -20,6 +20,7 @@
 // limitations under the License.
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -113,16 +114,14 @@ public sealed class Page : DisposableBase
         set
         {
             if (value.X1 < 0 || value.Y1 < 0 || value.X2 > Image.Width || value.Y2 > Image.Height)
-                throw new ArgumentException(
-                    "The region of interest to be processed must be within the image bounds", nameof(value));
+                throw new ArgumentException("The region of interest to be processed must be within the image bounds", nameof(value));
 
             if (_regionOfInterest == value) return;
 
             _regionOfInterest = value;
 
             // Update region of interest in image
-            TessApi.Native.BaseApiSetRectangle(Engine.Handle, _regionOfInterest.X1, _regionOfInterest.Y1,
-                _regionOfInterest.Width, _regionOfInterest.Height);
+            TessApi.Native.BaseApiSetRectangle(Engine.Handle, _regionOfInterest.X1, _regionOfInterest.Y1, _regionOfInterest.Width, _regionOfInterest.Height);
 
             // Request rerun of recognition on the next call that requires recognition
             _runRecognitionPhase = false;
@@ -174,9 +173,9 @@ public sealed class Page : DisposableBase
             Recognize();
 
             var pixHandle = TessApi.Native.BaseApiGetThresholdedImage(Engine.Handle);
-            if (pixHandle == IntPtr.Zero) throw new TesseractException("Failed to get thresholded image");
-
-            return Pix.Image.Create(pixHandle);
+            return pixHandle == IntPtr.Zero 
+                ? throw new TesseractException("Failed to get thresholded image") 
+                : Pix.Image.Create(pixHandle);
         }
     }
 
@@ -235,6 +234,118 @@ public sealed class Page : DisposableBase
         return useXHtml
             ? XhtmlBeginTag + result + XhtmlEndTag
             : HtmlBeginTag + result + HtmlEndTag;
+    }
+
+    /// <summary>
+    ///     Returns a copy of the page image with recognized elements outlined by confidence.
+    /// </summary>
+    /// <remarks>
+    ///     The selected level uses Tesseract's recognition results, including symbols even when hOCR character boxes
+    ///     are disabled. Boxes are red below 50%, orange from 50% to below 80%, and green from 80% to 100%.
+    ///     The image uses original page coordinates, including when a region of interest is set. The source image
+    ///     is not modified. Dispose the returned image. Confidence is displayed as a rounded whole percentage;
+    ///     use <see cref="Layout"/> to inspect exact text and confidence. Labels can overlap on dense pages.
+    /// </remarks>
+    /// <param name="level">The recognition level to outline; defaults to words.</param>
+    /// <returns>A new 32-bit image with one-pixel outlines and confidence labels.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The level is not a valid iterator level.</exception>
+    public Pix.Image GetHOcrImage(PageIteratorLevel level = PageIteratorLevel.Word)
+    {
+        return GetHOcrImage(level, true);
+    }
+
+    /// <summary>
+    ///     Returns a copy of the page image with words outlined by confidence.
+    /// </summary>
+    /// <param name="showConfidence">Whether to draw the confidence as a rounded whole percentage.</param>
+    /// <returns>A new 32-bit image. The caller must dispose it.</returns>
+    public Pix.Image GetHOcrImage(bool showConfidence)
+    {
+        return GetHOcrImage(PageIteratorLevel.Word, showConfidence);
+    }
+
+    /// <summary>
+    ///     Returns a copy of the page image with recognized elements outlined by confidence.
+    /// </summary>
+    /// <param name="level">The recognition level to outline.</param>
+    /// <param name="showConfidence">Whether to draw the confidence as a rounded whole percentage.</param>
+    /// <returns>A new 32-bit image. The caller must dispose it.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The level is not a valid iterator level.</exception>
+    public unsafe Pix.Image GetHOcrImage(PageIteratorLevel level, bool showConfidence)
+    {
+        VerifyNotDisposed();
+        if (level < PageIteratorLevel.Block || level > PageIteratorLevel.Symbol)
+            throw new ArgumentOutOfRangeException(nameof(level));
+        if (Image.IsDisposed)
+            throw new ObjectDisposedException(nameof(Image));
+
+        Recognize();
+        var imageHandle = Image.Depth == 32
+            ? LeptonicaApi.Native.pixCopy(IntPtr.Zero, Image.Handle)
+            : LeptonicaApi.Native.pixConvertTo32(Image.Handle);
+        if (imageHandle == IntPtr.Zero)
+            throw new LeptonicaException("Failed to create image for OCR visualization");
+
+        var result = Pix.Image.Create(imageHandle);
+        try
+        {
+            var iterator = new HandleRef(this, TessApi.Native.BaseApiGetIterator(Engine.Handle));
+            if (iterator.Handle == IntPtr.Zero)
+                throw new TesseractException("Failed to get recognition iterator");
+
+            try
+            {
+                TessApi.Native.PageIteratorBegin(iterator);
+                var data = result.GetData();
+                var boxes = new List<(int left, int top, int right, int bottom, float confidence, uint color)>();
+                do
+                {
+                    if (TessApi.Native.PageIteratorBoundingBox(iterator, level, out var left, out var top, out var right, out var bottom) != Constants.True)
+                        continue;
+
+                    left = System.Math.Max(0, left);
+                    top = System.Math.Max(0, top);
+                    right = System.Math.Min(result.Width, right);
+                    bottom = System.Math.Min(result.Height, bottom);
+                    if (left >= right || top >= bottom)
+                        continue;
+
+                    var confidence = TessApi.Native.ResultIteratorGetConfidence(iterator, level);
+                    var color = confidence < 50 ? 0xff0000ffu : confidence < 80 ? 0xffa500ffu : 0x00ff00ffu;
+                    boxes.Add((left, top, right, bottom, confidence, color));
+                } while (TessApi.Native.ResultIteratorNext(iterator, level) != Constants.False);
+
+                if (showConfidence)
+                    foreach (var box in boxes)
+                        ConfidenceLabel.Draw(result, data, box.left, box.top, box.bottom, box.confidence);
+
+                var pixels = (uint*)data.PixData;
+                foreach (var box in boxes)
+                {
+                    for (var x = box.left; x < box.right; x++)
+                    {
+                        pixels[box.top * data.WordsPerLine + x] = box.color;
+                        pixels[(box.bottom - 1) * data.WordsPerLine + x] = box.color;
+                    }
+                    for (var y = box.top + 1; y < box.bottom - 1; y++)
+                    {
+                        pixels[y * data.WordsPerLine + box.left] = box.color;
+                        pixels[y * data.WordsPerLine + box.right - 1] = box.color;
+                    }
+                }
+            }
+            finally
+            {
+                TessApi.Native.PageIteratorDelete(iterator);
+            }
+        }
+        catch
+        {
+            result.Dispose();
+            throw;
+        }
+
+        return result;
     }
 
     /// <summary>
@@ -316,9 +427,8 @@ public sealed class Page : DisposableBase
     }
 
     /// <summary>
-    ///     Returns the mean confidence as a percentage of the recognized text
+    ///     Returns the mean confidence of the recognized text on a scale from 0 to 1.
     /// </summary>
-    /// <returns></returns>
     public float MeanConfidence
     {
         get
@@ -327,6 +437,11 @@ public sealed class Page : DisposableBase
             return TessApi.Native.BaseApiMeanTextConf(Engine.Handle) / 100.0f;
         }
     }
+
+    /// <summary>
+    ///     Returns the mean confidence as a percentage with two decimal places using the current culture.
+    /// </summary>
+    public string MeanConfidencePercentage => (MeanConfidence * 100f).ToString("F2", System.Globalization.CultureInfo.CurrentCulture) + "%";
     #endregion
 
     #region Constructor

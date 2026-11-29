@@ -1653,7 +1653,7 @@ public sealed unsafe class Image : DisposableBase, IEquatable<Image>
     private static Image Preprocessed(IntPtr handle, string operation)
     {
         if (handle != IntPtr.Zero) return new Image(handle);
-        var message = $"Failed to {operation}.";
+        var message = $"Failed to '{operation}'.";
         Logger.LogError(message);
         throw new LeptonicaException(message);
     }

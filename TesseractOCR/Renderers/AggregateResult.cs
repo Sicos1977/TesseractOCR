@@ -28,8 +28,9 @@ using TesseractOCR.Internal;
 namespace TesseractOCR.Renderers;
 
 /// <summary>
-///     Aggregate result renderer.
+///     Combines multiple result renderers and forwards document and page operations to each.
 /// </summary>
+/// <remarks>Disposing the aggregate also disposes its child renderers.</remarks>
 public class AggregateResult : DisposableBase, IResult
 {
     #region Fields
@@ -126,7 +127,7 @@ public class AggregateResult : DisposableBase, IResult
     {
         Guard.RequireNotNull("title", title);
         VerifyNotDisposed();
-        Guard.Verify(_currentDocumentHandle == null, "Cannot begin document \"{0}\" as another document is currently being processed which must be dispose off first.", title);
+        Guard.Verify(_currentDocumentHandle == null, "Cannot begin document '{0}' as another document is currently being processed which must be dispose off first.", title);
 
         // Reset the page number
         PageNumber = -1;
@@ -152,7 +153,7 @@ public class AggregateResult : DisposableBase, IResult
                 }
                 catch (Exception disposalError)
                 {
-                    Logger.LogError($"Failed to dispose of child document {child}, error {disposalError}");
+                    Logger.LogError($"Failed to dispose of child document '{child}', error '{disposalError}'");
                 }
 
             throw;

@@ -103,7 +103,7 @@ public class Stream : ILogger, IDisposable
 
         var message = $"{formatter(state, exception)}";
 
-        if (_stream == null || !_stream.CanWrite) return;
+        if (_stream is not { CanWrite: true }) return;
         var line = $"{DateTime.Now:yyyy-MM-ddTHH:mm:ss.fff}{(_instanceId != null ? $" - {_instanceId}" : string.Empty)} - {message}{Environment.NewLine}";
         var bytes = Encoding.UTF8.GetBytes(line);
         _stream.Write(bytes, 0, bytes.Length);

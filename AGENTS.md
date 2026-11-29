@@ -1,0 +1,41 @@
+# Code style
+
+- Begin every newly generated source code file with the following header, replacing `{name of file}` with the file name. Use the appropriate comment syntax for the language.
+
+  ```csharp
+  //
+  // {name of file}
+  //
+  // Author: Kees van Spelde <sicos2002@hotmail.com>
+  //
+  // Copyright 2021-2027 Kees van Spelde
+  //
+  // Licensed under the Apache License, Version 2.0 (the "License");
+  //
+  // - You may not use this file except in compliance with the License.
+  // - You may obtain a copy of the License at
+  //
+  //   http://www.apache.org/licenses/LICENSE-2.0
+  //
+  // Unless required by applicable law or agreed to in writing, software
+  // distributed under the License is distributed on an "AS IS" BASIS,
+  // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  // See the License for the specific language governing permissions and
+  // limitations under the License.
+  ```
+
+- Use `var` for local variables.
+- Declare C# classes `sealed` by default unless inheritance is needed.
+- Document classes and methods with summary comments.
+- In C# files, organize fields and constants in `#region Fields`, and properties in `#region Properties`.
+- Put a single constructor in `#region Constructor`; use `#region Constructors` when there are multiple constructors.
+- Put each method in its own region named after the method, for example:
+
+  ```csharp
+  #region MyMethod
+  /// <summary>Describes the method.</summary>
+  private void MyMethod()
+  {
+  }
+  #endregion
+  ```

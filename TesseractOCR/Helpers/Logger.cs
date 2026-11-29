@@ -29,6 +29,11 @@ using Microsoft.Extensions.Logging;
 
 namespace TesseractOCR.Helpers;
 
+/// <summary>
+///     Provides thread-local logging through an <see cref="ILogger"/> instance, with messages scoped by <see
+///     cref="InstanceId"/>.
+/// </summary>
+/// <remarks>Logging is available for information, error, and debug messages.</remarks>
 internal static class Logger
 {
     #region Fields
@@ -66,7 +71,7 @@ internal static class Logger
         {
             if (_logger == null) return;
             using (_logger.BeginScope(InstanceId))
-                _logger.LogInformation(message);
+                _logger.LogInformation("{message}", message);
         }
         catch (ObjectDisposedException)
         {
@@ -86,7 +91,7 @@ internal static class Logger
         {
             if (_logger == null) return;
             using (_logger.BeginScope(InstanceId))
-                _logger.LogError(message);
+                _logger.LogError("{message}", message);
         }
         catch (ObjectDisposedException)
         {
@@ -106,7 +111,7 @@ internal static class Logger
         {
             if (_logger == null) return;
             using (_logger.BeginScope(InstanceId))
-                _logger.LogDebug(message);
+                _logger.LogDebug("{message}", message);
         }
         catch (ObjectDisposedException)
         {
