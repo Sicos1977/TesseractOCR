@@ -17,7 +17,7 @@ Commercial .NET OCR vendors love writing blog posts claiming open-source Tessera
 
 With **TesseractOCR**, you get the latest **Tesseract 5.5.4** and **Leptonica 1.87.0** engines completely free under the **Apache 2.0 license**—including NuGet-managed language packs (`TesseractOCR.Languages.*`), native image preprocessing, optional PDF support, and thread-safe concurrency via `EnginePool`.
 
-👉 **[Read the full comparison and myth-busting guide on the Wiki](https://github.com)**
+👉 **[Read the full comparison and myth-busting guide on the Wiki]([https://github.com](https://github.com/Sicos1977/TesseractOCR/wiki/Why-Choose-TesseractOCR-Over-Commercial-Wrappers))**
 
 ## Install and prepare language data
 
