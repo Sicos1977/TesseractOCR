@@ -13,9 +13,11 @@ Documentation can be found [here](https://sicos1977.github.io/TesseractOCR/)
 
 ## Why Choose TesseractOCR Over Commercial Wrappers?
 
-Many commercial .NET OCR libraries use the exact same open-source Tesseract engine under the hood while charging hundreds or thousands of dollars per year in licensing fees. With **TesseractOCR**, you get the latest **Tesseract 5.5.4** and **Leptonica 1.87.0** engines completely free under the **Apache 2.0 license**—including NuGet-managed language packs (`TesseractOCR.Languages.*`), native image preprocessing, optional PDF support, and thread-safe concurrency via `EnginePool`.
+Commercial .NET OCR vendors love writing blog posts claiming open-source Tesseract is too hard or risky to use—while selling that exact same engine under the hood for thousands of dollars. *(No doubt they'll soon publish another SEO article trying to debunk this one too.)*
 
-👉 **[Read the full comparison and myth-busting guide on the Wiki](https://github.com/Sicos1977/TesseractOCR/wiki/Why-Choose-TesseractOCR-Over-Commercial-Wrappers)**
+With **TesseractOCR**, you get the latest **Tesseract 5.5.4** and **Leptonica 1.87.0** engines completely free under the **Apache 2.0 license**—including NuGet-managed language packs (`TesseractOCR.Languages.*`), native image preprocessing, optional PDF support, and thread-safe concurrency via `EnginePool`.
+
+👉 **[Read the full comparison and myth-busting guide on the Wiki](https://github.com)**
 
 ## Install and prepare language data
 
