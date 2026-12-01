@@ -40,6 +40,26 @@ foreach (var image in PdfImage.RenderPages("invoice.pdf", dpi: 300))
 
 Dispose every rendered `Pix.Image`. Enumeration is lazy; keep input streams open and dispose the enumerator when stopping early (`foreach` does this automatically). Extension methods dispose all their own images and OCR pages, never the caller's engine, pool or stream. Only one page image is retained at a time; text results are collected in memory. Do not use an `Engine` concurrently. Multiple documents can share an `EnginePool` from separate workers, but each document processes its pages sequentially. Waiting for pool capacity is asynchronous; rendering and OCR execute synchronously on the calling worker. Cancellation is checked between native operations and while waiting for pool capacity; it cannot interrupt native rendering or OCR already in progress.
 
+## Full-color searchable PDFs from hOCR
+
+The optional `TesseractOCR.Barcodes` package can recognize and mask barcodes, then inject decoded values into hOCR. Use the original image as the PDF background so that masking never affects the color scan:
+
+```csharp
+using System.IO;
+using TesseractOCR.Barcodes;
+using TesseractOCR.Pix;
+using TesseractOCRPdfSkiaSharp;
+
+var originalImageBytes = File.ReadAllBytes("scan.png");
+using var pixImage = Image.LoadFromMemory(originalImageBytes);
+var processed = engine.ProcessWithBarcodes(pixImage, tryHarder: true);
+using var output = File.Create("scan.pdf");
+HocrPdfRenderer.Render(output, originalImageBytes, processed.Hocr,
+    new HocrPdfOptions { Dpi = 300, JpegQuality = 85, Title = "Scan", Author = "Example" });
+```
+
+`HocrPdfRenderer` also accepts a `Pix.Image` directly or a sequence of `HocrPdfPage` objects for multi-page PDFs. It preserves the original raster colors and draws each hOCR word as transparent selectable PDF text, horizontally fitted to the word's `bbox`. PDF metadata, DPI and JPEG encoding quality are configurable. The output stream remains owned by the caller.
+
 ## Dependencies and platforms
 
 SkiaSharp cannot read/render PDF documents by itself. This package uses [PDFtoImage](https://github.com/sungaila/PDFtoImage) (MIT), which renders with PDFium and returns SkiaSharp bitmaps. Pages are composited on white, including annotations and form values, converted losslessly in memory to `Pix.Image`, and given the requested DPI. No temporary image files or `System.Drawing.Common` are used. PDFium serializes native rendering within a process; an engine pool does not make PDF rendering parallel.

@@ -35,7 +35,7 @@ jobs:
           echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
 
       - name: Build documentation
-        working-directory: TesseractOCR/Docs
+        working-directory: Docs
         run: |
           docfx metadata
           docfx build
@@ -43,7 +43,7 @@ jobs:
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: TesseractOCR/Docs/_site
+          path: Docs/_site
 
       - name: Deploy to GitHub Pages
         id: deployment

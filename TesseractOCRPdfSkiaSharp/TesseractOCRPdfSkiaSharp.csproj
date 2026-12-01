@@ -3,6 +3,7 @@
     <TargetFrameworks>net48;netstandard2.1</TargetFrameworks>
     <LangVersion>10.0</LangVersion>
     <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
     <PackageId>TesseractOCRPdfSkiaSharp</PackageId>
@@ -21,6 +22,7 @@
   <ItemGroup>
     <ProjectReference Include="..\TesseractOCR\TesseractOCR.csproj" />
     <PackageReference Include="PDFtoImage" Version="5.4.0" />
+    <PackageReference Include="SkiaSharp" Version="4.150.1" />
     <None Include="README.md" Pack="true" PackagePath="\" />
     <None Include="..\TesseractOCR\ocr.png" Pack="true" PackagePath="\" />
   </ItemGroup>

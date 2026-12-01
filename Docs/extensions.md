@@ -1,0 +1,145 @@
+# Optional extension packages
+
+This page documents the extension methods provided by the optional barcode and PDF packages. They are separate from the `TesseractOCR` core package: add only the packages needed by your application. The barcode reader uses managed ZXing.Net; it does not add native barcode binaries.
+
+## Barcode extensions
+
+Install `TesseractOCR.Barcodes` and import `TesseractOCR.Barcodes`, `TesseractOCR.Pix`, and `ZXing`:
+
+```powershell
+dotnet add package TesseractOCR.Barcodes
+```
+
+### ReadBarcodes
+
+```csharp
+IReadOnlyList<BarcodeResult> barcodes = image.ReadBarcodes(
+	formats: new[] { BarcodeFormat.QR_CODE, BarcodeFormat.CODE_128, BarcodeFormat.EAN_13 },
+	tryHarder: true);
+```
+
+`ReadBarcodes` decodes all found 1D and 2D symbols and returns an empty collection when none are found. `formats` is optional; when supplied, only those ZXing formats are attempted. `tryHarder` asks ZXing to spend more effort on difficult images. Each `BarcodeResult` contains:
+
+- `Text`: the decoded value.
+- `Format`: the ZXing `BarcodeFormat`.
+- `BoundingBox`: a `TesseractOCR.Rect` in pixels of the original image, with `X1`, `Y1`, `X2`, and `Y2` coordinates.
+
+The reader consumes pixels directly from Leptonica's in-memory Pix buffer; it does not encode or save an intermediate image. It respects Leptonica's word-aligned row stride. Eight-bit grayscale is read directly; other depths and colormapped images are converted to temporary grayscale Pix images, which are disposed after decoding. For 32-bit images, alpha is first composited against white.
+
+### MaskBarcodes
+
+```csharp
+using var ocrImage = image.MaskBarcodes(barcodes);
+using var page = engine.Process(ocrImage);
+```
+
+`MaskBarcodes` returns a new independent Pix image. The source image and its pixels are not modified. Barcode rectangles are clipped to image bounds and painted white; this prevents barcode bars from being mistaken for OCR characters. Indexed/colormapped input is converted to grayscale for the returned image. Resolution and image name are copied from the original.
+
+Dispose the returned image when finished. Do not dispose or mutate the source image while it is being used by another operation.
+
+### ProcessWithBarcodes and GetHOcrWithBarcodes
+
+The end-to-end workflow reads the unmodified source first, masks the detected regions, runs Tesseract on the masked copy, obtains XHTML hOCR, and injects each decoded barcode as an `ocr_carea` / `ocr_par` / `ocr_line` / `ocrx_word` hierarchy:
+
+```csharp
+BarcodeProcessingResult result = engine.ProcessWithBarcodes(
+	image,
+	formats: new[] { BarcodeFormat.QR_CODE, BarcodeFormat.CODE_128 },
+	tryHarder: true);
+
+string enrichedHocr = result.Hocr;
+IReadOnlyList<BarcodeResult> barcodes = result.Barcodes;
+```
+
+`GetHOcrWithBarcodes` provides the same workflow when a string result and an `out IReadOnlyList<BarcodeResult>` are more convenient:
+
+```csharp
+string enrichedHocr = engine.GetHOcrWithBarcodes(image, out var barcodes, tryHarder: true);
+```
+
+`HocrBarcodeInjector.Inject(hocr, barcodes)` can also be used independently. It parses XML with DTD processing disabled, retains the existing XHTML namespace, XML-escapes barcode text, and adds `data-barcode-format` to each word. Bounding boxes are emitted in the original image's pixel coordinates. The input must be a well-formed hOCR document containing a `div.ocr_page`; malformed XML or a missing page is reported rather than silently ignored.
+
+The workflow owns and disposes its masked image and OCR `Page`, but not the caller's `Engine` or original image. The engine is subject to the same single-operation-at-a-time rule as other `Engine.Process` calls.
+
+## PDF input extensions
+
+The optional PDF packages add `ProcessPdf` extension methods for `Engine`, and `ProcessPdfAsync` methods for `EnginePool`. The SkiaSharp package is installed with:
+
+```powershell
+dotnet add package TesseractOCRPdfSkiaSharp
+```
+
+Import its `TesseractOCRPdf` namespace:
+
+```csharp
+using TesseractOCRPdf;
+
+IReadOnlyList<string> pageTexts = engine.ProcessPdf("invoice.pdf", dpi: 300);
+IReadOnlyList<string> pooledPageTexts = await pool.ProcessPdfAsync("invoice.pdf", dpi: 300);
+```
+
+Both extension families accept a filename, PDF `byte[]`, or readable and seekable PDF `Stream`:
+
+| Extension | Input overloads | Result |
+| --- | --- | --- |
+| `Engine.ProcessPdf` | filename, bytes, or stream | Synchronously rendered/OCR'd text, one string per PDF page. |
+| `EnginePool.ProcessPdfAsync` | filename, bytes, or stream | Asynchronously waits for a pooled engine; returns one string per page. |
+
+Optional parameters include `dpi` (positive, default 300), `pageSegMode`, a PDF `password`, and `cancellationToken`. Pages are rendered and processed sequentially, including blank pages. The supplied stream remains open and may be repositioned. `PdfImage.RenderPages` is also available to render PDF pages as disposable `Pix.Image` objects when an application needs to preprocess pages or produce other OCR output. See the [SkiaSharp PDF package guide](https://github.com/Sicos1977/TesseractOCR/blob/master/TesseractOCRPdfSkiaSharp/README.md) and [ImageMagick PDF package guide](https://github.com/Sicos1977/TesseractOCR/blob/master/TesseractOCRPdfImageMagick/README.md) for renderer-specific installation and runtime requirements.
+
+## Full-color searchable PDFs from hOCR
+
+Tesseract's normal searchable PDF renderer uses a thresholded image. For a full-color scan with an invisible, selectable text layer, use `HocrPdfRenderer` from `TesseractOCRPdfSkiaSharp` with the original image and hOCR. When using barcodes, pass the **original unmasked image**, not the temporary OCR image:
+
+```csharp
+using System.IO;
+using TesseractOCR;
+using TesseractOCR.Barcodes;
+using TesseractOCR.Enums;
+using TesseractOCR.Pix;
+using TesseractOCRPdfSkiaSharp;
+using ZXing;
+
+var dataPath = Path.Combine(AppContext.BaseDirectory, "tessdata");
+var originalBytes = File.ReadAllBytes("invoice.png");
+using var image = Image.LoadFromMemory(originalBytes);
+using var engine = new Engine(dataPath, Language.English);
+var processed = engine.ProcessWithBarcodes(image,
+	formats: new[] { BarcodeFormat.QR_CODE, BarcodeFormat.CODE_128 },
+	tryHarder: true);
+
+using var pdf = File.Create("invoice-searchable.pdf");
+HocrPdfRenderer.Render(pdf, originalBytes, processed.Hocr,
+	new HocrPdfOptions
+	{
+		Dpi = 300,
+		JpegQuality = 85,
+		Title = "Invoice",
+		Author = "Example"
+	});
+```
+
+The renderer accepts an original `Pix.Image`, original encoded image bytes (for example PNG or JPEG), or a sequence of `HocrPdfPage` objects for a multi-page document:
+
+```csharp
+var pages = new[]
+{
+	new HocrPdfPage(firstOriginalImageBytes, firstEnrichedHocr),
+	new HocrPdfPage(secondOriginalImageBytes, secondEnrichedHocr)
+};
+HocrPdfRenderer.Render(pdf, pages, options);
+```
+
+Each `HocrPdfPage` retains a reference to the caller's Pix image or encoded byte array; do not dispose or modify the source before rendering finishes. The renderer does not dispose caller-provided images, output streams, or page data. The output stream must be writable and at least one page must be supplied.
+
+### PDF rendering options and text placement
+
+`HocrPdfOptions` configures:
+
+- `Dpi`: positive image resolution used to calculate PDF page dimensions (`pixel dimension × 72 / Dpi`). Defaults to 300.
+- `JpegQuality`: JPEG encoding quality from 0 to 100 for embedded image backgrounds. Defaults to 90.
+- `Title` and `Author`: optional PDF metadata.
+
+For each page, SkiaSharp draws the original-color image first. The renderer then reads hOCR `ocrx_word` elements and their `bbox` values. It maps those coordinates from the `ocr_page` bounding box to the PDF page, measures each word, horizontally scales its font to the word-box width, and draws it using `SKColors.Transparent`. The text remains selectable and searchable without obscuring the color image. Words without valid bounding boxes are reported as malformed hOCR; zero-sized boxes are skipped. The hOCR document must be well-formed XML and contain an `ocr_page`.
+
+For a complete feature overview, see the [repository README](https://github.com/Sicos1977/TesseractOCR/blob/master/README.md#read-barcodes-and-create-full-color-searchable-pdfs). API reference pages are generated for the core `TesseractOCR` project; the optional-package extension API is described here and in each package's README.

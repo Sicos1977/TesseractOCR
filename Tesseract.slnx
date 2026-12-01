@@ -8,6 +8,16 @@
     <File Path="AGENTS.md" />
     <File Path="README.md" />
   </Folder>
+  <Folder Name="/Docs/">
+    <File Path="Docs\.gitignore" />
+    <File Path="Docs\build.bat" />
+    <File Path="Docs\docfx.json" />
+    <File Path="Docs\extensions.md" />
+    <File Path="Docs\index.md" />
+    <File Path="Docs\metadata.bat" />
+    <File Path="Docs\serve.bat" />
+    <File Path="Docs\toc.yml" />
+  </Folder>
   <Folder Name="/.github/">
     <File Path=".github\copilot-instructions.md" />
   </Folder>
@@ -20,11 +30,14 @@
     <File Path="_Powershell scripts_/LanguagePackage.README.md" />
     <File Path="_Powershell scripts_/Publish-LanguagePackages.ps1" />
   </Folder>
+  <Project Path="TesseractOCR.Barcodes.Tests/TesseractOCR.Barcodes.Tests.csproj" />
+  <Project Path="TesseractOCR.Barcodes/TesseractOCR.Barcodes.csproj" />
   <Project Path="TesseractOCR.Net10Tests/TesseractOCR.Net10Tests.csproj" />
   <Project Path="TesseractOCR.Net4_8Tests/TesseractOCR.Net4_8Tests.csproj" />
   <Project Path="TesseractOCR/TesseractOCR.csproj" />
   <Project Path="TesseractOCRPdf.Tests/TesseractOCRPdf.Tests.csproj" />
   <Project Path="TesseractOCRPdfImageMagick.Tests/TesseractOCRPdfImageMagick.Tests.csproj" />
   <Project Path="TesseractOCRPdfImageMagick/TesseractOCRPdfImageMagick.csproj" />
+  <Project Path="TesseractOCRPdfSkiaSharp.Tests/TesseractOCRPdfSkiaSharp.Tests.csproj" />
   <Project Path="TesseractOCRPdfSkiaSharp/TesseractOCRPdfSkiaSharp.csproj" />
 </Solution>

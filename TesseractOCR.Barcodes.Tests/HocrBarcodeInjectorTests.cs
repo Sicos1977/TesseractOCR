@@ -1,0 +1,52 @@
+//
+// HocrBarcodeInjectorTests.cs
+//
+// Author: Kees van Spelde <sicos2002@hotmail.com>
+//
+// Copyright 2021-2027 Kees van Spelde
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+//
+// - You may not use this file except in compliance with the License.
+// - You may obtain a copy of the License at
+//
+//   http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+using System.Linq;
+using System.Xml.Linq;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using TesseractOCR.Barcodes;
+using ZXing;
+
+namespace TesseractOCR.Barcodes.Tests;
+
+[TestClass]
+public sealed class HocrBarcodeInjectorTests
+{
+    #region Inject
+    [TestMethod]
+    public void InjectPreservesXhtmlNamespaceAndAddsBarcodeHierarchyAndBounds()
+    {
+        const string input = "<?xml version=\"1.0\"?><!DOCTYPE html><html xmlns=\"http://www.w3.org/1999/xhtml\"><body><div class=\"ocr_page\" title=\"bbox 0 0 200 100\"><span class=\"ocrx_word\" title=\"bbox 4 5 30 20; x_wconf 95\">Text</span></div></body></html>";
+        var barcode = new BarcodeResult("QR<&>42", BarcodeFormat.QR_CODE, new TesseractOCR.Rect(21, 31, 47, 19));
+
+        var result = new HocrBarcodeInjector().Inject(input, new[] { barcode });
+        var document = XDocument.Parse(result);
+        var ns = XNamespace.Get("http://www.w3.org/1999/xhtml");
+        var block = document.Descendants(ns + "div").Single(element => (string?)element.Attribute("id") == "block_bc_0");
+        var word = block.Descendants(ns + "span").Single(element => (string?)element.Attribute("class") == "ocrx_word");
+
+        Assert.AreEqual("bbox 21 31 68 50", (string?)block.Attribute("title"));
+        Assert.AreEqual("bbox 21 31 68 50; x_wconf 100", (string?)word.Attribute("title"));
+        Assert.AreEqual("QR<&>42", word.Value);
+        Assert.AreEqual("QR_CODE", (string?)word.Attribute("data-barcode-format"));
+        Assert.AreEqual("ocr_page", (string?)block.Parent?.Attribute("class"));
+    }
+    #endregion
+}

@@ -19,6 +19,14 @@ Install the NuGet package:
 dotnet add package TesseractOCR
 ```
 
+Barcode detection is available as a separate optional package and does not add dependencies to `TesseractOCR`:
+
+```powershell
+dotnet add package TesseractOCR.Barcodes
+```
+
+For full-color searchable PDFs, also install `TesseractOCRPdfSkiaSharp` as described below.
+
 Tesseract also needs trained language data. Choose one of these options:
 
 - **NuGet:** Find the `TesseractOCR.Languages.*` packages on [nuget.org](https://www.nuget.org/packages?q=TesseractOCR.Languages). For example, install English with:
@@ -134,6 +142,43 @@ var pooledPages = await pool.ProcessPdfAsync("invoice.pdf", dpi: 300);
 Ghostscript's free/open-source distribution is typically licensed under the GNU AGPL; a commercial license is also available. Check the [Ghostscript licensing terms](https://ghostscript.com/licensing/) and your obligations before deployment. On Windows, `MagickNET.SetGhostscriptDirectory` can specify its installation directory.
 
 Both backends accept files, byte arrays and readable, seekable streams, and return one text entry per page in document order. Streams remain open. `PdfImage.RenderPages` exposes disposable `Pix.Image` pages for preprocessing or advanced OCR output. Import only the chosen backend's namespace for extension methods. See the package READMEs for platform requirements, cancellation and resource ownership; ImageMagick renders the entire document before yielding the first page and may use substantial memory and temporary disk space.
+
+## Read barcodes and create full-color searchable PDFs
+
+The optional [TesseractOCR.Barcodes](TesseractOCR.Barcodes/README.md) package uses ZXing.Net to decode 1D and 2D barcodes directly from Leptonica `Pix.Image` pixel data. The core `TesseractOCR` package does not depend on ZXing or any additional barcode library. `ReadBarcodes` returns decoded text, format and image-coordinate bounding boxes; optionally specify allowed formats and `tryHarder`. `MaskBarcodes` returns a new image with barcode areas painted white, so OCR is less likely to mistake barcode lines for text.
+
+`ProcessWithBarcodes` detects barcodes on the original image, masks them for OCR, and injects the decoded values into the resulting XHTML hOCR. Pass that enriched hOCR and the **original unmasked image** to `HocrPdfRenderer` from `TesseractOCRPdfSkiaSharp` to retain the color scan as the PDF background while keeping both recognized words and barcode values selectable/searchable:
+
+```powershell
+dotnet add package TesseractOCR.Barcodes
+dotnet add package TesseractOCRPdfSkiaSharp
+```
+
+```csharp
+using System;
+using System.IO;
+using TesseractOCR;
+using TesseractOCR.Barcodes;
+using TesseractOCR.Enums;
+using TesseractOCR.Pix;
+using TesseractOCRPdfSkiaSharp;
+using ZXing;
+
+var dataPath = Path.Combine(AppContext.BaseDirectory, "tessdata");
+var originalImageBytes = File.ReadAllBytes("invoice.png");
+using var image = Image.LoadFromMemory(originalImageBytes);
+using var engine = new Engine(dataPath, Language.English);
+var result = engine.ProcessWithBarcodes(image,
+    formats: new[] { BarcodeFormat.QR_CODE, BarcodeFormat.CODE_128, BarcodeFormat.EAN_13 },
+    tryHarder: true);
+
+Console.WriteLine($"Decoded {result.Barcodes.Count} barcode(s).");
+using var pdf = File.Create("invoice-searchable.pdf");
+HocrPdfRenderer.Render(pdf, originalImageBytes, result.Hocr,
+    new HocrPdfOptions { Dpi = 300, JpegQuality = 85, Title = "Invoice", Author = "Example" });
+```
+
+For multi-page output, create an `HocrPdfPage` for each original image (or its original encoded bytes) and enriched hOCR, then pass the page sequence to `HocrPdfRenderer.Render`. Configure resolution, JPEG quality and PDF title/author with `HocrPdfOptions`. The hOCR and PDF renderer preserve their XHTML structure and image colors; masking is only applied to the separate Pix copy used for OCR. See the [barcode package README](TesseractOCR.Barcodes/README.md) and [SkiaSharp PDF README](TesseractOCRPdfSkiaSharp/README.md) for API details and lifetime requirements.
 
 ## Recognize images in parallel with EnginePool
 
