@@ -4,7 +4,7 @@
 		<PackageId>TesseractOCR</PackageId>
 		<Authors>Kees van Spelde</Authors>
 		<Product>Tesseract</Product>
-		<Description>TesseractOCR is a .NET wrapper for Tesseract 5.5.4 and Leptonica 1.87.0. Recognize text in images using LSTM or legacy OCR, preprocess images, inspect page layout and confidence at block, paragraph, line, word and symbol level, and visualize recognized regions. Export results as text, hOCR, ALTO, TSV and searchable PDF, among other formats. EnginePool supports concurrent recognition with reusable engines. Optional PDF packages add OCR for PDF input. Language data must be installed separately; legacy OCR requires compatible traineddata. Includes native libraries for Windows and Linux; additional platform dependencies may be required.</Description>
+		<Description>TesseractOCR is a .NET wrapper for Tesseract 5.5.5 and Leptonica 1.87.0. Recognize text in images using LSTM or legacy OCR, preprocess images, inspect page layout and confidence at block, paragraph, line, word and symbol level, and visualize recognized regions. Export results as text, hOCR, ALTO, TSV and searchable PDF, among other formats. EnginePool supports concurrent recognition with reusable engines. Optional PDF packages add OCR for PDF input. Language data must be installed separately; legacy OCR requires compatible traineddata. Includes native libraries for Windows, Linux and macOS; additional platform dependencies may be required.</Description>
 		<Copyright>Copyright 2012-2021 Charles Weld - Copyright 2021-2027 Kees van Spelde</Copyright>
 		<PackageReleaseNotes>- Visualize recognized blocks, paragraphs, lines, words or symbols on the page image, with confidence-colored outlines and optional scalable, anti-aliased percentage labels.
 - Format page and layout confidence values as percentages with two decimal places.
@@ -28,12 +28,14 @@
     <PackageReadmeFile>README.md</PackageReadmeFile>
 	</PropertyGroup>
 	<ItemGroup>
-		<None Remove="runtimes\win-x64\native\*;runtimes\win-x86\native\*;runtimes\win-arm64\native\*;runtimes\linux-x64\native\*;runtimes\linux-arm64\native\*;native-licenses\*.txt" />
+		<None Remove="runtimes\win-x64\native\*;runtimes\win-x86\native\*;runtimes\win-arm64\native\*;runtimes\linux-x64\native\*;runtimes\linux-arm64\native\*;runtimes\osx-x64\native\*;runtimes\osx-arm64\native\*;native-licenses\*.txt" />
 		<None Include="runtimes\win-x64\native\*" Pack="true" PackagePath="runtimes\win-x64\native\" CopyToOutputDirectory="PreserveNewest" />
 		<None Include="runtimes\win-x86\native\*" Pack="true" PackagePath="runtimes\win-x86\native\" CopyToOutputDirectory="PreserveNewest" />
 		<None Include="runtimes\win-arm64\native\*" Pack="true" PackagePath="runtimes\win-arm64\native\" CopyToOutputDirectory="PreserveNewest" />
 		<None Include="runtimes\linux-x64\native\*" Pack="true" PackagePath="runtimes\linux-x64\native\" CopyToOutputDirectory="PreserveNewest" />
 		<None Include="runtimes\linux-arm64\native\*" Pack="true" PackagePath="runtimes\linux-arm64\native\" CopyToOutputDirectory="PreserveNewest" />
+		<None Include="runtimes\osx-x64\native\*" Pack="true" PackagePath="runtimes\osx-x64\native\" CopyToOutputDirectory="PreserveNewest" />
+		<None Include="runtimes\osx-arm64\native\*" Pack="true" PackagePath="runtimes\osx-arm64\native\" CopyToOutputDirectory="PreserveNewest" />
 		<None Include="native-licenses\*.txt" Pack="true" PackagePath="native-licenses\" />
 		<None Remove="buildTransitive\TesseractOCR.targets" />
 		<None Include="buildTransitive\TesseractOCR.targets" Pack="true" PackagePath="buildTransitive\" />

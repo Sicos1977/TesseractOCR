@@ -4,11 +4,11 @@ TesseractOCR is a .NET wrapper for the Tesseract OCR engine. This documentation 
 
 ## Project and native library versions
 
-- **Tesseract API:** 5.5.4
+- **Tesseract API:** 5.5.5
 - **Leptonica:** 1.87.0
 - **Supported library targets:** .NET Standard 2.0 and .NET Standard 2.1
 
-The bundled Windows native libraries are provided for x86, x64, and ARM64. The wrapper uses Leptonica's `Pix.Image` API to load images.
+Bundled native libraries are provided for Windows (x86, x64, and ARM64), Linux (x64 and ARM64), and macOS (x64 and ARM64). Linux and macOS system dependencies may need to be installed separately; see the main README. The wrapper uses Leptonica's `Pix.Image` API to load images.
 
 ## Get started
 

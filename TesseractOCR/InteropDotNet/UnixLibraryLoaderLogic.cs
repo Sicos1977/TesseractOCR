@@ -123,10 +123,17 @@ internal class UnixLibraryLoaderLogic : ILibraryLoaderLogic
     {
         if (string.IsNullOrEmpty(fileName)) return fileName;
 
-        if (SystemManager.GetOperatingSystem() == OperatingSystem.Unix)
+        var operatingSystem = SystemManager.GetOperatingSystem();
+        if (operatingSystem == OperatingSystem.Unix)
         {
             if (fileName == TesseractOCR.Interop.Constants.TesseractDllName) return "libtesseract.so.5";
             if (fileName == TesseractOCR.Interop.Constants.LeptonicaDllName) return "libleptonica.so.6";
+        }
+
+        if (operatingSystem == OperatingSystem.MacOSX)
+        {
+            if (fileName == TesseractOCR.Interop.Constants.TesseractDllName) return "libtesseract.5.dylib";
+            if (fileName == TesseractOCR.Interop.Constants.LeptonicaDllName) return "libleptonica.6.dylib";
         }
 
         if (!fileName.EndsWith(FileExtension, StringComparison.OrdinalIgnoreCase))

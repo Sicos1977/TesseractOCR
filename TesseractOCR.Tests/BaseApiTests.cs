@@ -6,11 +6,11 @@ namespace Tesseract.Tests;
 public class BaseApiTests : TesseractTestBase
 {
     [TestMethod]
-    public void GetVersion_Is554()
+    public void GetVersion_Is555()
     {
         using var engine = CreateEngine();
         var version = engine.Version;
-        Assert.IsTrue(version.StartsWith("5.5.4"));
+        Assert.IsTrue(version.StartsWith("5.5.5"));
     }
 
     [TestMethod]

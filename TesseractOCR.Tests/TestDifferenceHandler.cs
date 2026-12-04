@@ -25,8 +25,7 @@ public class FailTestDifferenceHandler : ITestDifferenceHandler
             var actualResult = TestUtils.NormalizeNewLine(File.ReadAllText(actualResultFilename));
             var expectedResult = TestUtils.NormalizeNewLine(File.ReadAllText(expectedResultFilename));
             if (expectedResult != actualResult)
-                Assert.Fail("Expected results to be \"{0}\" but was \"{1}\".", expectedResultFilename,
-                    actualResultFilename);
+                Assert.Fail($"Expected results to be \"{expectedResultFilename}\" but was \"{actualResultFilename}\".");
         }
         else
         {

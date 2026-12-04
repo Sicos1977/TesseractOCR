@@ -19,7 +19,7 @@ public class LinuxNativeTests
         var dataPath = Path.Combine(AppContext.BaseDirectory, "tessdata");
         var imagePath = Path.Combine(AppContext.BaseDirectory, "Data", "Ocr", fileName);
         using var engine = new Engine(dataPath, Language.English);
-        Assert.AreEqual("5.5.4", engine.Version);
+        Assert.AreEqual("5.5.5", engine.Version);
         using var image = Image.LoadFromFile(imagePath);
         using var page = engine.Process(image, mode);
         StringAssert.Contains(page.Text, "This is a lot of 12 point text to test the");

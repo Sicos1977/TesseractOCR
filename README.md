@@ -4,7 +4,7 @@
 What is TesseractOCR
 ====================
 
-TesseractOCR is a .NET wrapper for Tesseract OCR. The native API bindings target **Tesseract 5.5.4**, and the bundled native image-processing library is **Leptonica 1.87.0**. The Windows native binaries are named `tesseract55.dll` and `leptonica-1.87.0.dll` (the Tesseract DLL name identifies the 5.5 series).
+TesseractOCR is a .NET wrapper for Tesseract OCR. The native API bindings target **Tesseract 5.5.5**, and the bundled native image-processing library is **Leptonica 1.87.0**. The Windows native binaries are named `tesseract55.dll` and `leptonica-1.87.0.dll` (the Tesseract DLL name identifies the 5.5 series).
 
 For concurrent OCR with reusable engines, see [Recognize images in parallel with EnginePool](#recognize-images-in-parallel-with-enginepool).
 
@@ -15,7 +15,7 @@ Documentation can be found [here](https://sicos1977.github.io/TesseractOCR/)
 
 Commercial .NET OCR vendors love writing blog posts claiming open-source Tesseract is too hard or risky to use—while selling that exact same engine under the hood for thousands of dollars. *(No doubt they'll soon publish another SEO article trying to debunk this one too.)*
 
-With **TesseractOCR**, you get the latest **Tesseract 5.5.4** and **Leptonica 1.87.0** engines completely free under the **Apache 2.0 license**—including NuGet-managed language packs (`TesseractOCR.Languages.*`), native image preprocessing, optional PDF support, and thread-safe concurrency via `EnginePool`.
+With **TesseractOCR**, you get the latest **Tesseract 5.5.5** and **Leptonica 1.87.0** engines completely free under the **Apache 2.0 license**—including NuGet-managed language packs (`TesseractOCR.Languages.*`), native image preprocessing, optional PDF support, and thread-safe concurrency via `EnginePool`.
 
 👉 **[Read the full comparison and myth-busting guide on the Wiki](https://github.com/Sicos1977/TesseractOCR/wiki/Why-Choose-TesseractOCR-Over-Commercial-Wrappers)**
 
@@ -63,18 +63,31 @@ Windows native binaries are included for x86, x64 and arm64 under the NuGet runt
 
 ## Linux native libraries
 
-The package includes glibc-based `linux-x64` and `linux-arm64` Tesseract 5.5.4 and Leptonica 1.87.0 libraries from [conda-forge](https://conda-forge.org/). Their other native dependencies are **not included**. In particular, they require recent conda-forge builds of the C++ runtime, libarchive, curl, and image codecs; standard distribution packages may not satisfy these requirements. These binaries do not support musl-based distributions such as Alpine.
+The package includes glibc-based `linux-x64` and `linux-arm64` Tesseract 5.5.5 and Leptonica 1.87.0 libraries from [conda-forge](https://conda-forge.org/). Their other native dependencies are **not included**. In particular, they require recent conda-forge builds of the C++ runtime, libarchive, curl, and image codecs; standard distribution packages may not satisfy these requirements. These binaries do not support musl-based distributions such as Alpine.
 
 One way to provide the matching dependencies is to create a conda-forge environment and start the application with its library directory on the dynamic linker search path:
 
 ```bash
-conda create -n tesseract-native -c conda-forge tesseract=5.5.4 leptonica=1.87.0
+conda create -n tesseract-native -c conda-forge tesseract=5.5.5 leptonica=1.87.0
 conda activate tesseract-native
 export LD_LIBRARY_PATH="$CONDA_PREFIX/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 dotnet MyApplication.dll
 ```
 
-Set `LD_LIBRARY_PATH` before starting the process. Install the environment for the same architecture as the application. The NuGet package supplies only the two OCR libraries; conda supplies their dependencies and their own licenses. Native library licenses are included in the NuGet package under `native-licenses`. The builds are conda-forge `tesseract` builds `h00735b0_0` (x64) and `hb27457c_0` (ARM64), and `leptonica` builds `hd4727f9_2` (x64) and `h775db3d_2` (ARM64).
+Set `LD_LIBRARY_PATH` before starting the process. Install the environment for the same architecture as the application. The NuGet package supplies only the two OCR libraries; conda supplies their dependencies and their own licenses. Native library licenses are included in the NuGet package under `native-licenses`. The builds are conda-forge `tesseract` builds `h9f0f3d7_0` (x64) and `hd98b3ef_0` (ARM64), and `leptonica` builds `hd4727f9_2` (x64) and `h775db3d_2` (ARM64).
+
+## macOS native libraries
+
+The package includes `osx-x64` and `osx-arm64` Tesseract 5.5.5 and Leptonica 1.87.0 libraries from [conda-forge](https://conda-forge.org/). Other native dependencies are **not included**; install the matching conda-forge dependencies for the same architecture as the application. For example:
+
+```bash
+conda create -n tesseract-native -c conda-forge tesseract=5.5.5 leptonica=1.87.0
+conda activate tesseract-native
+export DYLD_FALLBACK_LIBRARY_PATH="$CONDA_PREFIX/lib${DYLD_FALLBACK_LIBRARY_PATH:+:$DYLD_FALLBACK_LIBRARY_PATH}"
+dotnet MyApplication.dll
+```
+
+The NuGet package supplies only Tesseract and Leptonica; conda supplies their dependencies and their own licenses. Native library licenses are included in the NuGet package under `native-licenses`.
 
 ## Recognize a page
 

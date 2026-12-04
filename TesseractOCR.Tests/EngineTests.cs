@@ -397,9 +397,9 @@ public class EngineTests : TesseractTestBase
 
         var actualResultPath = TestResultRunFile(resultPath);
         File.WriteAllText(actualResultPath, actualResult);
-        Assert.Fail("Expected results to be \"{0}\" but was \"{1}\".", expectedResultPath, actualResultPath);
+        Assert.Fail($"Expected results to be \"{expectedResultPath}\" but was \"{actualResultPath}\".");
     }
-    
+
     [DataTestMethod]
     [DataRow(true)]
     [DataRow(false)]
@@ -419,12 +419,12 @@ public class EngineTests : TesseractTestBase
             var expectedResult = NormalizeNewLine(File.ReadAllText(expectedFilename));
             if (expectedResult == actualResult) return;
             var actualFilename = TestResultRunFile(resultFilename);
-            Assert.Fail("Expected results to be {0} but was {1}", expectedFilename, actualFilename);
+            Assert.Fail($"Expected results to be {expectedFilename} but was {actualFilename}");
         }
         else
         {
             var actualFilename = TestResultRunFile(resultFilename);
-            Assert.Fail("Expected result did not exist, actual results saved to {0}", actualFilename);
+            Assert.Fail($"Expected result did not exist, actual results saved to {actualFilename}");
         }
     }
 
@@ -445,13 +445,13 @@ public class EngineTests : TesseractTestBase
             if (expectedResult == actualResult) return;
             var actualFilename = TestResultRunFile(resultFilename);
             //File.WriteAllText(actualFilename,actualResult);
-            Assert.Fail("Expected results to be {0} but was {1}", expectedFilename, actualFilename);
+            Assert.Fail($"Expected results to be {expectedFilename} but was {actualFilename}");
         }
         else
         {
             var actualFilename = TestResultRunFile(resultFilename);
             //File.WriteAllText(actualFilename,actualResult);
-            Assert.Fail("Expected result did not exist, actual results saved to {0}", actualFilename);
+            Assert.Fail($"Expected result did not exist, actual results saved to {actualFilename}");
         }
     }
 
@@ -472,13 +472,13 @@ public class EngineTests : TesseractTestBase
             if (expectedResult == actualResult) return;
             var actualFilename = TestResultRunFile(resultFilename);
             //File.WriteAllText(actualFilename,actualResult);
-            Assert.Fail("Expected results to be {0} but was {1}", expectedFilename, actualFilename);
+            Assert.Fail($"Expected results to be {expectedFilename} but was {actualFilename}");
         }
         else
         {
             var actualFilename = TestResultRunFile(resultFilename);
             //File.WriteAllText(actualFilename,actualResult);
-            Assert.Fail("Expected result did not exist, actual results saved to {0}", actualFilename);
+            Assert.Fail($"Expected result did not exist, actual results saved to {actualFilename}");
         }
     }
 
@@ -499,12 +499,12 @@ public class EngineTests : TesseractTestBase
             var expectedResult = NormalizeNewLine(File.ReadAllText(expectedFilename));
             if (expectedResult == actualResult) return;
             var actualFilename = TestResultRunFile(resultFilename);
-            Assert.Fail("Expected results to be {0} but was {1}", expectedFilename, actualFilename);
+            Assert.Fail($"Expected results to be {expectedFilename} but was {actualFilename}");
         }
         else
         {
             var actualFilename = TestResultRunFile(resultFilename);
-            Assert.Fail("Expected result did not exist, actual results saved to {0}", actualFilename);
+            Assert.Fail($"Expected result did not exist, actual results saved to {actualFilename}");
         }
     }
 
@@ -524,13 +524,13 @@ public class EngineTests : TesseractTestBase
             if (expectedResult == actualResult) return;
             var actualFilename = TestResultRunFile(resultFilename);
             //File.WriteAllText(actualFilename,actualResult);
-            Assert.Fail("Expected results to be {0} but was {1}", expectedFilename, actualFilename);
+            Assert.Fail($"Expected results to be {expectedFilename} but was {actualFilename}");
         }
         else
         {
             var actualFilename = TestResultRunFile(resultFilename);
             //File.WriteAllText(actualFilename,actualResult);
-            Assert.Fail("Expected result did not exist, actual results saved to {0}", actualFilename);
+            Assert.Fail($"Expected result did not exist, actual results saved to {actualFilename}");
         }
     }
 
@@ -550,13 +550,13 @@ public class EngineTests : TesseractTestBase
             if (expectedResult == actualResult) return;
             var actualFilename = TestResultRunFile(resultFilename);
             //File.WriteAllText(actualFilename,actualResult);
-            Assert.Fail("Expected results to be {0} but was {1}", expectedFilename, actualFilename);
+            Assert.Fail($"Expected results to be {expectedFilename} but was {actualFilename}");
         }
         else
         {
             var actualFilename = TestResultRunFile(resultFilename);
             //File.WriteAllText(actualFilename,actualResult);
-            Assert.Fail("Expected result did not exist, actual results saved to {0}", actualFilename);
+            Assert.Fail($"Expected result did not exist, actual results saved to {actualFilename}");
         }
     }
 
@@ -576,13 +576,13 @@ public class EngineTests : TesseractTestBase
             if (expectedResult == actualResult) return;
             var actualFilename = TestResultRunFile(resultFilename);
             //File.WriteAllText(actualFilename,actualResult);
-            Assert.Fail("Expected results to be {0} but was {1}", expectedFilename, actualFilename);
+            Assert.Fail($"Expected results to be {expectedFilename} but was {actualFilename}");
         }
         else
         {
             var actualFilename = TestResultRunFile(resultFilename);
             //File.WriteAllText(actualFilename,actualResult);
-            Assert.Fail("Expected result did not exist, actual results saved to {0}", actualFilename);
+            Assert.Fail($"Expected result did not exist, actual results saved to {actualFilename}");
         }
     }
 
@@ -627,7 +627,7 @@ public class EngineTests : TesseractTestBase
     }
 
     [TestMethod]
-    public static void Initialise_Rus_ShouldStartEngine()
+    public void Initialise_Rus_ShouldStartEngine()
     {
         using var engine = new Engine(DataPath, Language.Russian);
     }
@@ -643,12 +643,15 @@ public class EngineTests : TesseractTestBase
     }
 
     [TestMethod]
-    [ExpectedException(typeof(TesseractException))]
     public void Initialize_ShouldThrowErrorIfDatapathNotCorrect()
     {
-        using var engine = new Engine(AbsolutePath(@"./IDontExist"), Language.English);
+        var dataPath = AbsolutePath(@"./IDontExist");
+        Assert.ThrowsExactly<TesseractException>(() =>
+        {
+            using var engine = new Engine(dataPath, Language.English);
+        });
     }
-    
+
     #region Variable set\get
     [DataTestMethod]
     [DataRow(false)]
@@ -663,7 +666,7 @@ public class EngineTests : TesseractTestBase
         if (engine.TryGetBoolVariable(variableName, out var result))
             Assert.AreEqual(result, variableValue);
         else
-            Assert.Fail("Failed to retrieve value for '{0}'.", variableName);
+            Assert.Fail($"Failed to retrieve value for '{variableName}'.");
     }
 
     /// <summary>
@@ -697,7 +700,7 @@ public class EngineTests : TesseractTestBase
         if (engine.TryGetDoubleVariable(variableName, out var result))
             Assert.AreEqual(result, variableValue);
         else
-            Assert.Fail("Failed to retrieve value for '{0}'.", variableName);
+            Assert.Fail($"Failed to retrieve value for '{variableName}'.");
     }
 
     [DataTestMethod]
@@ -714,7 +717,7 @@ public class EngineTests : TesseractTestBase
         if (engine.TryGetIntVariable(variableName, out var result))
             Assert.AreEqual(result, variableValue);
         else
-            Assert.Fail("Failed to retrieve value for '{0}'.", variableName);
+            Assert.Fail($"Failed to retrieve value for '{variableName}'.");
     }
 
     [DataTestMethod]
@@ -731,7 +734,7 @@ public class EngineTests : TesseractTestBase
         if (engine.TryGetStringVariable(variableName, out var result))
             Assert.AreEqual(result, variableValue);
         else
-            Assert.Fail("Failed to retrieve value for '{0}'.", variableName);
+            Assert.Fail($"Failed to retrieve value for '{variableName}'.");
     }
 
     [TestMethod]
@@ -761,8 +764,7 @@ public class EngineTests : TesseractTestBase
         var expectedResult = NormalizeNewLine(File.ReadAllText(expectedResultFilename));
 
         if (expectedResult != actualResult)
-            Assert.Fail("Expected results to be \"{0}\" but was \"{1}\".", expectedResultFilename,
-                actualResultsFilename);
+            Assert.Fail($"Expected results to be \"{expectedResultFilename}\" but was \"{actualResultsFilename}\".");
     }
     #endregion
 }

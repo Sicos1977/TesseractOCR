@@ -273,6 +273,21 @@ public class LibraryLoader
             return File.Exists(outputPath) ? _logic.LoadLibrary(outputPath) : IntPtr.Zero;
         }
 
+        if (SystemManager.GetOperatingSystem() == OperatingSystem.MacOSX)
+        {
+            if (platformName != "x64" && platformName != "arm64")
+                throw new PlatformNotSupportedException($"macOS architecture '{platformName}' is not supported.");
+
+            var nativeDirectory = Path.Combine(baseDirectory, "runtimes", "osx-" + platformName, "native");
+            var runtimePath = Path.Combine(nativeDirectory, fileName);
+            if (File.Exists(runtimePath))
+                return _logic.LoadLibrary(runtimePath);
+
+            var legacyDirectory = Path.Combine(baseDirectory, platformName);
+            var legacyPath = ResolveLibraryPath(legacyDirectory, fileName);
+            return legacyPath != null ? _logic.LoadLibrary(legacyPath) : IntPtr.Zero;
+        }
+
         if (SystemManager.GetOperatingSystem() == OperatingSystem.Windows)
         {
             var runtimeDirectory = Path.Combine(baseDirectory, "runtimes", "win-" + platformName, "native");

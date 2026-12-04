@@ -39,3 +39,7 @@
   }
   #endregion
   ```
+
+## Runtime package updates
+
+- Whenever bundled native runtime packages or binaries are updated, update the corresponding version numbers and platform details consistently everywhere they appear, including the root README, project documentation, package descriptions, API/source references, and version-sensitive tests. Search the repository for stale version references before finishing.

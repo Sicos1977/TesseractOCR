@@ -16,7 +16,7 @@ namespace TesseractOCR.Interop;
 ///     It should be considered an internal interface and is NOT part of the public api and may have
 ///     breaking changes between releases.
 ///
-///     API URL: https://github.com/tesseract-ocr/tesseract/blob/5.5.4/include/tesseract/capi.h
+///     API URL: https://github.com/tesseract-ocr/tesseract/blob/5.5.5/include/tesseract/capi.h
 /// </remarks>
 public interface ITessApiSignatures
 {
