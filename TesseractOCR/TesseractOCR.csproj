@@ -5,8 +5,9 @@
 		<Authors>Kees van Spelde</Authors>
 		<Product>Tesseract</Product>
 		<Description>TesseractOCR is a .NET wrapper for Tesseract 5.5.5 and Leptonica 1.87.0. Recognize text in images using LSTM or legacy OCR, preprocess images, inspect page layout and confidence at block, paragraph, line, word and symbol level, and visualize recognized regions. Export results as text, hOCR, ALTO, TSV and searchable PDF, among other formats. EnginePool supports concurrent recognition with reusable engines. Optional PDF packages add OCR for PDF input. Language data must be installed separately; legacy OCR requires compatible traineddata. Includes native libraries for Windows, Linux and macOS; additional platform dependencies may be required.</Description>
-		<Copyright>Copyright 2012-2021 Charles Weld - Copyright 2021-2027 Kees van Spelde</Copyright>
-		<PackageReleaseNotes>- Visualize recognized blocks, paragraphs, lines, words or symbols on the page image, with confidence-colored outlines and optional scalable, anti-aliased percentage labels.
+		<Copyright>Copyright 2021-2027 Kees van Spelde</Copyright>
+		<PackageReleaseNotes>- Upgraded runtimes to Tesseract version 5.5.5
+- Visualize recognized blocks, paragraphs, lines, words or symbols on the page image, with confidence-colored outlines and optional scalable, anti-aliased percentage labels.
 - Format page and layout confidence values as percentages with two decimal places.
 - Use the optional TesseractOCRPdfImageMagick package as an alternative PDF input backend; it requires ImageMagick and a separate Ghostscript installation.</PackageReleaseNotes>
 		<PackageProjectUrl>https://github.com/Sicos1977/TesseractOCR</PackageProjectUrl>
@@ -17,10 +18,10 @@
 		<TargetFrameworks>netstandard20;netstandard21</TargetFrameworks>
 		<LangVersion>10.0</LangVersion>
 		<GeneratePackageOnBuild>True</GeneratePackageOnBuild>
-		<FileVersion>5.5.5.0</FileVersion>
-		<AssemblyVersion>5.5.5.0</AssemblyVersion>
+		<FileVersion>5.5.6.0</FileVersion>
+		<AssemblyVersion>5.5.6.0</AssemblyVersion>
 		<PackageRequireLicenseAcceptance>False</PackageRequireLicenseAcceptance>
-		<Version>5.5.5</Version>
+		<Version>5.5.6</Version>
 		<PackageIcon>ocr.png</PackageIcon>
 		<GenerateDocumentationFile>true</GenerateDocumentationFile>
 		<DocumentationFile>bin\$(Configuration)\$(TargetFramework)\$(AssemblyName).xml</DocumentationFile>
