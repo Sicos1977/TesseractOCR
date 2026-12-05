@@ -37,7 +37,7 @@ For full-color searchable PDFs, also install `TesseractOCRPdfSkiaSharp` as descr
 
 Tesseract also needs trained language data. Choose one of these options:
 
-- **NuGet:** Find the `TesseractOCR.Languages.*` packages on [nuget.org](https://www.nuget.org/packages?q=TesseractOCR.Languages). For example, install English with:
+- **NuGet:** Find the `TesseractOCR.Languages.*` packages on [nuget.org]([https://www.nuget.org/packages?q=TesseractOCR.Languages](https://www.nuget.org/packages?q=TesseractOCR.Languages+sicos1977&includeComputedFrameworks=true&prerel=true&sortby=relevance)). For example, install English with:
 
   ```powershell
   dotnet add package TesseractOCR.Languages.English
