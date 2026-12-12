@@ -30,11 +30,13 @@
     <File Path="_Powershell scripts_/LanguagePackage.README.md" />
     <File Path="_Powershell scripts_/Publish-LanguagePackages.ps1" />
   </Folder>
+  <Project Path="TesseractOCRAdaptivePreprocessor.Tests/TesseractOCRAdaptivePreprocessor.Tests.csproj" />
   <Project Path="TesseractOCR.Barcodes.Tests/TesseractOCR.Barcodes.Tests.csproj" />
   <Project Path="TesseractOCR.Barcodes/TesseractOCR.Barcodes.csproj" />
   <Project Path="TesseractOCR.Net10Tests/TesseractOCR.Net10Tests.csproj" />
   <Project Path="TesseractOCR.Net4_8Tests/TesseractOCR.Net4_8Tests.csproj" />
   <Project Path="TesseractOCR/TesseractOCR.csproj" />
+  <Project Path="TesseractOCRAdaptivePreprocessor/TesseractOcrAdaptivePreprocessor.csproj" DisplayName="TesseractOCRAdaptivePreprocessor" />
   <Project Path="TesseractOCRPdf.Tests/TesseractOCRPdf.Tests.csproj" />
   <Project Path="TesseractOCRPdfImageMagick.Tests/TesseractOCRPdfImageMagick.Tests.csproj" />
   <Project Path="TesseractOCRPdfImageMagick/TesseractOCRPdfImageMagick.csproj" />

@@ -2,5 +2,7 @@
   href: index.md
 - name: Optional extensions
   href: extensions.md
+- name: Adaptive image preprocessing
+  href: adaptive-preprocessor.md
 - name: API Reference
   href: api/toc.yml

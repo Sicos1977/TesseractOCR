@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>netstandard2.0</TargetFramework>
+    <TargetFrameworks>netstandard20;netstandard21</TargetFrameworks>
+    <LangVersion>13.0</LangVersion>
     <IncludeBuildOutput>false</IncludeBuildOutput>
     <TesseractOCRVersion Condition="'$(TesseractOCRVersion)' == ''">5.5.2</TesseractOCRVersion>
     <PackageName Condition="'$(PackageName)' == ''">$(ModelId)</PackageName>
@@ -22,6 +23,7 @@
   <ItemGroup>
     <PackageReference Include="TesseractOCR" Version="$(TesseractOCRVersion)" />
     <None Update="_._" Pack="true" PackagePath="lib\netstandard2.0\_._" />
+    <None Update="_._" Pack="true" PackagePath="lib\netstandard2.1\_._" />
     <None Update="LanguagePackage.README.md" Pack="true" PackagePath="README.md" />
     <None Update="LanguagePackage.props" Pack="true" PackagePath="buildTransitive\$(PackageId).props" />
     <None Include="..\TesseractOCR\ocr.png" Pack="true" PackagePath="ocr.png" />

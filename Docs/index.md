@@ -36,7 +36,9 @@ Download trained language files from [tessdata](https://github.com/tesseract-ocr
 
 ## Optional extensions
 
-Optional packages add barcode recognition, barcode-aware hOCR, PDF input, and full-color searchable PDF output without adding those dependencies to the `TesseractOCR` core package. The [optional extensions guide](extensions.md) documents every extension method, its overloads, how pixel and hOCR data flows through the workflow, and image/stream ownership.
+Optional packages add barcode recognition, barcode-aware hOCR, PDF input, and full-color searchable PDF output without adding those dependencies to the `TesseractOCR` core package. The [optional extensions guide](extensions.md) documents these extension methods, their overloads, how pixel and hOCR data flows through the workflow, and image/stream ownership.
+
+For adaptive Magick.NET image preprocessing, see the [image preprocessing guide](adaptive-preprocessor.md). It covers grayscale cleanup, deskew, resolution normalization, standard paper canvases and alignment, ROI considerations, quality warnings, and application-controlled fallback to the original image.
 
 ## Render recognized text
 
@@ -87,7 +89,7 @@ Install the [DocFX command-line tool](https://dotnet.github.io/docfx/) and run `
 
 The GitHub Pages workflow builds and publishes the site on pushes to `master` and can also be run manually. In the repository's Pages settings, set the build and deployment source to **GitHub Actions**.
 
-The API metadata job currently generates reference pages from the core `TesseractOCR` project. Optional packages and their extension methods are covered in the [optional extensions guide](extensions.md).
+The API metadata job currently generates reference pages from the core `TesseractOCR` project. Optional packages and their APIs are documented in the [optional extensions guide](extensions.md) and [adaptive image preprocessing guide](adaptive-preprocessor.md).
 
 ## API reference
 

@@ -33,11 +33,17 @@ Barcode detection is available as a separate optional package and does not add d
 dotnet add package TesseractOCR.Barcodes
 ```
 
+For an adaptive Magick.NET image-preprocessing pipeline, install the optional package and see its [usage guide](https://github.com/Sicos1977/TesseractOCR/tree/master/TesseractOCRAdaptivePreprocessor):
+
+```powershell
+dotnet add package TesseractOcrAdaptivePreprocessor
+```
+
 For full-color searchable PDFs, also install `TesseractOCRPdfSkiaSharp` as described below.
 
 Tesseract also needs trained language data. Choose one of these options:
 
-- **NuGet:** Find the `TesseractOCR.Languages.*` packages on [nuget.org]([https://www.nuget.org/packages?q=TesseractOCR.Languages](https://www.nuget.org/packages?q=TesseractOCR.Languages+sicos1977&includeComputedFrameworks=true&prerel=true&sortby=relevance)). For example, install English with:
+- **NuGet:** Find the `TesseractOCR.Languages.*` packages on [nuget.org](https://www.nuget.org/packages?q=TesseractOCR.Languages%20Sicos1977&includeComputedFrameworks=true&prerel=true&sortby=relevance). For example, install English with:
 
   ```powershell
   dotnet add package TesseractOCR.Languages.English
@@ -295,6 +301,31 @@ The image API can convert to grayscale (`ConvertToGray`), normalize an uneven ba
 
 Each result must be disposed. Test preprocessing choices against your own images: Tesseract already performs preprocessing, and extra operations can reduce accuracy.
 
+For an automatic Magick.NET preprocessing pipeline with image analysis, adaptive cleanup, deskew and PNG output, install the optional [TesseractOcrAdaptivePreprocessor package](https://github.com/Sicos1977/TesseractOCR/tree/master/TesseractOCRAdaptivePreprocessor). It normalizes resolution to 300 DPI by default, supporting enlargement and reduction. Configure `TargetResolution`, `TargetPaperFormat`, `Orientation` and `Alignment` for exact paper canvases and predictable ROI positioning; A4 at 300 DPI is 2480 x 3508 pixels in portrait or 3508 x 2480 in landscape, without additional border padding. Set `TrimExcessMargins` to remove empty margins before fitting the canvas. It is separate from the core image helpers shown here and does not change their behavior. Compare its results with the built-in image helpers on your own scans; applying multiple preprocessing pipelines can reduce OCR accuracy.
+
+```csharp
+using System;
+using System.IO;
+using TesseractOcrAdaptivePreprocessor;
+using TesseractOCR;
+using TesseractOCR.Enums;
+using TesseractOCR.Pix;
+
+var imageBytes = File.ReadAllBytes("invoice.png");
+var result = new AdaptiveDocumentPreprocessor().Process(imageBytes);
+foreach (var warning in result.Warnings)
+    Console.WriteLine(warning);
+
+Console.WriteLine($"Output quality: {result.QualityConfidence:F2}");
+var bytesForOcr = result.IsRecommendedForOcr ? result.ProcessedImageBytes : imageBytes;
+using var preprocessedImage = Image.LoadFromMemory(bytesForOcr);
+using var engine = new Engine(dataPath, Language.English);
+using var page = engine.Process(preprocessedImage);
+Console.WriteLine(page.Text);
+```
+
+The preprocessor evaluates final-image contrast, brightness, edge sharpness and output DPI. `QualityConfidence` ranges from 0.0 to 1.0, `Warnings` explains detected problems in Dutch, and `IsRecommendedForOcr` is true at scores of at least 0.60. The example explicitly falls back to the original bytes below that threshold; the library does not choose a fallback automatically. This heuristic is not an OCR accuracy probability or proof that one image is better than another. Blank pages, sparse content and large white canvases can lower the score. See the [preprocessor quality diagnostics](https://github.com/Sicos1977/TesseractOCR/tree/master/TesseractOCRAdaptivePreprocessor#quality-diagnostics-and-fallback) for thresholds and limitations.
+
 ```csharp
 using System;
 using TesseractOCR;
@@ -310,6 +341,12 @@ using var engine = new Engine(@"./tessdata", Language.English);
 using var page = engine.Process(bordered);
 Console.WriteLine(page.Text);
 ```
+
+## Realistic expectations
+
+TesseractOCR and its optional preprocessing library aim to get the best possible results from your documents, but there is no magic wand that makes every type of scan 100% perfect or guarantees error-free OCR. Blur, shadows, compression, handwriting, complex layouts and poor originals can all limit recognition. Preprocessing cannot reliably restore missing detail, and a transformation that helps one scan may reduce accuracy on another.
+
+Evaluate representative documents, compare results with and without preprocessing, and tune language data, page segmentation and image settings for your workload. Keep the original images and validate recognized text; critical workflows should include human review or other checks instead of relying on perfect recognition.
 
 ## Inspect page layout
 
