@@ -138,7 +138,7 @@ Quality is evaluated on the final image, including its canvas and borders, immed
 | Edge standard deviation below 0.08 after resizing a copy to 25% and applying an edge filter | 0.25 |
 | Output resolution below 200 DPI, including unknown resolution reported as 0 | 0.15 |
 
-Each detected problem adds a concrete warning in Dutch. Contrast/brightness, sharpness and resolution penalties can accumulate. Use the recommendation and warnings to decide whether to retry with different settings, request review or try OCR on the original image:
+Each detected problem adds a concrete warning in English. Contrast/brightness, sharpness and resolution penalties can accumulate. Use the recommendation and warnings to decide whether to retry with different settings, request review or try OCR on the original image:
 
 ```csharp
 var result = preprocessor.Process(sourceBytes);

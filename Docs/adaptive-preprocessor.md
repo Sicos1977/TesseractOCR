@@ -129,7 +129,7 @@ Pass `PreprocessingOptions` to `Process` or `ProcessAsync`, or omit it to use th
 | Edge standard deviation below 0.08 after scaling a copy to 25% and applying an edge filter | 0.25 |
 | Output DPI below 200, including unknown resolution reported as 0 | 0.15 |
 
-Applicable penalties accumulate; the final score is clamped to 0.0–1.0. Each detected condition adds a specific warning in Dutch to `Warnings`. The read-only list is empty when no penalties are detected. `IsRecommendedForOcr` is `true` when `QualityConfidence >= 0.60`; it is a threshold-based recommendation, not an OCR accuracy probability.
+Applicable penalties accumulate; the final score is clamped to 0.0–1.0. Each detected condition adds a specific warning in English to `Warnings`. The read-only list is empty when no penalties are detected. `IsRecommendedForOcr` is `true` when `QualityConfidence >= 0.60`; it is a threshold-based recommendation, not an OCR accuracy probability.
 
 Applications can use the recommendation to choose a fallback, but the library never substitutes the original image automatically:
 

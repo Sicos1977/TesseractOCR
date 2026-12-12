@@ -330,7 +330,7 @@ using var page = engine.Process(preprocessedImage);
 Console.WriteLine(page.Text);
 ```
 
-The preprocessor evaluates final-image contrast, brightness, edge sharpness and output DPI. `QualityConfidence` ranges from 0.0 to 1.0, `Warnings` explains detected problems in Dutch, and `IsRecommendedForOcr` is true at scores of at least 0.60. The example explicitly falls back to the original bytes below that threshold; the library does not choose a fallback automatically. This heuristic is not an OCR accuracy probability or proof that one image is better than another. Blank pages, sparse content and large white canvases can lower the score. See the [preprocessor quality diagnostics](https://github.com/Sicos1977/TesseractOCR/tree/master/TesseractOCR.AdaptivePreprocessor#quality-diagnostics-and-fallback) for thresholds and limitations.
+The preprocessor evaluates final-image contrast, brightness, edge sharpness and output DPI. `QualityConfidence` ranges from 0.0 to 1.0, `Warnings` explains detected problems in English, and `IsRecommendedForOcr` is true at scores of at least 0.60. The example explicitly falls back to the original bytes below that threshold; the library does not choose a fallback automatically. This heuristic is not an OCR accuracy probability or proof that one image is better than another. Blank pages, sparse content and large white canvases can lower the score. See the [preprocessor quality diagnostics](https://github.com/Sicos1977/TesseractOCR/tree/master/TesseractOCR.AdaptivePreprocessor#quality-diagnostics-and-fallback) for thresholds and limitations.
 
 ```csharp
 using System;

@@ -37,6 +37,7 @@ public static class PaperDimensionsHelper
     {
         if (!Enum.IsDefined(typeof(PageOrientation), orientation))
             throw new ArgumentOutOfRangeException(nameof(orientation));
+
         if (!Enum.IsDefined(typeof(OcrResolution), resolution))
             throw new ArgumentOutOfRangeException(nameof(resolution));
 

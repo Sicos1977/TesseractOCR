@@ -30,34 +30,42 @@ public enum CanvasAlignment
     ///     Aligns the image to the top-left corner.
     /// </summary>
     TopLeft,
+
     /// <summary>
     ///     Centers the image along the top edge.
     /// </summary>
     TopCenter,
+
     /// <summary>
     ///     Aligns the image to the top-right corner.
     /// </summary>
     TopRight,
+
     /// <summary>
     ///     Centers the image along the left edge.
     /// </summary>
     MiddleLeft,
+
     /// <summary>
     ///     Centers the image horizontally and vertically.
     /// </summary>
     Center,
+
     /// <summary>
     ///     Centers the image along the right edge.
     /// </summary>
     MiddleRight,
+
     /// <summary>
     ///     Aligns the image to the bottom-left corner.
     /// </summary>
     BottomLeft,
+
     /// <summary>
     ///     Centers the image along the bottom edge.
     /// </summary>
     BottomCenter,
+
     /// <summary>
     ///     Aligns the image to the bottom-right corner.
     /// </summary>

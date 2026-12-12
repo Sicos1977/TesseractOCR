@@ -152,12 +152,12 @@ public sealed class AdaptiveDocumentPreprocessor : IDocumentPreprocessor
         if (mean > 0.995 || stdDev < 0.03)
         {
             score -= 0.65;
-            warnings.Add("Beeld bevat nauwelijks contrast of lijkt vrijwel volledig wit/leeg na bewerking.");
+            warnings.Add("The image has very little contrast or appears almost entirely white or blank after processing.");
         }
         else if (mean < 0.35)
         {
             score -= 0.50;
-            warnings.Add("Achtergrond is erg donker; mogelijk is schaduw of achtergrondkleur onvoldoende verwijderd.");
+            warnings.Add("The background is very dark; shadows or background color may not have been sufficiently removed.");
         }
 
         using var edgeCheck = processedImage.Clone();
@@ -167,13 +167,13 @@ public sealed class AdaptiveDocumentPreprocessor : IDocumentPreprocessor
         if (edgeStrength < 0.08)
         {
             score -= 0.25;
-            warnings.Add("Lage randscherpte gedetecteerd (mogelijk onscherpe of bewogen afbeelding).");
+            warnings.Add("Low edge sharpness detected; the image may be out of focus or affected by motion blur.");
         }
 
         if (outputDpi < 200)
         {
             score -= 0.15;
-            warnings.Add($"Lage uitvoerresolutie ({outputDpi} DPI); minimaal 250-300 DPI wordt aanbevolen voor optimale OCR.");
+            warnings.Add($"Low output resolution ({outputDpi} DPI); at least 250-300 DPI is recommended for optimal OCR.");
         }
 
         return (Math.Max(0.0, Math.Min(1.0, Math.Round(score, 2))), warnings);
@@ -275,24 +275,34 @@ public sealed class AdaptiveDocumentPreprocessor : IDocumentPreprocessor
     {
         if (options.TargetResolution.HasValue && !Enum.IsDefined(typeof(OcrResolution), options.TargetResolution.Value))
             throw new ArgumentOutOfRangeException(nameof(options.TargetResolution));
+
         if (options.TargetPaperFormat.HasValue && !Enum.IsDefined(typeof(PaperFormat), options.TargetPaperFormat.Value))
             throw new ArgumentOutOfRangeException(nameof(options.TargetPaperFormat));
+
         if (options is { TargetPaperFormat: not null, TargetResolution: null })
             throw new ArgumentException("A target paper format requires a target resolution.", nameof(options.TargetResolution));
+
         if (!Enum.IsDefined(typeof(PageOrientation), options.Orientation))
             throw new ArgumentOutOfRangeException(nameof(options.Orientation));
+
         if (!Enum.IsDefined(typeof(CanvasAlignment), options.Alignment))
             throw new ArgumentOutOfRangeException(nameof(options.Alignment));
+
         if (options.TargetMinWidth <= 0)
             throw new ArgumentOutOfRangeException(nameof(options.TargetMinWidth));
+
         if (options.MinDpi < 0)
             throw new ArgumentOutOfRangeException(nameof(options.MinDpi));
+
         if (double.IsNaN(options.BrightnessThreshold) || options.BrightnessThreshold < 0 || options.BrightnessThreshold > 1)
             throw new ArgumentOutOfRangeException(nameof(options.BrightnessThreshold));
+
         if (double.IsNaN(options.ContrastStdDevThreshold) || options.ContrastStdDevThreshold < 0 || options.ContrastStdDevThreshold > 1)
             throw new ArgumentOutOfRangeException(nameof(options.ContrastStdDevThreshold));
+
         if (double.IsNaN(options.DeskewThresholdPercentage) || options.DeskewThresholdPercentage < 0 || options.DeskewThresholdPercentage > 100)
             throw new ArgumentOutOfRangeException(nameof(options.DeskewThresholdPercentage));
+
         if (options.BorderPaddingPixels < 0)
             throw new ArgumentOutOfRangeException(nameof(options.BorderPaddingPixels));
     }

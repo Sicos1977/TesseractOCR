@@ -66,6 +66,8 @@ public sealed class AdaptiveDocumentPreprocessorTests
 
         Assert.Contains(logger.Entries, entry => entry.Level == LogLevel.Information && entry.Message.Contains("Preprocessed image to"));
         Assert.Equal(result.Warnings.Count, logger.Entries.Count(entry => entry.Level == LogLevel.Warning));
+        Assert.All(result.Warnings, warning =>
+            Assert.Contains(logger.Entries, entry => entry.Level == LogLevel.Warning && entry.Message.Contains(warning)));
     }
     #endregion
 
@@ -233,7 +235,7 @@ public sealed class AdaptiveDocumentPreprocessorTests
 
         Assert.InRange(result.QualityConfidence, 0.0, 0.49);
         Assert.False(result.IsRecommendedForOcr);
-        Assert.Contains("Beeld bevat nauwelijks contrast of lijkt vrijwel volledig wit/leeg na bewerking.", result.Warnings);
+        Assert.Contains("The image has very little contrast or appears almost entirely white or blank after processing.", result.Warnings);
     }
     #endregion
 
@@ -274,7 +276,7 @@ public sealed class AdaptiveDocumentPreprocessorTests
 
         Assert.InRange(result.QualityConfidence, 0.0, 0.50);
         Assert.False(result.IsRecommendedForOcr);
-        Assert.Contains("Achtergrond is erg donker; mogelijk is schaduw of achtergrondkleur onvoldoende verwijderd.", result.Warnings);
+        Assert.Contains("The background is very dark; shadows or background color may not have been sufficiently removed.", result.Warnings);
     }
     #endregion
 
@@ -298,7 +300,7 @@ public sealed class AdaptiveDocumentPreprocessorTests
         Assert.Equal(0.15, baseline.QualityConfidence - result.QualityConfidence, 2);
         Assert.Empty(baseline.Warnings);
         Assert.Single(result.Warnings);
-        Assert.Contains("Lage uitvoerresolutie (96 DPI); minimaal 250-300 DPI wordt aanbevolen voor optimale OCR.", result.Warnings);
+        Assert.Contains("Low output resolution (96 DPI); at least 250-300 DPI is recommended for optimal OCR.", result.Warnings);
     }
     #endregion
 
@@ -316,7 +318,7 @@ public sealed class AdaptiveDocumentPreprocessorTests
         Assert.Equal(0.0, result.QualityConfidence);
         Assert.False(result.IsRecommendedForOcr);
         Assert.Equal(3, result.Warnings.Count);
-        Assert.Contains("Lage randscherpte gedetecteerd (mogelijk onscherpe of bewogen afbeelding).", result.Warnings);
+        Assert.Contains("Low edge sharpness detected; the image may be out of focus or affected by motion blur.", result.Warnings);
     }
     #endregion
 
