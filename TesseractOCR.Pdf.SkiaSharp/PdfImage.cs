@@ -41,6 +41,10 @@ public static class PdfImage
     /// <remarks>
     ///     The file stays open during enumeration. Dispose the enumerator when stopping early.
     /// </remarks>
+    /// <param name="filename">The path to the PDF file.</param>
+    /// <param name="dpi">The resolution, in dots per inch, used for rendered pages.</param>
+    /// <param name="password">The password for a protected PDF, or <see langword="null"/> for an unprotected PDF.</param>
+    /// <param name="cancellationToken">A token used to cancel rendering.</param>
     /// <param name="logger">The optional logger used for rendering progress and errors.</param>
     public static IEnumerable<Image> RenderPages(string filename, int dpi = 300, string? password = null,
         CancellationToken cancellationToken = default, ILogger? logger = null)
@@ -57,6 +61,10 @@ public static class PdfImage
     /// <summary>
     ///     Renders PDF bytes in page order. Dispose every returned image.
     /// </summary>
+    /// <param name="pdf">The encoded PDF document.</param>
+    /// <param name="dpi">The resolution, in dots per inch, used for rendered pages.</param>
+    /// <param name="password">The password for a protected PDF, or <see langword="null"/> for an unprotected PDF.</param>
+    /// <param name="cancellationToken">A token used to cancel rendering.</param>
     /// <param name="logger">The optional logger used for rendering progress and errors.</param>
     public static IEnumerable<Image> RenderPages(byte[] pdf, int dpi = 300, string? password = null,
         CancellationToken cancellationToken = default, ILogger? logger = null)
@@ -77,6 +85,10 @@ public static class PdfImage
     ///     The caller's stream remains open. Rendering reads from the beginning of the PDF and may change its position.
     ///     Keep the stream open and do not modify it until enumeration ends.
     /// </remarks>
+    /// <param name="pdfStream">A readable, seekable stream containing the PDF; it remains open.</param>
+    /// <param name="dpi">The resolution, in dots per inch, used for rendered pages.</param>
+    /// <param name="password">The password for a protected PDF, or <see langword="null"/> for an unprotected PDF.</param>
+    /// <param name="cancellationToken">A token used to cancel rendering.</param>
     /// <param name="logger">The optional logger used for rendering progress and errors.</param>
     public static IEnumerable<Image> RenderPages(Stream pdfStream, int dpi = 300, string? password = null,
         CancellationToken cancellationToken = default, ILogger? logger = null)
@@ -129,6 +141,7 @@ public static class PdfImage
     /// <param name="dpi">The resolution, in dots per inch, used for the rendered images.</param>
     /// <param name="password">The password used to open the PDF, or <see langword="null"/> if it is not password-protected.</param>
     /// <param name="token">A token used to cancel rendering.</param>
+    /// <param name="logger">The optional logger used for rendering progress and errors.</param>
     /// <returns>An enumerable of rendered page images. The caller is responsible for disposing of each image.</returns>
     /// <exception cref="IOException">PNG encoding fails for a rendered page.</exception>
     private static IEnumerable<Image> RenderStream(Stream stream, int dpi, string? password, CancellationToken token, ILogger? logger)

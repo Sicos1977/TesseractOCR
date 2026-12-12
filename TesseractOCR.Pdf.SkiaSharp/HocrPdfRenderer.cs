@@ -40,6 +40,10 @@ public static class HocrPdfRenderer
     /// <summary>
     ///     Creates a searchable PDF from one original Pix image and its hOCR.
     /// </summary>
+    /// <param name="output">The writable stream that receives the PDF document; it remains open.</param>
+    /// <param name="image">The original image used as the page background; it remains caller-owned.</param>
+    /// <param name="hocr">The hOCR text that supplies the searchable text layer.</param>
+    /// <param name="options">Optional PDF metadata and rendering settings.</param>
     /// <param name="logger">The optional logger used to report PDF generation progress and errors.</param>
     public static void Render(Stream output, Image image, string hocr, HocrPdfOptions? options = null, ILogger? logger = null)
     {
@@ -49,6 +53,10 @@ public static class HocrPdfRenderer
     /// <summary>
     ///     Creates a searchable PDF from original encoded image bytes and hOCR.
     /// </summary>
+    /// <param name="output">The writable stream that receives the PDF document; it remains open.</param>
+    /// <param name="imageBytes">The encoded original image used as the page background.</param>
+    /// <param name="hocr">The hOCR text that supplies the searchable text layer.</param>
+    /// <param name="options">Optional PDF metadata and rendering settings.</param>
     /// <param name="logger">The optional logger used to report PDF generation progress and errors.</param>
     public static void Render(Stream output, byte[] imageBytes, string hocr, HocrPdfOptions? options = null, ILogger? logger = null)
     {
@@ -58,6 +66,9 @@ public static class HocrPdfRenderer
     /// <summary>
     ///     Creates a multi-page searchable PDF from original raster pages and their hOCR documents.
     /// </summary>
+    /// <param name="output">The writable stream that receives the PDF document; it remains open.</param>
+    /// <param name="pages">The source images and corresponding hOCR documents to render.</param>
+    /// <param name="options">Optional PDF metadata and rendering settings.</param>
     /// <param name="logger">The optional logger used to report PDF generation progress and errors.</param>
     public static void Render(Stream output, IEnumerable<HocrPdfPage> pages, HocrPdfOptions? options = null, ILogger? logger = null)
     {

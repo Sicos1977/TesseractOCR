@@ -24,7 +24,6 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
-using TesseractOCR;
 using TesseractOCR.Enums;
 using TesseractOCR.Pix;
 
@@ -46,6 +45,12 @@ public static class PdfExtensions
     /// <remarks>
     ///     Do not use the engine concurrently. Native rendering and OCR cannot be interrupted mid-page.
     /// </remarks>
+    /// <param name="engine">The Tesseract engine used to recognize the rendered pages.</param>
+    /// <param name="filename">The path to the PDF file.</param>
+    /// <param name="dpi">The resolution, in dots per inch, used for rendered pages.</param>
+    /// <param name="pageSegMode">The optional page segmentation mode used for OCR.</param>
+    /// <param name="password">The password for a protected PDF, or <see langword="null"/> for an unprotected PDF.</param>
+    /// <param name="cancellationToken">A token used to cancel rendering and OCR between native operations.</param>
     /// <param name="logger">The optional logger used for PDF rendering and OCR progress.</param>
     public static IReadOnlyList<string> ProcessPdf(this Engine engine, string filename, int dpi = 300,
         PageSegMode? pageSegMode = null, string? password = null, CancellationToken cancellationToken = default, ILogger? logger = null)
@@ -63,6 +68,12 @@ public static class PdfExtensions
     /// <remarks>
     ///     Do not use the engine concurrently. Native rendering and OCR cannot be interrupted mid-page.
     /// </remarks>
+    /// <param name="engine">The Tesseract engine used to recognize the rendered pages.</param>
+    /// <param name="pdf">The encoded PDF document.</param>
+    /// <param name="dpi">The resolution, in dots per inch, used for rendered pages.</param>
+    /// <param name="pageSegMode">The optional page segmentation mode used for OCR.</param>
+    /// <param name="password">The password for a protected PDF, or <see langword="null"/> for an unprotected PDF.</param>
+    /// <param name="cancellationToken">A token used to cancel rendering and OCR between native operations.</param>
     /// <param name="logger">The optional logger used for PDF rendering and OCR progress.</param>
     public static IReadOnlyList<string> ProcessPdf(this Engine engine, byte[] pdf, int dpi = 300,
         PageSegMode? pageSegMode = null, string? password = null, CancellationToken cancellationToken = default, ILogger? logger = null)
@@ -81,6 +92,12 @@ public static class PdfExtensions
     ///     Rendering reads from the beginning of the PDF and may change its position. Do not use the engine concurrently.
     ///     Native rendering and OCR cannot be interrupted mid-page.
     /// </remarks>
+    /// <param name="engine">The Tesseract engine used to recognize the rendered pages.</param>
+    /// <param name="pdfStream">A readable, seekable stream containing the PDF; it remains open.</param>
+    /// <param name="dpi">The resolution, in dots per inch, used for rendered pages.</param>
+    /// <param name="pageSegMode">The optional page segmentation mode used for OCR.</param>
+    /// <param name="password">The password for a protected PDF, or <see langword="null"/> for an unprotected PDF.</param>
+    /// <param name="cancellationToken">A token used to cancel rendering and OCR between native operations.</param>
     /// <param name="logger">The optional logger used for PDF rendering and OCR progress.</param>
     public static IReadOnlyList<string> ProcessPdf(this Engine engine, Stream pdfStream, int dpi = 300,
         PageSegMode? pageSegMode = null, string? password = null, CancellationToken cancellationToken = default, ILogger? logger = null)
@@ -99,9 +116,14 @@ public static class PdfExtensions
     ///     Pages are recognized sequentially. Concurrent documents share the pool.
     ///     Waiting for an engine is asynchronous; rendering and native OCR run synchronously and cannot be interrupted mid-page.
     /// </remarks>
+    /// <param name="pool">The engine pool used to recognize the rendered pages.</param>
+    /// <param name="filename">The path to the PDF file.</param>
+    /// <param name="dpi">The resolution, in dots per inch, used for rendered pages.</param>
+    /// <param name="pageSegMode">The optional page segmentation mode used for OCR.</param>
+    /// <param name="password">The password for a protected PDF, or <see langword="null"/> for an unprotected PDF.</param>
+    /// <param name="cancellationToken">A token used to cancel rendering and OCR between native operations.</param>
     /// <param name="logger">The optional logger used for PDF rendering and OCR progress.</param>
-    public static Task<IReadOnlyList<string>> ProcessPdfAsync(this EnginePool pool, string filename, int dpi = 300,
-        PageSegMode? pageSegMode = null, string? password = null, CancellationToken cancellationToken = default, ILogger? logger = null)
+    public static Task<IReadOnlyList<string>> ProcessPdfAsync(this EnginePool pool, string filename, int dpi = 300, PageSegMode? pageSegMode = null, string? password = null, CancellationToken cancellationToken = default, ILogger? logger = null)
     {
         if (pool == null)
             throw new ArgumentNullException(nameof(pool));
@@ -117,6 +139,12 @@ public static class PdfExtensions
     /// <remarks>
     ///     Pages are processed sequentially; concurrent documents share the pool. Native work cannot be interrupted mid-page.
     /// </remarks>
+    /// <param name="pool">The engine pool used to recognize the rendered pages.</param>
+    /// <param name="pdf">The encoded PDF document.</param>
+    /// <param name="dpi">The resolution, in dots per inch, used for rendered pages.</param>
+    /// <param name="pageSegMode">The optional page segmentation mode used for OCR.</param>
+    /// <param name="password">The password for a protected PDF, or <see langword="null"/> for an unprotected PDF.</param>
+    /// <param name="cancellationToken">A token used to cancel rendering and OCR between native operations.</param>
     /// <param name="logger">The optional logger used for PDF rendering and OCR progress.</param>
     public static Task<IReadOnlyList<string>> ProcessPdfAsync(this EnginePool pool, byte[] pdf, int dpi = 300,
         PageSegMode? pageSegMode = null, string? password = null, CancellationToken cancellationToken = default, ILogger? logger = null)
@@ -136,6 +164,12 @@ public static class PdfExtensions
     ///     Rendering reads from the beginning of the PDF and may change its position. Keep the stream open until completion.
     ///     Pages are processed sequentially; concurrent documents share the pool. Native work cannot be interrupted mid-page.
     /// </remarks>
+    /// <param name="pool">The engine pool used to recognize the rendered pages.</param>
+    /// <param name="pdfStream">A readable, seekable stream containing the PDF; it remains open.</param>
+    /// <param name="dpi">The resolution, in dots per inch, used for rendered pages.</param>
+    /// <param name="pageSegMode">The optional page segmentation mode used for OCR.</param>
+    /// <param name="password">The password for a protected PDF, or <see langword="null"/> for an unprotected PDF.</param>
+    /// <param name="cancellationToken">A token used to cancel rendering and OCR between native operations.</param>
     /// <param name="logger">The optional logger used for PDF rendering and OCR progress.</param>
     public static Task<IReadOnlyList<string>> ProcessPdfAsync(this EnginePool pool, Stream pdfStream, int dpi = 300,
         PageSegMode? pageSegMode = null, string? password = null, CancellationToken cancellationToken = default, ILogger? logger = null)

@@ -83,6 +83,12 @@ public static class BarcodeWorkflowExtensions
     /// <summary>
     ///     Returns hOCR enhanced with decoded barcodes and optionally returns the barcode results.
     /// </summary>
+    /// <param name="engine">The OCR engine used to process the image.</param>
+    /// <param name="image">The image to process.</param>
+    /// <param name="barcodes">Receives the barcode results detected in the image.</param>
+    /// <param name="formats">The barcode formats to detect.</param>
+    /// <param name="tryHarder">Whether barcode detection should use the more thorough detection strategy.</param>
+    /// <param name="pageSegMode">The page segmentation mode used by the OCR engine.</param>
     /// <param name="logger">The optional logger used to report barcode processing progress and errors.</param>
     // ReSharper disable once UnusedMember.Global
     public static string GetHOcrWithBarcodes(this Engine engine, Image image, out IReadOnlyList<BarcodeResult> barcodes,
