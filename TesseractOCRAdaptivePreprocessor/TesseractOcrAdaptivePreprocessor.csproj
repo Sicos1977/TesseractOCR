@@ -9,6 +9,7 @@
     <RootNamespace>TesseractOcrAdaptivePreprocessor</RootNamespace>
     <Version>1.0.0</Version>
     <Description>Optional image preprocessing for OCR pipelines with Magick.NET.</Description>
+    <PackageReleaseNotes>Initial release: adaptive grayscale cleanup and deskew; DPI normalization; standard paper sizes and orientation; configurable canvas alignment and ROI positioning; output quality confidence, diagnostic warnings and OCR recommendation; dependency injection support.</PackageReleaseNotes>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
     <Authors>Kees van Spelde</Authors>
