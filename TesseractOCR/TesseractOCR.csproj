@@ -9,7 +9,7 @@
 		<PackageReleaseNotes>- Upgraded runtimes to Tesseract version 5.5.5
 - Visualize recognized blocks, paragraphs, lines, words or symbols on the page image, with confidence-colored outlines and optional scalable, anti-aliased percentage labels.
 - Format page and layout confidence values as percentages with two decimal places.
-- Use the optional TesseractOCRPdfImageMagick package as an alternative PDF input backend; it requires ImageMagick and a separate Ghostscript installation.</PackageReleaseNotes>
+- Use the optional TesseractOCR.Pdf.ImageMagick package as an alternative PDF input backend; it requires ImageMagick and a separate Ghostscript installation.</PackageReleaseNotes>
 		<PackageProjectUrl>https://github.com/Sicos1977/TesseractOCR</PackageProjectUrl>
 		<RepositoryUrl>https://github.com/Sicos1977/TesseractOCR</RepositoryUrl>
 		<PackageTags>Tesseract OCR text readable PDF</PackageTags>
@@ -18,10 +18,10 @@
 		<TargetFrameworks>netstandard20;netstandard21</TargetFrameworks>
 		<LangVersion>13.0</LangVersion>
 		<GeneratePackageOnBuild>True</GeneratePackageOnBuild>
-		<FileVersion>5.5.7.0</FileVersion>
-		<AssemblyVersion>5.5.7.0</AssemblyVersion>
+		<FileVersion>5.5.8.0</FileVersion>
+		<AssemblyVersion>5.5.8.0</AssemblyVersion>
 		<PackageRequireLicenseAcceptance>False</PackageRequireLicenseAcceptance>
-		<Version>5.5.7</Version>
+		<Version>5.5.8</Version>
 		<PackageIcon>ocr.png</PackageIcon>
 		<GenerateDocumentationFile>true</GenerateDocumentationFile>
 		<DocumentationFile>bin\$(Configuration)\$(TargetFramework)\$(AssemblyName).xml</DocumentationFile>

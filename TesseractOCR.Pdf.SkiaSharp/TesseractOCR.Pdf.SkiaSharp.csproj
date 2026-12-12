@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net48;netstandard20;netstandard21</TargetFrameworks>
+    <LangVersion>13.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+    <PackageId>TesseractOCR.Pdf.SkiaSharp</PackageId>
+    <Version>5.5.6</Version>
+    <Authors>Kees van Spelde</Authors>
+    <Description>Optional PDF OCR extensions for TesseractOCR Engine and EnginePool, using PDFium and SkiaSharp.</Description>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/Sicos1977/TesseractOCR</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/Sicos1977/TesseractOCR</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageTags>Tesseract OCR PDF PDFium SkiaSharp</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>ocr.png</PackageIcon>
+    <PackageReleaseNotes>Added optional Microsoft.Extensions.Logging.ILogger support for PDF rendering, OCR page progress, and searchable PDF generation. The logger is forwarded between the PDF renderer and OCR workflow.</PackageReleaseNotes>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\TesseractOCR\TesseractOCR.csproj" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1" />
+    <PackageReference Include="PDFtoImage" Version="6.0.0" />
+    <PackageReference Include="SkiaSharp" Version="4.159.0" />
+    <None Include="README.md" Pack="true" PackagePath="\" />
+    <None Include="..\TesseractOCR\ocr.png" Pack="true" PackagePath="\" />
+  </ItemGroup>
+</Project>

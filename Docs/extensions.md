@@ -1,6 +1,10 @@
 # Optional extension packages
 
-This page documents the extension methods provided by the optional barcode and PDF packages. They are separate from the `TesseractOCR` core package: add only the packages needed by your application. The barcode reader uses managed ZXing.Net; it does not add native barcode binaries.
+This page documents the extension methods provided by the optional barcode, checkbox and PDF packages. They are separate from the `TesseractOCR` core package: add only the packages needed by your application. The barcode reader uses managed ZXing.Net; it does not add native barcode binaries.
+
+## Checkbox extensions
+
+Install `TesseractOCR.CheckBoxes` to detect checked and unchecked boxes with the bundled ONNX model. Use `image.ReadCheckBoxes(detector)` for detection, or `engine.ProcessWithCheckBoxes(image, detector)` to mask checkboxes for OCR and insert their states into hOCR. Set `CheckBoxOptions.ValueFormat` to `CheckBoxValueFormat.Numeric` for `1`/`0`; the default is `true`/`false`. See the [package guide](https://github.com/Sicos1977/TesseractOCR/tree/master/TesseractOCR.CheckBoxes) for model details, licensing, options, and examples. The bundled model is treated as AGPL-3.0; the core package remains separate.
 
 ## Barcode extensions
 
@@ -66,13 +70,13 @@ The workflow owns and disposes its masked image and OCR `Page`, but not the call
 The optional PDF packages add `ProcessPdf` extension methods for `Engine`, and `ProcessPdfAsync` methods for `EnginePool`. The SkiaSharp package is installed with:
 
 ```powershell
-dotnet add package TesseractOCRPdfSkiaSharp
+dotnet add package TesseractOCR.Pdf.SkiaSharp
 ```
 
 Import its `TesseractOCRPdf` namespace:
 
 ```csharp
-using TesseractOCRPdf;
+using TesseractOCR.Pdf.SkiaSharp;
 
 IReadOnlyList<string> pageTexts = engine.ProcessPdf("invoice.pdf", dpi: 300);
 IReadOnlyList<string> pooledPageTexts = await pool.ProcessPdfAsync("invoice.pdf", dpi: 300);
@@ -85,11 +89,11 @@ Both extension families accept a filename, PDF `byte[]`, or readable and seekabl
 | `Engine.ProcessPdf` | filename, bytes, or stream | Synchronously rendered/OCR'd text, one string per PDF page. |
 | `EnginePool.ProcessPdfAsync` | filename, bytes, or stream | Asynchronously waits for a pooled engine; returns one string per page. |
 
-Optional parameters include `dpi` (positive, default 300), `pageSegMode`, a PDF `password`, and `cancellationToken`. Pages are rendered and processed sequentially, including blank pages. The supplied stream remains open and may be repositioned. `PdfImage.RenderPages` is also available to render PDF pages as disposable `Pix.Image` objects when an application needs to preprocess pages or produce other OCR output. See the [SkiaSharp PDF package guide](https://github.com/Sicos1977/TesseractOCR/blob/master/TesseractOCRPdfSkiaSharp/README.md) and [ImageMagick PDF package guide](https://github.com/Sicos1977/TesseractOCR/blob/master/TesseractOCRPdfImageMagick/README.md) for renderer-specific installation and runtime requirements.
+Optional parameters include `dpi` (positive, default 300), `pageSegMode`, a PDF `password`, and `cancellationToken`. Pages are rendered and processed sequentially, including blank pages. The supplied stream remains open and may be repositioned. `PdfImage.RenderPages` is also available to render PDF pages as disposable `Pix.Image` objects when an application needs to preprocess pages or produce other OCR output. See the [SkiaSharp PDF package guide](https://github.com/Sicos1977/TesseractOCR/blob/master/TesseractOCR.Pdf.SkiaSharp/README.md) and [ImageMagick PDF package guide](https://github.com/Sicos1977/TesseractOCR/blob/master/TesseractOCR.Pdf.ImageMagick/README.md) for renderer-specific installation and runtime requirements.
 
 ## Full-color searchable PDFs from hOCR
 
-Tesseract's normal searchable PDF renderer uses a thresholded image. For a full-color scan with an invisible, selectable text layer, use `HocrPdfRenderer` from `TesseractOCRPdfSkiaSharp` with the original image and hOCR. When using barcodes, pass the **original unmasked image**, not the temporary OCR image:
+Tesseract's normal searchable PDF renderer uses a thresholded image. For a full-color scan with an invisible, selectable text layer, use `HocrPdfRenderer` from `TesseractOCR.Pdf.SkiaSharp` with the original image and hOCR. When using barcodes, pass the **original unmasked image**, not the temporary OCR image:
 
 ```csharp
 using System.IO;
@@ -97,7 +101,7 @@ using TesseractOCR;
 using TesseractOCR.Barcodes;
 using TesseractOCR.Enums;
 using TesseractOCR.Pix;
-using TesseractOCRPdfSkiaSharp;
+using TesseractOCR.Pdf.SkiaSharp;
 using ZXing;
 
 var dataPath = Path.Combine(AppContext.BaseDirectory, "tessdata");

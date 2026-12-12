@@ -1,0 +1,48 @@
+# TesseractOCR.CheckBoxes
+
+Optional checkbox detection and hOCR integration for `TesseractOCR`. The package embeds the [wendys-llc checkbox detector](https://huggingface.co/wendys-llc/checkbox-detector) ONNX model and installs ONNX Runtime as a NuGet dependency; no model download is needed at runtime.
+
+```csharp
+using System.IO;
+using TesseractOCR;
+using TesseractOCR.CheckBoxes;
+using TesseractOCR.Enums;
+using TesseractOCR.Pix;
+
+using var detector = new CheckBoxDetector(); // Reuse across pages; dispose when finished.
+using var image = Image.LoadFromFile("form.png");
+using var engine = new Engine(".", Language.English);
+var result = engine.ProcessWithCheckBoxes(image, detector);
+foreach (var box in result.CheckBoxes)
+	System.Console.WriteLine($"{box.IsChecked}: {box.Confidence:P0} at {box.BoundingBox}");
+File.WriteAllText("form.hocr", result.Hocr);
+```
+
+The default hOCR representation is `true` or `false`. Set `new CheckBoxOptions { ValueFormat = CheckBoxValueFormat.Numeric }` to write `1` or `0`. `IsChecked` always remains a Boolean. `image.ReadCheckBoxes(detector, options)` detects without running OCR; `image.MaskCheckBoxes(results)` returns an independent grayscale copy. `HocrCheckBoxInjector.Inject` can enrich existing hOCR, and `GetHOcrWithCheckBoxes` returns the hOCR and detections via an `out` parameter. The engine and original image remain caller-owned. As with other Engine operations, do not use an engine concurrently.
+
+The model expects document imagery at approximately 72 DPI. Larger images are processed in overlapping 1024-pixel tiles; coordinates refer to the original image. `ConfidenceThreshold` (default 0.3) and `NmsThreshold` (default 0.45) control filtering and duplicate suppression. Detection is probabilistic: validate results for the intended forms and scan quality. For a searchable color PDF, use the original unmasked image with the enriched hOCR and `TesseractOCR.Pdf.SkiaSharp`.
+
+The library targets .NET Standard 2.0 and 2.1, including .NET Framework 4.8 via .NET Standard 2.0. Its Microsoft.ML.OnnxRuntime 1.32.0 dependency supplies native CPU runtimes for Windows x64/ARM64, Linux x64/ARM64, and macOS ARM64 (among others); Windows x86 and macOS x64 are not included. Availability of the core Tesseract native libraries on a platform does not imply ONNX Runtime availability there.
+
+### .NET Framework binding redirects
+
+Enable automatic binding redirects in the executable project. Depending on the resolved dependencies, .NET Framework may also require an explicit `System.Memory` redirect. For example, with the `System.Memory` 4.6.3 NuGet package (assembly version `4.0.5.0`), add the following to the application's `App.config`:
+
+```xml
+<configuration>
+  <runtime>
+    <assemblyBinding xmlns="urn:schemas-microsoft-com:asm.v1">
+      <dependentAssembly>
+        <assemblyIdentity name="System.Memory" publicKeyToken="cc7b13ffcd2ddd51" culture="neutral" />
+        <bindingRedirect oldVersion="0.0.0.0-10.0.0.0" newVersion="4.0.5.0" />
+      </dependentAssembly>
+    </assemblyBinding>
+  </runtime>
+</configuration>
+```
+
+Adjust `newVersion` to match the actual deployed assembly if a different `System.Memory` package is resolved. Other application dependencies may require additional redirects.
+
+## License
+
+The C# source is Apache-2.0. The embedded model identifies itself as **AGPL-3.0** in its metadata; this package is distributed as `Apache-2.0 AND AGPL-3.0-only`. The supplied upstream model card identifies the model as Apache-2.0, conflicting with its embedded metadata. We conservatively treat the model as AGPL-3.0 and include the AGPL license text and original model card in the NuGet package. Review AGPL obligations before distribution or network deployment. Model SHA-256: `009bc514cfed35bb20699530269ca1ed16dadf1a972b1cbb22a4d3958fee4c44`.

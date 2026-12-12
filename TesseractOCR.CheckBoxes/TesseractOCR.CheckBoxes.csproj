@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>netstandard20;netstandard21</TargetFrameworks>
+    <LangVersion>13.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+    <PackageId>TesseractOCR.CheckBoxes</PackageId>
+    <Version>1.0.1</Version>
+    <Authors>Kees van Spelde</Authors>
+    <Description>Checkbox detection and hOCR integration for TesseractOCR using an embedded ONNX model.</Description>
+    <PackageLicenseExpression>Apache-2.0 AND AGPL-3.0-only</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/Sicos1977/TesseractOCR</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/Sicos1977/TesseractOCR</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageIcon>ocr.png</PackageIcon>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\TesseractOCR\TesseractOCR.csproj" />
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.32.0" />
+    <EmbeddedResource Include="checkbox_yolo12n.onnx" />
+    <None Include="..\TesseractOCR\ocr.png" Pack="true" PackagePath="\" />
+    <None Include="README.md" Pack="true" PackagePath="\" />
+    <None Include="MODEL-README.md" Pack="true" PackagePath="model\" />
+    <None Include="AGPL-3.0.txt" Pack="true" PackagePath="model\" />
+  </ItemGroup>
+</Project>

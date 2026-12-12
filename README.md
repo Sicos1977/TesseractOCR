@@ -33,13 +33,19 @@ Barcode detection is available as a separate optional package and does not add d
 dotnet add package TesseractOCR.Barcodes
 ```
 
-For an adaptive Magick.NET image-preprocessing pipeline, install the optional package and see its [usage guide](https://github.com/Sicos1977/TesseractOCR/tree/master/TesseractOCRAdaptivePreprocessor):
+Checkbox detection is available through the optional `TesseractOCR.CheckBoxes` package. Its embedded model is treated as AGPL-3.0; see the [package guide](TesseractOCR.CheckBoxes/README.md) for licensing and usage.
 
 ```powershell
-dotnet add package TesseractOcrAdaptivePreprocessor
+dotnet add package TesseractOCR.CheckBoxes
 ```
 
-For full-color searchable PDFs, also install `TesseractOCRPdfSkiaSharp` as described below.
+For an adaptive Magick.NET image-preprocessing pipeline, install the optional package and see its [usage guide](https://github.com/Sicos1977/TesseractOCR/tree/master/TesseractOCR.AdaptivePreprocessor):
+
+```powershell
+dotnet add package TesseractOCR.AdaptivePreprocessor
+```
+
+For full-color searchable PDFs, also install `TesseractOCR.Pdf.SkiaSharp` as described below.
 
 Tesseract also needs trained language data. Choose one of these options:
 
@@ -137,17 +143,17 @@ Choose `Block`, `Paragraph`, `TextLine`, `Word`, or `Symbol` to draw one level a
 
 Choose one PDF renderer without adding its dependencies to the base package:
 
-- [TesseractOCRPdfSkiaSharp](TesseractOCRPdfSkiaSharp/README.md) uses PDFium and SkiaSharp.
-- [TesseractOCRPdfImageMagick](TesseractOCRPdfImageMagick/README.md) uses ImageMagick and requires a separately installed Ghostscript. The free/open-source Ghostscript distribution is typically licensed under the GNU AGPL; review its [licensing requirements](https://ghostscript.com/licensing/) before deployment. Its namespace is `TesseractOCRPdfImageMagick`.
+- [TesseractOCR.Pdf.SkiaSharp](TesseractOCR.Pdf.SkiaSharp/README.md) uses PDFium and SkiaSharp.
+- [TesseractOCR.Pdf.ImageMagick](TesseractOCR.Pdf.ImageMagick/README.md) uses ImageMagick and requires a separately installed Ghostscript. The free/open-source Ghostscript distribution is typically licensed under the GNU AGPL; review its [licensing requirements](https://ghostscript.com/licensing/) before deployment. Its namespace is `TesseractOCR.Pdf.ImageMagick`.
 
 For example, with the SkiaSharp package:
 
 ```powershell
-dotnet add package TesseractOCRPdfSkiaSharp
+dotnet add package TesseractOCR.Pdf.SkiaSharp
 ```
 
 ```csharp
-using TesseractOCRPdf;
+using TesseractOCR.Pdf.SkiaSharp;
 
 var pages = engine.ProcessPdf("invoice.pdf", dpi: 300);
 var pooledPages = await pool.ProcessPdfAsync("invoice.pdf", dpi: 300);
@@ -156,11 +162,11 @@ var pooledPages = await pool.ProcessPdfAsync("invoice.pdf", dpi: 300);
 Alternatively, install the ImageMagick package and a compatible [Ghostscript](https://ghostscript.com/releases/gsdnld.html) for the application's architecture:
 
 ```powershell
-dotnet add package TesseractOCRPdfImageMagick
+dotnet add package TesseractOCR.Pdf.ImageMagick
 ```
 
 ```csharp
-using TesseractOCRPdfImageMagick;
+using TesseractOCR.Pdf.ImageMagick;
 
 var pages = engine.ProcessPdf("invoice.pdf", dpi: 300);
 var pooledPages = await pool.ProcessPdfAsync("invoice.pdf", dpi: 300);
@@ -174,11 +180,11 @@ Both backends accept files, byte arrays and readable, seekable streams, and retu
 
 The optional [TesseractOCR.Barcodes](TesseractOCR.Barcodes/README.md) package uses ZXing.Net to decode 1D and 2D barcodes directly from Leptonica `Pix.Image` pixel data. The core `TesseractOCR` package does not depend on ZXing or any additional barcode library. `ReadBarcodes` returns decoded text, format and image-coordinate bounding boxes; optionally specify allowed formats and `tryHarder`. `MaskBarcodes` returns a new image with barcode areas painted white, so OCR is less likely to mistake barcode lines for text.
 
-`ProcessWithBarcodes` detects barcodes on the original image, masks them for OCR, and injects the decoded values into the resulting XHTML hOCR. Pass that enriched hOCR and the **original unmasked image** to `HocrPdfRenderer` from `TesseractOCRPdfSkiaSharp` to retain the color scan as the PDF background while keeping both recognized words and barcode values selectable/searchable:
+`ProcessWithBarcodes` detects barcodes on the original image, masks them for OCR, and injects the decoded values into the resulting XHTML hOCR. Pass that enriched hOCR and the **original unmasked image** to `HocrPdfRenderer` from `TesseractOCR.Pdf.SkiaSharp` to retain the color scan as the PDF background while keeping both recognized words and barcode values selectable/searchable:
 
 ```powershell
 dotnet add package TesseractOCR.Barcodes
-dotnet add package TesseractOCRPdfSkiaSharp
+dotnet add package TesseractOCR.Pdf.SkiaSharp
 ```
 
 ```csharp
@@ -188,7 +194,7 @@ using TesseractOCR;
 using TesseractOCR.Barcodes;
 using TesseractOCR.Enums;
 using TesseractOCR.Pix;
-using TesseractOCRPdfSkiaSharp;
+using TesseractOCR.Pdf.SkiaSharp;
 using ZXing;
 
 var dataPath = Path.Combine(AppContext.BaseDirectory, "tessdata");
@@ -205,7 +211,7 @@ HocrPdfRenderer.Render(pdf, originalImageBytes, result.Hocr,
     new HocrPdfOptions { Dpi = 300, JpegQuality = 85, Title = "Invoice", Author = "Example" });
 ```
 
-For multi-page output, create an `HocrPdfPage` for each original image (or its original encoded bytes) and enriched hOCR, then pass the page sequence to `HocrPdfRenderer.Render`. Configure resolution, JPEG quality and PDF title/author with `HocrPdfOptions`. The hOCR and PDF renderer preserve their XHTML structure and image colors; masking is only applied to the separate Pix copy used for OCR. See the [barcode package README](TesseractOCR.Barcodes/README.md) and [SkiaSharp PDF README](TesseractOCRPdfSkiaSharp/README.md) for API details and lifetime requirements.
+For multi-page output, create an `HocrPdfPage` for each original image (or its original encoded bytes) and enriched hOCR, then pass the page sequence to `HocrPdfRenderer.Render`. Configure resolution, JPEG quality and PDF title/author with `HocrPdfOptions`. The hOCR and PDF renderer preserve their XHTML structure and image colors; masking is only applied to the separate Pix copy used for OCR. See the [barcode package README](TesseractOCR.Barcodes/README.md) and [SkiaSharp PDF README](TesseractOCR.Pdf.SkiaSharp/README.md) for API details and lifetime requirements.
 
 ## Recognize images in parallel with EnginePool
 
@@ -301,12 +307,12 @@ The image API can convert to grayscale (`ConvertToGray`), normalize an uneven ba
 
 Each result must be disposed. Test preprocessing choices against your own images: Tesseract already performs preprocessing, and extra operations can reduce accuracy.
 
-For an automatic Magick.NET preprocessing pipeline with image analysis, adaptive cleanup, deskew and PNG output, install the optional [TesseractOcrAdaptivePreprocessor package](https://github.com/Sicos1977/TesseractOCR/tree/master/TesseractOCRAdaptivePreprocessor). It normalizes resolution to 300 DPI by default, supporting enlargement and reduction. Configure `TargetResolution`, `TargetPaperFormat`, `Orientation` and `Alignment` for exact paper canvases and predictable ROI positioning; A4 at 300 DPI is 2480 x 3508 pixels in portrait or 3508 x 2480 in landscape, without additional border padding. Set `TrimExcessMargins` to remove empty margins before fitting the canvas. It is separate from the core image helpers shown here and does not change their behavior. Compare its results with the built-in image helpers on your own scans; applying multiple preprocessing pipelines can reduce OCR accuracy.
+For an automatic Magick.NET preprocessing pipeline with image analysis, adaptive cleanup, deskew and PNG output, install the optional [TesseractOCR.AdaptivePreprocessor package](https://github.com/Sicos1977/TesseractOCR/tree/master/TesseractOCR.AdaptivePreprocessor). It normalizes resolution to 300 DPI by default, supporting enlargement and reduction. Configure `TargetResolution`, `TargetPaperFormat`, `Orientation` and `Alignment` for exact paper canvases and predictable ROI positioning; A4 at 300 DPI is 2480 x 3508 pixels in portrait or 3508 x 2480 in landscape, without additional border padding. Set `TrimExcessMargins` to remove empty margins before fitting the canvas. It is separate from the core image helpers shown here and does not change their behavior. Compare its results with the built-in image helpers on your own scans; applying multiple preprocessing pipelines can reduce OCR accuracy.
 
 ```csharp
 using System;
 using System.IO;
-using TesseractOcrAdaptivePreprocessor;
+using TesseractOCR.AdaptivePreprocessor;
 using TesseractOCR;
 using TesseractOCR.Enums;
 using TesseractOCR.Pix;
@@ -324,7 +330,7 @@ using var page = engine.Process(preprocessedImage);
 Console.WriteLine(page.Text);
 ```
 
-The preprocessor evaluates final-image contrast, brightness, edge sharpness and output DPI. `QualityConfidence` ranges from 0.0 to 1.0, `Warnings` explains detected problems in Dutch, and `IsRecommendedForOcr` is true at scores of at least 0.60. The example explicitly falls back to the original bytes below that threshold; the library does not choose a fallback automatically. This heuristic is not an OCR accuracy probability or proof that one image is better than another. Blank pages, sparse content and large white canvases can lower the score. See the [preprocessor quality diagnostics](https://github.com/Sicos1977/TesseractOCR/tree/master/TesseractOCRAdaptivePreprocessor#quality-diagnostics-and-fallback) for thresholds and limitations.
+The preprocessor evaluates final-image contrast, brightness, edge sharpness and output DPI. `QualityConfidence` ranges from 0.0 to 1.0, `Warnings` explains detected problems in Dutch, and `IsRecommendedForOcr` is true at scores of at least 0.60. The example explicitly falls back to the original bytes below that threshold; the library does not choose a fallback automatically. This heuristic is not an OCR accuracy probability or proof that one image is better than another. Blank pages, sparse content and large white canvases can lower the score. See the [preprocessor quality diagnostics](https://github.com/Sicos1977/TesseractOCR/tree/master/TesseractOCR.AdaptivePreprocessor#quality-diagnostics-and-fallback) for thresholds and limitations.
 
 ```csharp
 using System;

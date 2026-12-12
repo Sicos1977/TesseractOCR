@@ -1,8 +1,8 @@
 <#
 .SYNOPSIS
-Builds and publishes the TesseractOCR and optional PDF packages to nuget.org.
+Builds and publishes all TesseractOCR packages to nuget.org.
 .DESCRIPTION
-Packs all projects in Release mode before publishing any package. Each run
+Packs all packages in Release mode before publishing any package. Each run
 uses a separate output directory so older packages cannot be published by mistake.
 The core package is published first. Use -SkipDuplicate when retrying a partial
 upload. -WhatIf builds the packages but does not publish them.
@@ -27,8 +27,11 @@ New-Item -ItemType Directory -Path $packageDirectory -Force -WhatIf:$false -Conf
 $packageDirectory = (Resolve-Path -LiteralPath $packageDirectory).Path
 $projects = @(
 	@{ Name = 'TesseractOCR'; Path = (Join-Path $PSScriptRoot '..\TesseractOCR\TesseractOCR.csproj') },
-	@{ Name = 'TesseractOCRPdfSkiaSharp'; Path = (Join-Path $PSScriptRoot '..\TesseractOCRPdfSkiaSharp\TesseractOCRPdfSkiaSharp.csproj') },
-	@{ Name = 'TesseractOCRPdfImageMagick'; Path = (Join-Path $PSScriptRoot '..\TesseractOCRPdfImageMagick\TesseractOCRPdfImageMagick.csproj') }
+	@{ Name = 'TesseractOCR.AdaptivePreprocessor'; Path = (Join-Path $PSScriptRoot '..\TesseractOCR.AdaptivePreprocessor\TesseractOCR.AdaptivePreprocessor.csproj') },
+	@{ Name = 'TesseractOCR.Barcodes'; Path = (Join-Path $PSScriptRoot '..\TesseractOCR.Barcodes\TesseractOCR.Barcodes.csproj') },
+	@{ Name = 'TesseractOCR.CheckBoxes'; Path = (Join-Path $PSScriptRoot '..\TesseractOCR.CheckBoxes\TesseractOCR.CheckBoxes.csproj') },
+	@{ Name = 'TesseractOCR.Pdf.SkiaSharp'; Path = (Join-Path $PSScriptRoot '..\TesseractOCR.Pdf.SkiaSharp\TesseractOCR.Pdf.SkiaSharp.csproj') },
+	@{ Name = 'TesseractOCR.Pdf.ImageMagick'; Path = (Join-Path $PSScriptRoot '..\TesseractOCR.Pdf.ImageMagick\TesseractOCR.Pdf.ImageMagick.csproj') }
 )
 $packages = @()
 foreach ($project in $projects) {

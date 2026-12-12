@@ -1,11 +1,11 @@
 # Adaptive OCR image preprocessing
 
-`TesseractOcrAdaptivePreprocessor` is an optional Magick.NET-based package that prepares document images for TesseractOCR or another OCR engine. It converts images to grayscale, analyzes brightness and contrast, selects a cleanup path, corrects skew and returns a lossless PNG. It can also normalize image resolution or fit the image to a standard paper-sized canvas.
+`TesseractOCR.AdaptivePreprocessor` is an optional Magick.NET-based package that prepares document images for TesseractOCR or another OCR engine. It converts images to grayscale, analyzes brightness and contrast, selects a cleanup path, corrects skew and returns a lossless PNG. It can also normalize image resolution or fit the image to a standard paper-sized canvas.
 
 ## Install
 
 ```powershell
-dotnet add package TesseractOcrAdaptivePreprocessor
+dotnet add package TesseractOCR.AdaptivePreprocessor
 dotnet add package TesseractOCR.Languages.English
 ```
 
@@ -19,7 +19,7 @@ using System.IO;
 using TesseractOCR;
 using TesseractOCR.Enums;
 using TesseractOCR.Pix;
-using TesseractOcrAdaptivePreprocessor;
+using TesseractOCR.AdaptivePreprocessor;
 
 var dataPath = Path.Combine(AppContext.BaseDirectory, "tessdata");
 var sourceBytes = File.ReadAllBytes("invoice.png");
@@ -41,11 +41,11 @@ The input can be supplied as encoded `byte[]` data or a readable `Stream`. `Proc
 
 ## Dependency injection
 
-Import `TesseractOcrAdaptivePreprocessor` and register the service using the `IServiceCollection` extension. Registration is singleton and repeated calls do not add duplicate preprocessor registrations.
+Import `TesseractOCR.AdaptivePreprocessor` and register the service using the `IServiceCollection` extension. Registration is singleton and repeated calls do not add duplicate preprocessor registrations.
 
 ```csharp
 using Microsoft.Extensions.DependencyInjection;
-using TesseractOcrAdaptivePreprocessor;
+using TesseractOCR.AdaptivePreprocessor;
 
 var services = new ServiceCollection();
 services.AddAdaptiveOcrPreprocessor();
@@ -170,6 +170,6 @@ This package uses Magick.NET Q8 AnyCPU and TesseractOCR. Magick.NET supplies the
 From the repository root:
 
 ```powershell
-dotnet pack TesseractOCRAdaptivePreprocessor\TesseractOCRAdaptivePreprocessor.csproj -c Release -p:GeneratePackageOnBuild=false
-dotnet test TesseractOCRAdaptivePreprocessor.Tests\TesseractOCRAdaptivePreprocessor.Tests.csproj -c Release
+dotnet pack TesseractOCR.AdaptivePreprocessor\TesseractOCR.AdaptivePreprocessor.csproj -c Release -p:GeneratePackageOnBuild=false
+dotnet test TesseractOCR.AdaptivePreprocessor.Tests\TesseractOCR.AdaptivePreprocessor.Tests.csproj -c Release
 ```

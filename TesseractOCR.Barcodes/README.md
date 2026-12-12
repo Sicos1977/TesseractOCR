@@ -20,4 +20,4 @@ File.WriteAllText("scan.hocr", result.Hocr);
 
 `ReadBarcodes` returns the decoded text, ZXing format, and a `TesseractOCR.Rect` in image pixel coordinates. `MaskBarcodes` creates an independent image copy with those regions white; indexed images are converted to grayscale for that copy. `ProcessWithBarcodes` detects barcodes on the original, OCRs a masked copy and injects barcode words into XHTML hOCR. `ReadBarcodes`, `ProcessWithBarcodes`, and `GetHOcrWithBarcodes` accept an optional `Microsoft.Extensions.Logging.ILogger` to report decoding and workflow progress without logging barcode contents. ZXing.Net does not expose an ILogger integration. The caller retains ownership of the original image, engine, and returned results.
 
-For full-color searchable PDF output, pass the original image (or its original encoded bytes) together with the enriched hOCR to `HocrPdfRenderer` in the optional `TesseractOCRPdfSkiaSharp` package.
+For full-color searchable PDF output, pass the original image (or its original encoded bytes) together with the enriched hOCR to `HocrPdfRenderer` in the optional `TesseractOCR.Pdf.SkiaSharp` package.

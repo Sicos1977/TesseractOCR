@@ -1,0 +1,155 @@
+//
+// CheckBoxTests.cs
+//
+// Author: Kees van Spelde <sicos2002@hotmail.com>
+//
+// Copyright 2021-2027 Kees van Spelde
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+//
+// - You may not use this file except in compliance with the License.
+// - You may obtain a copy of the License at
+//
+//   http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+using System;
+using System.IO;
+using System.Linq;
+using System.Xml.Linq;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using TesseractOCR.Enums;
+using TesseractOCR.Pix;
+
+namespace TesseractOCR.CheckBoxes.Tests;
+
+/// <summary>Tests checkbox detection, masking, and hOCR representation.</summary>
+[TestClass]
+public sealed class CheckBoxTests
+{
+    #region Inject
+    /// <summary>Tests both output formats and original-image bounding boxes.</summary>
+    [TestMethod]
+    [DataRow(CheckBoxValueFormat.Boolean, "true", "false")]
+    [DataRow(CheckBoxValueFormat.Numeric, "1", "0")]
+    public void InjectWritesBothStates(CheckBoxValueFormat format, string checkedText, string uncheckedText)
+    {
+        const string input = "<html xmlns=\"http://www.w3.org/1999/xhtml\"><body><div class=\"ocr_page\"><span id=\"word_cb_0\">original</span></div></body></html>";
+        var boxes = new[] { new CheckBoxResult(true, 0.83f, new Rect(10, 20, 15, 16)), new CheckBoxResult(false, 0.9f, new Rect(40, 50, 12, 14)) };
+        var doc = XDocument.Parse(new HocrCheckBoxInjector().Inject(input, boxes, format));
+        var ns = XNamespace.Get("http://www.w3.org/1999/xhtml");
+        var words = doc.Descendants(ns + "span").Where(e => (string?)e.Attribute("class") == "ocrx_word").ToArray();
+        Assert.AreEqual(2, words.Length);
+        Assert.AreEqual(checkedText, words[0].Value);
+        Assert.AreEqual(uncheckedText, words[1].Value);
+        Assert.AreEqual("true", (string?)words[0].Attribute("data-checkbox-checked"));
+        Assert.AreEqual("false", (string?)words[1].Attribute("data-checkbox-checked"));
+        Assert.AreEqual("bbox 10 20 25 36; x_wconf 83", (string?)words[0].Attribute("title"));
+        Assert.AreEqual("word_cb_1", (string?)words[0].Attribute("id"));
+        Assert.AreEqual("word_cb_2", (string?)words[1].Attribute("id"));
+    }
+
+    /// <summary>Tests defaults and invalid hOCR or values.</summary>
+    [TestMethod]
+    public void InjectUsesBooleanByDefaultAndRejectsInvalidInput()
+    {
+        var injector = new HocrCheckBoxInjector();
+        var boxes = new[] { new CheckBoxResult(true, 0.5f, new Rect(1, 2, 3, 4)) };
+        StringAssert.Contains(injector.Inject("<div class=\"ocr_page\" />", boxes), ">true</span>");
+        Assert.ThrowsExactly<FormatException>(() => injector.Inject("<div />", boxes));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => injector.Inject("<div class=\"ocr_page\" />", boxes, (CheckBoxValueFormat)42));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new CheckBoxResult(false, float.NaN, new Rect(0, 0, 1, 1)));
+    }
+    #endregion
+
+    #region MaskCheckBoxes
+    /// <summary>Tests clipped masking without modifying the original image.</summary>
+    [TestMethod]
+    public unsafe void MaskCreatesIndependentImage()
+    {
+        using var source = Image.Create(13, 8, 8);
+        var originalData = source.GetData();
+        var original = (uint*)originalData.PixData;
+        Data.SetDataByte(original, 2 * originalData.WordsPerLine * sizeof(uint) + 3, 12);
+        var boxes = new[] { new CheckBoxResult(true, 0.8f, new Rect(2, 1, 4, 3)), new CheckBoxResult(false, 0.7f, new Rect(12, 7, 5, 5)) };
+        using var masked = source.MaskCheckBoxes(boxes);
+        var data = masked.GetData();
+        var pixels = (uint*)data.PixData;
+        Assert.AreEqual(255u, Data.GetDataByte(pixels, 2 * data.WordsPerLine * sizeof(uint) + 3));
+        Assert.AreEqual(255u, Data.GetDataByte(pixels, 7 * data.WordsPerLine * sizeof(uint) + 12));
+        Assert.AreEqual(0u, Data.GetDataByte(pixels, 2 * data.WordsPerLine * sizeof(uint) + 8));
+        Assert.AreEqual(12u, Data.GetDataByte(original, 2 * originalData.WordsPerLine * sizeof(uint) + 3));
+    }
+    #endregion
+
+    #region Detect
+    /// <summary>Runs the embedded model on a blank document.</summary>
+    [TestMethod]
+    public unsafe void EmbeddedModelRunsOnBlankPage()
+    {
+        using var image = Image.Create(1024, 1024, 8);
+        var data = image.GetData();
+        var pixels = (uint*)data.PixData;
+        for (var y = 0; y < image.Height; y++)
+        for (var x = 0; x < image.Width; x++)
+            Data.SetDataByte(pixels, y * data.WordsPerLine * sizeof(uint) + x, 255);
+        using var detector = new CheckBoxDetector();
+        Assert.AreEqual(0, detector.Detect(image).Count);
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => detector.Detect(image, new CheckBoxOptions { ConfidenceThreshold = float.NaN }));
+    }
+
+    /// <summary>Detects checked and unchecked boxes in overlapping tiles.</summary>
+    [TestMethod]
+    public unsafe void EmbeddedModelRecognizesBothStatesAcrossTiles()
+    {
+        using var image = Image.Create(1500, 1024, 8);
+        var data = image.GetData();
+        var pixels = (uint*)data.PixData;
+        for (var y = 0; y < image.Height; y++)
+        for (var x = 0; x < image.Width; x++)
+            Data.SetDataByte(pixels, y * data.WordsPerLine * sizeof(uint) + x, 255);
+        foreach (var left in new[] { 650, 950 })
+        for (var y = 200; y < 240; y++)
+        for (var x = left; x < left + 40; x++)
+        {
+            var localX = x - left;
+            var localY = y - 200;
+            var border = localX < 3 || localX >= 37 || localY < 3 || localY >= 37;
+            var tick = left == 650 && ((localX >= 8 && localX <= 17 && Math.Abs(localY - (localX + 11)) <= 2) ||
+                                       (localX >= 17 && localX <= 33 && Math.Abs(localY - (29 - (localX - 17))) <= 2));
+            if (border || tick)
+                Data.SetDataByte(pixels, y * data.WordsPerLine * sizeof(uint) + x, 0);
+        }
+        using var detector = new CheckBoxDetector();
+        var results = detector.Detect(image);
+        var description = string.Join(", ", results.Select(r => $"{r.IsChecked} {r.Confidence} {r.BoundingBox}"));
+        Assert.AreEqual(2, results.Count, description);
+        Assert.IsTrue(results[0].IsChecked, description);
+        Assert.IsFalse(results[1].IsChecked, description);
+        Assert.IsTrue(results[0].BoundingBox.X1 >= 645 && results[0].BoundingBox.X2 <= 695, description);
+        Assert.IsTrue(results[1].BoundingBox.X1 >= 945 && results[1].BoundingBox.X2 <= 995, description);
+
+        using var cropped = image.Crop(new Rect(600, 0, 500, 1024));
+        var croppedResults = detector.Detect(cropped);
+        var croppedDescription = string.Join(", ", croppedResults.Select(r => $"{r.IsChecked} {r.Confidence} {r.BoundingBox}"));
+        Assert.AreEqual(2, croppedResults.Count, croppedDescription);
+        Assert.IsTrue(croppedResults.Any(r => r.IsChecked && r.BoundingBox.X1 >= 45 && r.BoundingBox.X2 <= 95), croppedDescription);
+        Assert.IsTrue(croppedResults.Any(r => !r.IsChecked && r.BoundingBox.X1 >= 345 && r.BoundingBox.X2 <= 395), croppedDescription);
+
+        using var engine = new Engine(Path.Combine(AppContext.BaseDirectory, "tessdata"), Language.English);
+        var booleanResult = engine.ProcessWithCheckBoxes(image, detector);
+        var numericResult = engine.ProcessWithCheckBoxes(image, detector, new CheckBoxOptions { ValueFormat = CheckBoxValueFormat.Numeric });
+        var booleanWords = XDocument.Parse(booleanResult.Hocr).Descendants().Where(e => e.Attribute("data-checkbox-checked") != null).Select(e => e.Value).ToArray();
+        var numericWords = XDocument.Parse(numericResult.Hocr).Descendants().Where(e => e.Attribute("data-checkbox-checked") != null).Select(e => e.Value).ToArray();
+        CollectionAssert.AreEqual(new[] { "true", "false" }, booleanWords);
+        CollectionAssert.AreEqual(new[] { "1", "0" }, numericWords);
+        Assert.AreEqual(2, booleanResult.CheckBoxes.Count);
+        Assert.AreEqual(2, numericResult.CheckBoxes.Count);
+    }
+    #endregion
+}
