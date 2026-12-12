@@ -224,11 +224,13 @@ public sealed class Page : DisposableBase
     ///     Returns the page's content as HOCR text
     /// </summary>
     /// <param name="useXHtml">True to use XHTML Output, False to HTML Output</param>
+    /// <param name="hocrCharBoxes">True to include character boxes in the HOCR output, False otherwise</param>
     /// <returns>The OCR'd output as an HOCR text string</returns>
-    public string HOcrText(bool useXHtml = false)
+    public string HOcrText(bool useXHtml = false, bool hocrCharBoxes = false)
     {
         Recognize();
 
+        Engine.SetVariable("hocr_char_boxes", hocrCharBoxes);
         var result = TessApi.BaseApiGetHOcrText(Engine.Handle, Number);
 
         return useXHtml
@@ -337,11 +339,13 @@ public sealed class Page : DisposableBase
                 {
                     for (var x = box.left; x < box.right; x++)
                     {
+                        if (pixels == null) continue;
                         pixels[box.top * data.WordsPerLine + x] = box.color;
                         pixels[(box.bottom - 1) * data.WordsPerLine + x] = box.color;
                     }
                     for (var y = box.top + 1; y < box.bottom - 1; y++)
                     {
+                        if (pixels == null) continue;
                         pixels[y * data.WordsPerLine + box.left] = box.color;
                         pixels[y * data.WordsPerLine + box.right - 1] = box.color;
                     }

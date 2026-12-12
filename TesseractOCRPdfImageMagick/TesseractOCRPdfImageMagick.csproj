@@ -21,7 +21,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\TesseractOCR\TesseractOCR.csproj" />
-    <PackageReference Include="Magick.NET-Q8-AnyCPU" Version="15.1.1" />
+    <PackageReference Include="Magick.NET-Q8-AnyCPU" Version="15.1.2" />
     <Compile Include="..\TesseractOCRPdfSkiaSharp\PdfExtensions.cs" Link="PdfExtensions.cs" />
     <None Include="README.md" Pack="true" PackagePath="\" />
     <None Include="..\TesseractOCR\ocr.png" Pack="true" PackagePath="\" />
