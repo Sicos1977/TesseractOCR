@@ -23,6 +23,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
 using TesseractOCR;
 using TesseractOCR.Enums;
 using TesseractOCR.Pix;
@@ -45,11 +46,13 @@ public static class PdfExtensions
     /// <remarks>
     ///     Do not use the engine concurrently. Native rendering and OCR cannot be interrupted mid-page.
     /// </remarks>
+    /// <param name="logger">The optional logger used for PDF rendering and OCR progress.</param>
     public static IReadOnlyList<string> ProcessPdf(this Engine engine, string filename, int dpi = 300,
-        PageSegMode? pageSegMode = null, string? password = null, CancellationToken cancellationToken = default)
+        PageSegMode? pageSegMode = null, string? password = null, CancellationToken cancellationToken = default, ILogger? logger = null)
     {
         ValidateEngine(engine);
-        return Process(engine, PdfImage.RenderPages(filename, dpi, password, cancellationToken), pageSegMode, cancellationToken);
+        logger?.LogDebug("Starting PDF OCR using a Tesseract engine.");
+        return Process(engine, PdfImage.RenderPages(filename, dpi, password, cancellationToken, logger), pageSegMode, cancellationToken, logger);
     }
     #endregion
 
@@ -60,11 +63,13 @@ public static class PdfExtensions
     /// <remarks>
     ///     Do not use the engine concurrently. Native rendering and OCR cannot be interrupted mid-page.
     /// </remarks>
+    /// <param name="logger">The optional logger used for PDF rendering and OCR progress.</param>
     public static IReadOnlyList<string> ProcessPdf(this Engine engine, byte[] pdf, int dpi = 300,
-        PageSegMode? pageSegMode = null, string? password = null, CancellationToken cancellationToken = default)
+        PageSegMode? pageSegMode = null, string? password = null, CancellationToken cancellationToken = default, ILogger? logger = null)
     {
         ValidateEngine(engine);
-        return Process(engine, PdfImage.RenderPages(pdf, dpi, password, cancellationToken), pageSegMode, cancellationToken);
+        logger?.LogDebug("Starting PDF OCR using a Tesseract engine.");
+        return Process(engine, PdfImage.RenderPages(pdf, dpi, password, cancellationToken, logger), pageSegMode, cancellationToken, logger);
     }
     #endregion
 
@@ -76,11 +81,13 @@ public static class PdfExtensions
     ///     Rendering reads from the beginning of the PDF and may change its position. Do not use the engine concurrently.
     ///     Native rendering and OCR cannot be interrupted mid-page.
     /// </remarks>
+    /// <param name="logger">The optional logger used for PDF rendering and OCR progress.</param>
     public static IReadOnlyList<string> ProcessPdf(this Engine engine, Stream pdfStream, int dpi = 300,
-        PageSegMode? pageSegMode = null, string? password = null, CancellationToken cancellationToken = default)
+        PageSegMode? pageSegMode = null, string? password = null, CancellationToken cancellationToken = default, ILogger? logger = null)
     {
         ValidateEngine(engine);
-        return Process(engine, PdfImage.RenderPages(pdfStream, dpi, password, cancellationToken), pageSegMode, cancellationToken);
+        logger?.LogDebug("Starting PDF OCR using a Tesseract engine.");
+        return Process(engine, PdfImage.RenderPages(pdfStream, dpi, password, cancellationToken, logger), pageSegMode, cancellationToken, logger);
     }
     #endregion
 
@@ -92,12 +99,14 @@ public static class PdfExtensions
     ///     Pages are recognized sequentially. Concurrent documents share the pool.
     ///     Waiting for an engine is asynchronous; rendering and native OCR run synchronously and cannot be interrupted mid-page.
     /// </remarks>
+    /// <param name="logger">The optional logger used for PDF rendering and OCR progress.</param>
     public static Task<IReadOnlyList<string>> ProcessPdfAsync(this EnginePool pool, string filename, int dpi = 300,
-        PageSegMode? pageSegMode = null, string? password = null, CancellationToken cancellationToken = default)
+        PageSegMode? pageSegMode = null, string? password = null, CancellationToken cancellationToken = default, ILogger? logger = null)
     {
         if (pool == null)
             throw new ArgumentNullException(nameof(pool));
-        return ProcessAsync(pool, PdfImage.RenderPages(filename, dpi, password, cancellationToken), pageSegMode, cancellationToken);
+        logger?.LogDebug("Starting PDF OCR using an engine pool.");
+        return ProcessAsync(pool, PdfImage.RenderPages(filename, dpi, password, cancellationToken, logger), pageSegMode, cancellationToken, logger);
     }
     #endregion
 
@@ -108,12 +117,14 @@ public static class PdfExtensions
     /// <remarks>
     ///     Pages are processed sequentially; concurrent documents share the pool. Native work cannot be interrupted mid-page.
     /// </remarks>
+    /// <param name="logger">The optional logger used for PDF rendering and OCR progress.</param>
     public static Task<IReadOnlyList<string>> ProcessPdfAsync(this EnginePool pool, byte[] pdf, int dpi = 300,
-        PageSegMode? pageSegMode = null, string? password = null, CancellationToken cancellationToken = default)
+        PageSegMode? pageSegMode = null, string? password = null, CancellationToken cancellationToken = default, ILogger? logger = null)
     {
         if (pool == null)
             throw new ArgumentNullException(nameof(pool));
-        return ProcessAsync(pool, PdfImage.RenderPages(pdf, dpi, password, cancellationToken), pageSegMode, cancellationToken);
+        logger?.LogDebug("Starting PDF OCR using an engine pool.");
+        return ProcessAsync(pool, PdfImage.RenderPages(pdf, dpi, password, cancellationToken, logger), pageSegMode, cancellationToken, logger);
     }
     #endregion
 
@@ -125,12 +136,14 @@ public static class PdfExtensions
     ///     Rendering reads from the beginning of the PDF and may change its position. Keep the stream open until completion.
     ///     Pages are processed sequentially; concurrent documents share the pool. Native work cannot be interrupted mid-page.
     /// </remarks>
+    /// <param name="logger">The optional logger used for PDF rendering and OCR progress.</param>
     public static Task<IReadOnlyList<string>> ProcessPdfAsync(this EnginePool pool, Stream pdfStream, int dpi = 300,
-        PageSegMode? pageSegMode = null, string? password = null, CancellationToken cancellationToken = default)
+        PageSegMode? pageSegMode = null, string? password = null, CancellationToken cancellationToken = default, ILogger? logger = null)
     {
         if (pool == null)
             throw new ArgumentNullException(nameof(pool));
-        return ProcessAsync(pool, PdfImage.RenderPages(pdfStream, dpi, password, cancellationToken), pageSegMode, cancellationToken);
+        logger?.LogDebug("Starting PDF OCR using an engine pool.");
+        return ProcessAsync(pool, PdfImage.RenderPages(pdfStream, dpi, password, cancellationToken, logger), pageSegMode, cancellationToken, logger);
     }
     #endregion
 
@@ -145,36 +158,61 @@ public static class PdfExtensions
     #endregion
 
     #region Process
-    private static IReadOnlyList<string> Process(Engine engine, IEnumerable<Image> images, PageSegMode? mode, CancellationToken token)
+    private static IReadOnlyList<string> Process(Engine engine, IEnumerable<Image> images, PageSegMode? mode, CancellationToken token, ILogger? logger)
     {
         var texts = new List<string>();
+        var pageNumber = 0;
         foreach (var image in images)
         {
             using (image)
             {
                 token.ThrowIfCancellationRequested();
-                using var page = engine.Process(image, mode);
-                texts.Add(page.Text);
+                pageNumber++;
+                logger?.LogDebug("Recognizing PDF page '{PageNumber}'.", pageNumber);
+                try
+                {
+                    using var page = engine.Process(image, mode);
+                    texts.Add(page.Text);
+                }
+                catch (Exception exception) when (exception is not OperationCanceledException)
+                {
+                    logger?.LogError(exception, "OCR failed for PDF page '{PageNumber}'.", pageNumber);
+                    throw;
+                }
                 token.ThrowIfCancellationRequested();
             }
         }
+        logger?.LogInformation("Completed OCR for '{PageCount}' PDF page(s).", texts.Count);
         return texts.AsReadOnly();
     }
     #endregion
 
     #region ProcessAsync
     private static async Task<IReadOnlyList<string>> ProcessAsync(EnginePool pool, IEnumerable<Image> images, PageSegMode? mode,
-        CancellationToken token)
+        CancellationToken token, ILogger? logger)
     {
         var texts = new List<string>();
+        var pageNumber = 0;
         foreach (var image in images)
         {
             using (image)
             {
-                texts.Add(await pool.ProcessAsync(image, mode, token).ConfigureAwait(false));
+                token.ThrowIfCancellationRequested();
+                pageNumber++;
+                logger?.LogDebug("Recognizing PDF page '{PageNumber}'.", pageNumber);
+                try
+                {
+                    texts.Add(await pool.ProcessAsync(image, mode, token).ConfigureAwait(false));
+                }
+                catch (Exception exception) when (exception is not OperationCanceledException)
+                {
+                    logger?.LogError(exception, "OCR failed for PDF page '{PageNumber}'.", pageNumber);
+                    throw;
+                }
                 token.ThrowIfCancellationRequested();
             }
         }
+        logger?.LogInformation("Completed OCR for '{PageCount}' PDF page(s).", texts.Count);
         return texts.AsReadOnly();
     }
     #endregion

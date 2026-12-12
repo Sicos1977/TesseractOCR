@@ -20,7 +20,9 @@
 
 using System;
 using System.Buffers.Binary;
+using System.Collections.Generic;
 using System.Linq;
+using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using TesseractOCR.Pix;
 using ZXing;
@@ -49,6 +51,20 @@ public sealed class BarcodeExtensionsTests
         Assert.IsTrue(result.BoundingBox.Height > 0);
         if (format != BarcodeFormat.QR_CODE)
             Assert.IsTrue(result.BoundingBox.Height > image.Height / 2, $"The 1D barcode bounds do not cover the bars: {result.BoundingBox}.");
+    }
+
+    [TestMethod]
+    public void ReadBarcodesLogsDetectedCountWithoutBarcodeContents()
+    {
+        const string text = "private barcode value";
+        using var image = CreateBarcode(text, BarcodeFormat.QR_CODE, 8);
+        var logger = new RecordingLogger();
+
+        var results = image.ReadBarcodes(new[] { BarcodeFormat.QR_CODE }, logger: logger);
+
+        Assert.AreEqual(1, results.Count);
+        Assert.IsTrue(logger.Entries.Any(entry => entry.Level == LogLevel.Information && entry.Message.Contains("Detected '1' barcode(s).")));
+        Assert.IsFalse(logger.Entries.Any(entry => entry.Message.Contains(text)));
     }
     #endregion
 
@@ -153,6 +169,23 @@ public sealed class BarcodeExtensionsTests
             }
         }
         return bmp;
+    }
+    #endregion
+
+    #region RecordingLogger
+    private sealed class RecordingLogger : ILogger
+    {
+        public List<(LogLevel Level, string Message)> Entries { get; } = new List<(LogLevel Level, string Message)>();
+
+        public IDisposable BeginScope<TState>(TState state) => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception exception,
+            Func<TState, Exception, string> formatter)
+        {
+            Entries.Add((logLevel, formatter(state, exception)));
+        }
     }
     #endregion
 }

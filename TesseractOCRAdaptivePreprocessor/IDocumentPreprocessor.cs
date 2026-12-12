@@ -19,6 +19,8 @@
 // limitations under the License.
 //
 
+using Microsoft.Extensions.Logging;
+
 namespace TesseractOcrAdaptivePreprocessor;
 
 /// <summary>
@@ -29,7 +31,7 @@ public interface IDocumentPreprocessor
     /// <summary>
     ///     Preprocesses an encoded image.
     /// </summary>
-    PreprocessingResult Process(byte[] imageBytes, PreprocessingOptions? options = null);
+    PreprocessingResult Process(byte[] imageBytes, PreprocessingOptions? options = null, ILogger? logger = null);
 
     /// <summary>
     ///     Asynchronously reads an image stream and preprocesses it.
@@ -37,5 +39,5 @@ public interface IDocumentPreprocessor
     /// <remarks>
     ///     Cancellation applies to reading and before processing; native image operations cannot be interrupted.
     /// </remarks>
-    Task<PreprocessingResult> ProcessAsync(Stream imageStream, PreprocessingOptions? options = null, CancellationToken cancellationToken = default);
+    Task<PreprocessingResult> ProcessAsync(Stream imageStream, PreprocessingOptions? options = null, CancellationToken cancellationToken = default, ILogger? logger = null);
 }

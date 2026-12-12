@@ -24,11 +24,15 @@ using ImageMagick.Drawing;
 
 namespace TesseractOcrAdaptivePreprocessor.Tests;
 
-/// <summary>Verifies exact output dimensions, DPI metadata and paper canvas positioning.</summary>
+/// <summary>
+///     Verifies exact output dimensions, DPI metadata and paper canvas positioning.
+/// </summary>
 public sealed class PaperAndResolutionTests
 {
     #region NormalizesResolutionUpAndDown
-    /// <summary>Resizes after deskew and writes the requested resolution to the PNG metadata.</summary>
+    /// <summary>
+    ///     Resizes after deskew and writes the requested resolution to the PNG metadata.
+    /// </summary>
     [Theory]
     [InlineData(150, 2.0)]
     [InlineData(600, 0.5)]
@@ -51,7 +55,9 @@ public sealed class PaperAndResolutionTests
     #endregion
 
     #region WritesEverySupportedOutputResolution
-    /// <summary>Every supported target resolution is preserved in result and PNG metadata.</summary>
+    /// <summary>
+    ///     Every supported target resolution is preserved in result and PNG metadata.
+    /// </summary>
     [Theory]
     [InlineData(OcrResolution.Dpi72)]
     [InlineData(OcrResolution.Dpi96)]
@@ -74,7 +80,9 @@ public sealed class PaperAndResolutionTests
     #endregion
 
     #region DefaultOptionsNormalizeTo300Dpi
-    /// <summary>Default options retain their explicit resolution, orientation and alignment defaults.</summary>
+    /// <summary>
+    ///     Default options retain their explicit resolution, orientation and alignment defaults.
+    /// </summary>
     [Fact]
     public void DefaultOptionsNormalizeTo300Dpi()
     {
@@ -88,7 +96,9 @@ public sealed class PaperAndResolutionTests
     #endregion
 
     #region ConvertsCentimeterDensityBeforeScaling
-    /// <summary>PNG's centimeter-based density is converted to DPI before calculating the scale factor.</summary>
+    /// <summary>
+    ///     PNG's centimeter-based density is converted to DPI before calculating the scale factor.
+    /// </summary>
     [Fact]
     public void ConvertsCentimeterDensityBeforeScaling()
     {
@@ -102,7 +112,9 @@ public sealed class PaperAndResolutionTests
     #endregion
 
     #region KeepsDimensionsWithinFivePercentTolerance
-    /// <summary>Small density differences update metadata without resampling the pixels.</summary>
+    /// <summary>
+    ///     Small density differences update metadata without resampling the pixels.
+    /// </summary>
     [Fact]
     public void KeepsDimensionsWithinFivePercentTolerance()
     {
@@ -120,7 +132,9 @@ public sealed class PaperAndResolutionTests
     #endregion
 
     #region MissingDensityUsesWidthFallback
-    /// <summary>Missing density triggers smart enlargement or reduction based on width.</summary>
+    /// <summary>
+    ///     Missing density triggers smart enlargement or reduction based on width.
+    /// </summary>
     [Theory]
     [InlineData(250, 2.5)]
     [InlineData(150, 2.0)]
@@ -147,7 +161,9 @@ public sealed class PaperAndResolutionTests
     #endregion
 
     #region A4CanvasHasExactDimensions
-    /// <summary>Paper canvases ignore border padding and use exact ISO millimeter dimensions.</summary>
+    /// <summary>
+    ///     Paper canvases ignore border padding and use exact ISO millimeter dimensions.
+    /// </summary>
     [Theory]
     [InlineData(PageOrientation.Portrait, 2480, 3508)]
     [InlineData(PageOrientation.Landscape, 3508, 2480)]
@@ -165,7 +181,9 @@ public sealed class PaperAndResolutionTests
     #endregion
 
     #region AlignsBlackContentOnPaper
-    /// <summary>Checks black content and white padding for every horizontal and vertical canvas anchor.</summary>
+    /// <summary>
+    ///     Checks black content and white padding for every horizontal and vertical canvas anchor.
+    /// </summary>
     [Theory]
     [InlineData(CanvasAlignment.TopLeft, 0, 0)]
     [InlineData(CanvasAlignment.TopCenter, 1, 0)]
@@ -212,7 +230,9 @@ public sealed class PaperAndResolutionTests
     #endregion
 
     #region TrimChangesContentScaleButNotCanvas
-    /// <summary>Trimming removes source margins before fitting without changing the exact output canvas.</summary>
+    /// <summary>
+    ///     Trimming removes source margins before fitting without changing the exact output canvas.
+    /// </summary>
     [Fact]
     public void TrimChangesContentScaleButNotCanvas()
     {
@@ -232,7 +252,9 @@ public sealed class PaperAndResolutionTests
     #endregion
 
     #region PaddingOnlyChangesFreeSizeOutput
-    /// <summary>Free-size outputs include the configured border in the reported dimensions.</summary>
+    /// <summary>
+    ///     Free-size outputs include the configured border in the reported dimensions.
+    /// </summary>
     [Fact]
     public void PaddingOnlyChangesFreeSizeOutput()
     {
@@ -250,7 +272,9 @@ public sealed class PaperAndResolutionTests
     #endregion
 
     #region RejectsInvalidPaperOptions
-    /// <summary>Invalid enums and a paper format without resolution fail explicitly.</summary>
+    /// <summary>
+    ///     Invalid enums and a paper format without resolution fail explicitly.
+    /// </summary>
     [Fact]
     public void RejectsInvalidPaperOptions()
     {
@@ -264,7 +288,9 @@ public sealed class PaperAndResolutionTests
     #endregion
 
     #region CreateBlockImage
-    /// <summary>Creates a simple document with explicit white margins and black content.</summary>
+    /// <summary>
+    ///     Creates a simple document with explicit white margins and black content.
+    /// </summary>
     private static MagickImage CreateBlockImage()
     {
         var image = new MagickImage(MagickColors.White, 100, 80);
@@ -274,7 +300,9 @@ public sealed class PaperAndResolutionTests
     #endregion
 
     #region CleanOptions
-    /// <summary>Disables adaptive thresholding and fallback enlargement for geometry-focused tests.</summary>
+    /// <summary>
+    ///     Disables adaptive thresholding and fallback enlargement for geometry-focused tests.
+    /// </summary>
     private static PreprocessingOptions CleanOptions() => new()
     {
         TargetResolution = OcrResolution.Dpi300,
@@ -287,7 +315,9 @@ public sealed class PaperAndResolutionTests
     #endregion
 
     #region AssertOutput
-    /// <summary>Checks result metadata against the actual encoded PNG and its physical resolution.</summary>
+    /// <summary>
+    ///     Checks result metadata against the actual encoded PNG and its physical resolution.
+    /// </summary>
     private static void AssertOutput(PreprocessingResult result, int width, int height, int dpi)
     {
         Assert.Equal(width, result.OutputWidth);

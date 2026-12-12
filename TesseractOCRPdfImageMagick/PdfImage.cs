@@ -23,6 +23,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using ImageMagick;
+using Microsoft.Extensions.Logging;
 using TesseractOCR.Pix;
 
 namespace TesseractOCRPdfImageMagick;
@@ -39,14 +40,15 @@ public static class PdfImage
     /// <remarks>
     ///     The file stays open during enumeration. Dispose the enumerator when stopping early.
     /// </remarks>
+    /// <param name="logger">The optional logger used for rendering progress and errors.</param>
     public static IEnumerable<Image> RenderPages(string filename, int dpi = 300, string? password = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, ILogger? logger = null)
     {
         if (filename == null)
             throw new ArgumentNullException(nameof(filename));
         ValidateDpi(dpi);
         cancellationToken.ThrowIfCancellationRequested();
-        return RenderFile(filename, dpi, password, cancellationToken);
+        return RenderFile(filename, dpi, password, cancellationToken, logger);
     }
     #endregion
 
@@ -54,14 +56,15 @@ public static class PdfImage
     /// <summary>
     ///     Renders PDF bytes in page order. Dispose every returned image.
     /// </summary>
+    /// <param name="logger">The optional logger used for rendering progress and errors.</param>
     public static IEnumerable<Image> RenderPages(byte[] pdf, int dpi = 300, string? password = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, ILogger? logger = null)
     {
         if (pdf == null)
             throw new ArgumentNullException(nameof(pdf));
         ValidateDpi(dpi);
         cancellationToken.ThrowIfCancellationRequested();
-        return RenderBytes(pdf, dpi, password, cancellationToken);
+        return RenderBytes(pdf, dpi, password, cancellationToken, logger);
     }
     #endregion
 
@@ -73,8 +76,9 @@ public static class PdfImage
     ///     The caller's stream remains open. Rendering reads from the beginning and may change its position.
     ///     Keep the stream open and do not modify it until enumeration ends.
     /// </remarks>
+    /// <param name="logger">The optional logger used for rendering progress and errors.</param>
     public static IEnumerable<Image> RenderPages(Stream pdfStream, int dpi = 300, string? password = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, ILogger? logger = null)
     {
         if (pdfStream == null)
             throw new ArgumentNullException(nameof(pdfStream));
@@ -82,7 +86,7 @@ public static class PdfImage
             throw new ArgumentException("The PDF stream must be readable and seekable.", nameof(pdfStream));
         ValidateDpi(dpi);
         cancellationToken.ThrowIfCancellationRequested();
-        return RenderStream(pdfStream, dpi, password, cancellationToken);
+        return RenderStream(pdfStream, dpi, password, cancellationToken, logger);
     }
     #endregion
 
@@ -95,28 +99,29 @@ public static class PdfImage
     #endregion
 
     #region RenderFile
-    private static IEnumerable<Image> RenderFile(string filename, int dpi, string? password, CancellationToken token)
+    private static IEnumerable<Image> RenderFile(string filename, int dpi, string? password, CancellationToken token, ILogger? logger)
     {
         token.ThrowIfCancellationRequested();
         using var stream = File.OpenRead(filename);
-        foreach (var image in RenderStream(stream, dpi, password, token))
+        foreach (var image in RenderStream(stream, dpi, password, token, logger))
             yield return image;
     }
     #endregion
 
     #region RenderBytes
-    private static IEnumerable<Image> RenderBytes(byte[] pdf, int dpi, string? password, CancellationToken token)
+    private static IEnumerable<Image> RenderBytes(byte[] pdf, int dpi, string? password, CancellationToken token, ILogger? logger)
     {
         using var stream = new MemoryStream(pdf, false);
-        foreach (var image in RenderStream(stream, dpi, password, token))
+        foreach (var image in RenderStream(stream, dpi, password, token, logger))
             yield return image;
     }
     #endregion
 
     #region RenderStream
-    private static IEnumerable<Image> RenderStream(Stream stream, int dpi, string? password, CancellationToken token)
+    private static IEnumerable<Image> RenderStream(Stream stream, int dpi, string? password, CancellationToken token, ILogger? logger)
     {
         token.ThrowIfCancellationRequested();
+        logger?.LogDebug("Rendering PDF pages with ImageMagick at '{Dpi}' DPI.", dpi);
         stream.Position = 0;
         var settings = new MagickReadSettings
         {
@@ -129,23 +134,32 @@ public static class PdfImage
             settings.SetDefine("authenticate", password);
 
         using var pages = new MagickImageCollection();
-        pages.Read(stream, settings);
+        try
+        {
+            pages.Read(stream, settings);
+        }
+        catch (Exception exception)
+        {
+            logger?.LogError(exception, "ImageMagick failed to render the PDF.");
+            throw;
+        }
+
         if (pages.Count == 0)
-            throw new InvalidDataException("The PDF did not contain any rendered pages.");
+        {
+            var exception = new InvalidDataException("The PDF did not contain any rendered pages.");
+            logger?.LogError(exception, "The PDF did not contain any rendered pages.");
+            throw exception;
+        }
+        logger?.LogInformation("ImageMagick rendered '{PageCount}' PDF page(s).", pages.Count);
         for (var index = 0; ; index++)
         {
             token.ThrowIfCancellationRequested();
             if (index == pages.Count)
                 yield break;
-            var page = pages[index];
-            page.BackgroundColor = MagickColors.White;
-            page.Alpha(AlphaOption.Remove);
-            var image = Image.LoadFromMemory(page.ToByteArray(MagickFormat.Png24));
+            var image = RenderPage(pages[index], dpi, index + 1, logger);
             var transferred = false;
             try
             {
-                image.XRes = dpi;
-                image.YRes = dpi;
                 token.ThrowIfCancellationRequested();
                 transferred = true;
                 yield return image;
@@ -155,6 +169,35 @@ public static class PdfImage
                 if (!transferred)
                     image.Dispose();
             }
+        }
+    }
+    #endregion
+
+    #region RenderPage
+    private static Image RenderPage(IMagickImage<byte> page, int dpi, int pageNumber, ILogger? logger)
+    {
+        try
+        {
+            page.BackgroundColor = MagickColors.White;
+            page.Alpha(AlphaAction.Remove);
+            var image = Image.LoadFromMemory(page.ToByteArray(MagickFormat.Png24));
+            try
+            {
+                image.XRes = dpi;
+                image.YRes = dpi;
+                logger?.LogDebug("Rendered PDF page '{PageNumber}'.", pageNumber);
+                return image;
+            }
+            catch
+            {
+                image.Dispose();
+                throw;
+            }
+        }
+        catch (Exception exception)
+        {
+            logger?.LogError(exception, "Failed to convert rendered PDF page '{PageNumber}' to a Pix image.", pageNumber);
+            throw;
         }
     }
     #endregion

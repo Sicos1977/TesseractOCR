@@ -40,7 +40,11 @@ public sealed class BarcodeProcessingResult
     #endregion
 
     #region Constructor
-    /// <summary>Creates a combined barcode and OCR result.</summary>
+    /// <summary>
+    ///     Initializes a new instance of the <see cref="BarcodeProcessingResult"/> class.
+    /// </summary>
+    /// <param name="hocr">The HOCR text produced for the processed image.</param>
+    /// <param name="barcodes">The barcode results detected in the processed image.</param>
     public BarcodeProcessingResult(string hocr, IReadOnlyList<BarcodeResult> barcodes)
     {
         Hocr = hocr;

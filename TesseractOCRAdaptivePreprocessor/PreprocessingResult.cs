@@ -21,7 +21,9 @@
 
 namespace TesseractOcrAdaptivePreprocessor;
 
-/// <summary>Contains the preprocessed PNG and the operations applied to it.</summary>
+/// <summary>
+///     Contains the preprocessed PNG and the operations applied to it.
+/// </summary>
 public sealed class PreprocessingResult
 {
     #region Properties
@@ -45,23 +47,37 @@ public sealed class PreprocessingResult
     /// </summary>
     public bool SkewAngleCorrected { get; }
 
-    /// <summary>Gets the final PNG width in pixels, including canvas and border padding.</summary>
+    /// <summary>
+    ///     Gets the final PNG width in pixels, including canvas and border padding.
+    /// </summary>
     public int OutputWidth { get; }
 
-    /// <summary>Gets the final PNG height in pixels, including canvas and border padding.</summary>
+    /// <summary>
+    ///     Gets the final PNG height in pixels, including canvas and border padding.
+    /// </summary>
     public int OutputHeight { get; }
 
-    /// <summary>Gets the output resolution in dots per inch, or zero when unspecified.</summary>
+    /// <summary>
+    ///     Gets the output resolution in dots per inch, or zero when unspecified.
+    /// </summary>
     public int OutputDpi { get; }
 
-    /// <summary>Gets the heuristic output quality score from 0.0 (very poor) to 1.0 (no detected quality penalties).</summary>
-    /// <remarks>This is not an OCR accuracy probability or a comparison with the original image.</remarks>
+    /// <summary>
+    ///     Gets the heuristic output quality score from 0.0 (very poor) to 1.0 (no detected quality penalties).
+    /// </summary>
+    /// <remarks>
+    ///     This is not an OCR accuracy probability or a comparison with the original image.
+    /// </remarks>
     public double QualityConfidence { get; }
 
-    /// <summary>Gets diagnostic warnings explaining detected contrast, brightness, sharpness or resolution problems.</summary>
+    /// <summary>
+    ///     Gets diagnostic warnings explaining detected contrast, brightness, sharpness or resolution problems.
+    /// </summary>
     public IReadOnlyList<string> Warnings { get; }
 
-    /// <summary>Gets whether the heuristic quality score is at least 0.60 and the output is recommended for OCR.</summary>
+    /// <summary>
+    ///     Gets whether the heuristic quality score is at least 0.60 and the output is recommended for OCR.
+    /// </summary>
     public bool IsRecommendedForOcr => QualityConfidence >= 0.60;
     #endregion
 

@@ -25,29 +25,41 @@ using System.IO;
 using System.Linq;
 using System.Xml;
 using System.Xml.Linq;
+using Microsoft.Extensions.Logging;
 using SkiaSharp;
 using TesseractOCR.Pix;
 
 namespace TesseractOCRPdfSkiaSharp;
 
-/// <summary>Renders original-color image backgrounds with invisible, searchable text from hOCR.</summary>
+/// <summary>
+///     Renders original-color image backgrounds with invisible, searchable text from hOCR.
+/// </summary>
 public static class HocrPdfRenderer
 {
     #region Render
-    /// <summary>Creates a searchable PDF from one original Pix image and its hOCR.</summary>
-    public static void Render(Stream output, Image image, string hocr, HocrPdfOptions? options = null)
+    /// <summary>
+    ///     Creates a searchable PDF from one original Pix image and its hOCR.
+    /// </summary>
+    /// <param name="logger">The optional logger used to report PDF generation progress and errors.</param>
+    public static void Render(Stream output, Image image, string hocr, HocrPdfOptions? options = null, ILogger? logger = null)
     {
-        Render(output, new[] { new HocrPdfPage(image, hocr) }, options);
+        Render(output, new[] { new HocrPdfPage(image, hocr) }, options, logger);
     }
 
-    /// <summary>Creates a searchable PDF from original encoded image bytes and hOCR.</summary>
-    public static void Render(Stream output, byte[] imageBytes, string hocr, HocrPdfOptions? options = null)
+    /// <summary>
+    ///     Creates a searchable PDF from original encoded image bytes and hOCR.
+    /// </summary>
+    /// <param name="logger">The optional logger used to report PDF generation progress and errors.</param>
+    public static void Render(Stream output, byte[] imageBytes, string hocr, HocrPdfOptions? options = null, ILogger? logger = null)
     {
-        Render(output, new[] { new HocrPdfPage(imageBytes, hocr) }, options);
+        Render(output, new[] { new HocrPdfPage(imageBytes, hocr) }, options, logger);
     }
 
-    /// <summary>Creates a multi-page searchable PDF from original raster pages and their hOCR documents.</summary>
-    public static void Render(Stream output, IEnumerable<HocrPdfPage> pages, HocrPdfOptions? options = null)
+    /// <summary>
+    ///     Creates a multi-page searchable PDF from original raster pages and their hOCR documents.
+    /// </summary>
+    /// <param name="logger">The optional logger used to report PDF generation progress and errors.</param>
+    public static void Render(Stream output, IEnumerable<HocrPdfPage> pages, HocrPdfOptions? options = null, ILogger? logger = null)
     {
         if (output == null)
             throw new ArgumentNullException(nameof(output));
@@ -58,29 +70,40 @@ public static class HocrPdfRenderer
 
         options ??= new HocrPdfOptions();
         ValidateOptions(options);
-        var metadata = new SKDocumentPdfMetadata
+        logger?.LogDebug("Starting searchable PDF generation at '{Dpi}' DPI.", options.Dpi);
+        try
         {
-            EncodingQuality = options.JpegQuality,
-            Title = options.Title,
-            Author = options.Author
-        };
-        using var document = SKDocument.CreatePdf(output, metadata);
-        if (document == null)
-            throw new InvalidOperationException("SkiaSharp could not create the PDF document.");
+            var metadata = new SKDocumentPdfMetadata
+            {
+                EncodingQuality = options.JpegQuality,
+                Title = options.Title,
+                Author = options.Author
+            };
+            using var document = SKDocument.CreatePdf(output, metadata);
+            if (document == null)
+                throw new InvalidOperationException("SkiaSharp could not create the PDF document.");
 
-        var pageCount = 0;
-        foreach (var page in pages)
-        {
-            if (page == null)
-                throw new ArgumentException("A page collection cannot contain null entries.", nameof(pages));
-            using var bitmap = CreateBitmap(page);
-            DrawPage(document, bitmap, page.Hocr, options.Dpi);
-            pageCount++;
+            var pageCount = 0;
+            foreach (var page in pages)
+            {
+                if (page == null)
+                    throw new ArgumentException("A page collection cannot contain null entries.", nameof(pages));
+                logger?.LogDebug("Adding searchable PDF page '{PageNumber}'.", pageCount + 1);
+                using var bitmap = CreateBitmap(page);
+                DrawPage(document, bitmap, page.Hocr, options.Dpi);
+                pageCount++;
+            }
+
+            if (pageCount == 0)
+                throw new ArgumentException("At least one page is required.", nameof(pages));
+            document.Close();
+            logger?.LogInformation("Generated searchable PDF with '{PageCount}' page(s).", pageCount);
         }
-
-        if (pageCount == 0)
-            throw new ArgumentException("At least one page is required.", nameof(pages));
-        document.Close();
+        catch (Exception exception)
+        {
+            logger?.LogError(exception, "Searchable PDF generation failed.");
+            throw;
+        }
     }
     #endregion
 

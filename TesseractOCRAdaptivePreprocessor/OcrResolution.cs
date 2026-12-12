@@ -21,21 +21,37 @@
 
 namespace TesseractOcrAdaptivePreprocessor;
 
-/// <summary>Specifies a supported output resolution in dots per inch.</summary>
+/// <summary>
+///     Specifies a supported output resolution in dots per inch.
+/// </summary>
 public enum OcrResolution
 {
-    /// <summary>72 dots per inch.</summary>
+    /// <summary>
+    ///     72 dots per inch.
+    /// </summary>
     Dpi72 = 72,
-    /// <summary>96 dots per inch.</summary>
+    /// <summary>
+    ///     96 dots per inch.
+    /// </summary>
     Dpi96 = 96,
-    /// <summary>100 dots per inch.</summary>
+    /// <summary>
+    ///     100 dots per inch.
+    /// </summary>
     Dpi100 = 100,
-    /// <summary>150 dots per inch.</summary>
+    /// <summary>
+    ///     150 dots per inch.
+    /// </summary>
     Dpi150 = 150,
-    /// <summary>200 dots per inch.</summary>
+    /// <summary>
+    ///     200 dots per inch.
+    /// </summary>
     Dpi200 = 200,
-    /// <summary>300 dots per inch.</summary>
+    /// <summary>
+    ///     300 dots per inch.
+    /// </summary>
     Dpi300 = 300,
-    /// <summary>600 dots per inch.</summary>
+    /// <summary>
+    ///     600 dots per inch.
+    /// </summary>
     Dpi600 = 600
 }

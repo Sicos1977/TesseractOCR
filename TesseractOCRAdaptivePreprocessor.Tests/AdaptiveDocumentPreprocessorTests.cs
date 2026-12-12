@@ -22,15 +22,20 @@
 using ImageMagick;
 using ImageMagick.Drawing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using TesseractOcrAdaptivePreprocessor;
 
 namespace TesseractOcrAdaptivePreprocessor.Tests;
 
-/// <summary>Tests the adaptive document preprocessing pipeline.</summary>
+/// <summary>
+///     Tests the adaptive document preprocessing pipeline.
+/// </summary>
 public sealed class AdaptiveDocumentPreprocessorTests
 {
     #region CleanScanProducesPngWithoutLowContrastBranch
-    /// <summary>A white image with black vector lettering retains the clean-scan path.</summary>
+    /// <summary>
+    ///     A white image with black vector lettering retains the clean-scan path.
+    /// </summary>
     [Fact]
     public void CleanScanProducesPngWithoutLowContrastBranch()
     {
@@ -47,8 +52,27 @@ public sealed class AdaptiveDocumentPreprocessorTests
     }
     #endregion
 
+    #region ProcessLogsOutputAndWarnings
+    /// <summary>
+    ///     Preprocessing reports output quality and diagnostics to the supplied logger.
+    /// </summary>
+    [Fact]
+    public void ProcessLogsOutputAndWarnings()
+    {
+        using var image = new MagickImage(MagickColors.White, 100, 80);
+        var logger = new RecordingLogger();
+
+        var result = new AdaptiveDocumentPreprocessor().Process(image.ToByteArray(MagickFormat.Png), logger: logger);
+
+        Assert.Contains(logger.Entries, entry => entry.Level == LogLevel.Information && entry.Message.Contains("Preprocessed image to"));
+        Assert.Equal(result.Warnings.Count, logger.Entries.Count(entry => entry.Level == LogLevel.Warning));
+    }
+    #endregion
+
     #region DarkLowContrastImageUsesAdaptiveBranch
-    /// <summary>A dark, low-contrast image takes the adaptive cleanup path.</summary>
+    /// <summary>
+    ///     A dark, low-contrast image takes the adaptive cleanup path.
+    /// </summary>
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -68,7 +92,9 @@ public sealed class AdaptiveDocumentPreprocessorTests
     #endregion
 
     #region RescalesOnlyWhenBothConditionsAreMet
-    /// <summary>Checks the width and density conditions and minimum scale factor.</summary>
+    /// <summary>
+    ///     Checks the width and density conditions and minimum scale factor.
+    /// </summary>
     [Theory]
     [InlineData(250, 300)]
     [InlineData(150, 300)]
@@ -98,7 +124,9 @@ public sealed class AdaptiveDocumentPreprocessorTests
     #endregion
 
     #region DeskewReportsActualCorrection
-    /// <summary>A rotated document reports that deskew applied a correction.</summary>
+    /// <summary>
+    ///     A rotated document reports that deskew applied a correction.
+    /// </summary>
     [Fact]
     public void DeskewReportsActualCorrection()
     {
@@ -113,7 +141,9 @@ public sealed class AdaptiveDocumentPreprocessorTests
     #endregion
 
     #region ProcessAsyncReadsAndLeavesStreamOpen
-    /// <summary>The asynchronous API reads from the current position and leaves the stream open.</summary>
+    /// <summary>
+    ///     The asynchronous API reads from the current position and leaves the stream open.
+    /// </summary>
     [Fact]
     public async Task ProcessAsyncReadsAndLeavesStreamOpen()
     {
@@ -129,7 +159,9 @@ public sealed class AdaptiveDocumentPreprocessorTests
     #endregion
 
     #region ProcessAsyncHonorsCancellation
-    /// <summary>A pre-cancelled operation does not read the stream.</summary>
+    /// <summary>
+    ///     A pre-cancelled operation does not read the stream.
+    /// </summary>
     [Fact]
     public async Task ProcessAsyncHonorsCancellation()
     {
@@ -143,7 +175,9 @@ public sealed class AdaptiveDocumentPreprocessorTests
     #endregion
 
     #region RegistrationIsSingleton
-    /// <summary>Registration resolves a single preprocessor instance.</summary>
+    /// <summary>
+    ///     Registration resolves a single preprocessor instance.
+    /// </summary>
     [Fact]
     public void RegistrationIsSingleton()
     {
@@ -170,7 +204,9 @@ public sealed class AdaptiveDocumentPreprocessorTests
     #endregion
 
     #region SharpDocumentHasHighQualityConfidence
-    /// <summary>A sharp high-contrast document at 300 DPI has no quality penalties.</summary>
+    /// <summary>
+    ///     A sharp high-contrast document at 300 DPI has no quality penalties.
+    /// </summary>
     [Fact]
     public void SharpDocumentHasHighQualityConfidence()
     {
@@ -185,7 +221,9 @@ public sealed class AdaptiveDocumentPreprocessorTests
     #endregion
 
     #region BlankImageHasLowQualityConfidence
-    /// <summary>A blank image reports insufficient contrast and is not recommended for OCR.</summary>
+    /// <summary>
+    ///     A blank image reports insufficient contrast and is not recommended for OCR.
+    /// </summary>
     [Fact]
     public void BlankImageHasLowQualityConfidence()
     {
@@ -200,7 +238,9 @@ public sealed class AdaptiveDocumentPreprocessorTests
     #endregion
 
     #region BlackImageHasLowQualityConfidence
-    /// <summary>A virtually black image does not produce a successful-looking quality recommendation.</summary>
+    /// <summary>
+    ///     A virtually black image does not produce a successful-looking quality recommendation.
+    /// </summary>
     [Fact]
     public void BlackImageHasLowQualityConfidence()
     {
@@ -215,7 +255,9 @@ public sealed class AdaptiveDocumentPreprocessorTests
     #endregion
 
     #region DarkOutputReportsBackgroundWarning
-    /// <summary>A dark output retaining contrast triggers the dark-background penalty.</summary>
+    /// <summary>
+    ///     A dark output retaining contrast triggers the dark-background penalty.
+    /// </summary>
     [Fact]
     public void DarkOutputReportsBackgroundWarning()
     {
@@ -237,7 +279,9 @@ public sealed class AdaptiveDocumentPreprocessorTests
     #endregion
 
     #region LowResolutionReducesQualityConfidence
-    /// <summary>The same sharp pixels at 96 DPI receive exactly the resolution penalty.</summary>
+    /// <summary>
+    ///     The same sharp pixels at 96 DPI receive exactly the resolution penalty.
+    /// </summary>
     [Fact]
     public void LowResolutionReducesQualityConfidence()
     {
@@ -259,7 +303,9 @@ public sealed class AdaptiveDocumentPreprocessorTests
     #endregion
 
     #region CombinedQualityPenaltiesAreClampedToZero
-    /// <summary>A blank low-resolution output accumulates all applicable penalties without a negative score.</summary>
+    /// <summary>
+    ///     A blank low-resolution output accumulates all applicable penalties without a negative score.
+    /// </summary>
     [Fact]
     public void CombinedQualityPenaltiesAreClampedToZero()
     {
@@ -275,7 +321,9 @@ public sealed class AdaptiveDocumentPreprocessorTests
     #endregion
 
     #region QualityRecommendationUsesExactThreshold
-    /// <summary>The recommendation threshold is inclusive and warnings are snapshotted.</summary>
+    /// <summary>
+    ///     The recommendation threshold is inclusive and warnings are snapshotted.
+    /// </summary>
     [Theory]
     [InlineData(0.59, false)]
     [InlineData(0.60, true)]
@@ -293,7 +341,9 @@ public sealed class AdaptiveDocumentPreprocessorTests
     #endregion
 
     #region CreateTextImage
-    /// <summary>Draws black block lettering on white without relying on installed fonts.</summary>
+    /// <summary>
+    ///     Draws black block lettering on white without relying on installed fonts.
+    /// </summary>
     private static MagickImage CreateTextImage()
     {
         var image = new MagickImage(MagickColors.White, 100, 80);
@@ -307,7 +357,26 @@ public sealed class AdaptiveDocumentPreprocessorTests
     #endregion
 
     #region NoScaling
-    /// <summary>Creates options that keep the small test images at their original size.</summary>
+    /// <summary>
+    ///     Creates options that keep the small test images at their original size.
+    /// </summary>
     private static PreprocessingOptions NoScaling() => new() { TargetResolution = null, TargetMinWidth = 100, MinDpi = 0 };
+    #endregion
+
+    #region RecordingLogger
+    private sealed class RecordingLogger : ILogger
+    {
+        public List<(LogLevel Level, string Message)> Entries { get; } = new List<(LogLevel Level, string Message)>();
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
+            Func<TState, Exception?, string> formatter) where TState : notnull
+        {
+            Entries.Add((logLevel, formatter(state, exception)));
+        }
+    }
     #endregion
 }

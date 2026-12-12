@@ -25,11 +25,19 @@ using ZXing.Common;
 
 namespace TesseractOCR.Barcodes;
 
-/// <summary>Provides ZXing luminance data directly from an in-memory Leptonica image.</summary>
+/// <summary>
+///     Provides an 8-bit grayscale luminance source for barcode decoding.
+/// </summary>
+/// <remarks>
+///     Converts the image to grayscale as needed, removing alpha and colormap data.
+/// </remarks>
 public sealed class PixLuminanceSource : BaseLuminanceSource
 {
     #region Constructors
-    /// <summary>Creates a luminance source from a Leptonica image without encoding it.</summary>
+    /// <summary>
+    ///     Initializes a new instance of the <see cref="PixLuminanceSource"/> class from an image.
+    /// </summary>
+    /// <param name="image">The image containing the pixel values.</param>
     public PixLuminanceSource(Image image) : this(image, ReadLuminances(image))
     {
     }
@@ -44,7 +52,13 @@ public sealed class PixLuminanceSource : BaseLuminanceSource
     #endregion
 
     #region CreateLuminanceSource
-    /// <summary>Creates another luminance source with the supplied pixel buffer.</summary>
+    /// <summary>
+    ///     Creates a luminance source from the specified luminance data.
+    /// </summary>
+    /// <param name="newLuminances">The luminance values for the image pixels.</param>
+    /// <param name="width">The image width in pixels.</param>
+    /// <param name="height">The image height in pixels.</param>
+    /// <returns>A luminance source containing the specified image data.</returns>
     protected override LuminanceSource CreateLuminanceSource(byte[] newLuminances, int width, int height)
     {
         return new PixLuminanceSource(newLuminances, width, height);
@@ -52,6 +66,12 @@ public sealed class PixLuminanceSource : BaseLuminanceSource
     #endregion
 
     #region ReadLuminances
+    /// <summary>
+    ///     Reads the luminance values from an image.
+    /// </summary>
+    /// <param name="image">The image to read.</param>
+    /// <returns>A byte array containing one luminance value per pixel.</returns>
+    /// <exception cref="ArgumentNullException">The <paramref name="image"/> parameter is <see langword="null"/>.</exception>
     private static unsafe byte[] ReadLuminances(Image image)
     {
         if (image == null)

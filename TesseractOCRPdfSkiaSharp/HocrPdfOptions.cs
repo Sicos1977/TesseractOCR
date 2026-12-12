@@ -20,20 +20,30 @@
 
 namespace TesseractOCRPdfSkiaSharp;
 
-/// <summary>Controls image resolution, compression, and metadata for hOCR PDF output.</summary>
+/// <summary>
+///     Controls image resolution, compression, and metadata for hOCR PDF output.
+/// </summary>
 public sealed class HocrPdfOptions
 {
     #region Properties
-    /// <summary>Resolution used to size pages, in dots per inch.</summary>
+    /// <summary>
+    ///     Resolution used to size pages, in dots per inch.
+    /// </summary>
     public int Dpi { get; set; } = 300;
 
-    /// <summary>JPEG quality used when embedding raster backgrounds, from 0 to 100.</summary>
+    /// <summary>
+    ///     JPEG quality used when embedding raster backgrounds, from 0 to 100.
+    /// </summary>
     public int JpegQuality { get; set; } = 90;
 
-    /// <summary>Optional PDF title metadata.</summary>
+    /// <summary>
+    ///     Optional PDF title metadata.
+    /// </summary>
     public string? Title { get; set; }
 
-    /// <summary>Optional PDF author metadata.</summary>
+    /// <summary>
+    ///     Optional PDF author metadata.
+    /// </summary>
     public string? Author { get; set; }
     #endregion
 }

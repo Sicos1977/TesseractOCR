@@ -24,11 +24,15 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace TesseractOcrAdaptivePreprocessor;
 
-/// <summary>Registers the adaptive document preprocessor.</summary>
+/// <summary>
+///     Registers the adaptive document preprocessor.
+/// </summary>
 public static class ServiceCollectionExtensions
 {
     #region AddAdaptiveOcrPreprocessor
-    /// <summary>Adds the document preprocessor as a singleton if not already registered.</summary>
+    /// <summary>
+    ///     Adds the document preprocessor as a singleton if not already registered.
+    /// </summary>
     public static IServiceCollection AddAdaptiveOcrPreprocessor(this IServiceCollection services)
     {
         if (services == null)

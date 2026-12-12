@@ -21,6 +21,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Microsoft.Extensions.Logging;
 using TesseractOCR.Pix;
 using ZXing;
 using ZXing.Common;
@@ -36,25 +37,47 @@ public static class BarcodeExtensions
     /// <summary>
     ///     Decodes all supported barcodes found in an image.
     /// </summary>
-    public static IReadOnlyList<BarcodeResult> ReadBarcodes(this Image image, IEnumerable<BarcodeFormat>? formats = null, bool tryHarder = false)
+    /// <param name="image">The image to scan.</param>
+    /// <param name="formats">The barcode formats to detect.</param>
+    /// <param name="tryHarder">Whether barcode detection should use the more thorough detection strategy.</param>
+    /// <param name="logger">The optional logger used to report decoding progress and errors.</param>
+    /// <returns>The decoded barcodes in source-image coordinates.</returns>
+    /// <exception cref="ArgumentNullException">The <paramref name="image"/> parameter is null.</exception>
+    public static IReadOnlyList<BarcodeResult> ReadBarcodes(this Image image, IEnumerable<BarcodeFormat>? formats = null, bool tryHarder = false, ILogger? logger = null)
     {
         if (image == null)
             throw new ArgumentNullException(nameof(image));
 
-        var options = new DecodingOptions { TryHarder = tryHarder };
-        if (formats != null)
-            options.PossibleFormats = formats.Distinct().ToList();
+        logger?.LogDebug("Starting barcode decoding for a '{Width}'x'{Height}' image.", image.Width, image.Height);
+        try
+        {
+            var options = new DecodingOptions { TryHarder = tryHarder };
+            if (formats != null)
+                options.PossibleFormats = [.. formats.Distinct()];
 
-        var reader = new BarcodeReaderGeneric { Options = options, AutoRotate = true };
-        var luminanceSource = new PixLuminanceSource(image);
-        var decoded = reader.DecodeMultiple(luminanceSource);
-        if (decoded == null || decoded.Length == 0)
-            return System.Array.Empty<BarcodeResult>();
+            var reader = new BarcodeReaderGeneric { Options = options, AutoRotate = true };
+            var luminanceSource = new PixLuminanceSource(image);
+            var decoded = reader.DecodeMultiple(luminanceSource);
+            if (decoded == null || decoded.Length == 0)
+            {
+                logger?.LogDebug("No barcodes were found.");
+                return [];
+            }
 
-        return decoded
-            .Where(result => !string.IsNullOrEmpty(result.Text))
-            .Select(result => new BarcodeResult(result.Text!, result.BarcodeFormat, GetBounds(result.ResultPoints, luminanceSource)))
-            .ToArray();
+            var results = decoded
+                .Where(result => !string.IsNullOrEmpty(result.Text))
+                .Select(result => new BarcodeResult(result.Text!,
+                    result.BarcodeFormat,
+                    GetBounds(result.ResultPoints, luminanceSource)))
+                .ToArray();
+            logger?.LogInformation("Detected '{BarcodeCount}' barcode(s).", results.Length);
+            return results;
+        }
+        catch (Exception exception)
+        {
+            logger?.LogError(exception, "Barcode decoding failed for a '{Width}'x'{Height}' image.", image.Width, image.Height);
+            throw;
+        }
     }
     #endregion
 

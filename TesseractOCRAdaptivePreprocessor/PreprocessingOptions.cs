@@ -27,19 +27,29 @@ namespace TesseractOcrAdaptivePreprocessor;
 public sealed class PreprocessingOptions
 {
     #region Properties
-    /// <summary>Gets or sets the output resolution; null preserves legacy width-based scaling.</summary>
+    /// <summary>
+    ///     Gets or sets the output resolution; null preserves legacy width-based scaling.
+    /// </summary>
     public OcrResolution? TargetResolution { get; set; } = OcrResolution.Dpi300;
 
-    /// <summary>Gets or sets the exact output paper size; requires a target resolution.</summary>
+    /// <summary>
+    ///     Gets or sets the exact output paper size; requires a target resolution.
+    /// </summary>
     public PaperFormat? TargetPaperFormat { get; set; }
 
-    /// <summary>Gets or sets the output paper orientation.</summary>
+    /// <summary>
+    ///     Gets or sets the output paper orientation.
+    /// </summary>
     public PageOrientation Orientation { get; set; } = PageOrientation.Portrait;
 
-    /// <summary>Gets or sets the image anchor on the output paper canvas.</summary>
+    /// <summary>
+    ///     Gets or sets the image anchor on the output paper canvas.
+    /// </summary>
     public CanvasAlignment Alignment { get; set; } = CanvasAlignment.Center;
 
-    /// <summary>Gets or sets whether to trim empty margins before fitting the paper canvas.</summary>
+    /// <summary>
+    ///     Gets or sets whether to trim empty margins before fitting the paper canvas.
+    /// </summary>
     public bool TrimExcessMargins { get; set; }
 
     /// <summary>

@@ -24,6 +24,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Xml.Linq;
+using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SkiaSharp;
 using TesseractOCR;
@@ -52,17 +53,20 @@ public sealed class HocrPdfRendererTests
         Assert.IsTrue(processed.Hocr.Contains("INVOICE"), processed.Hocr);
         Assert.IsTrue(processed.Hocr.Contains("BC-123456"), processed.Hocr);
         using var pdf = new MemoryStream();
+        var logger = new RecordingLogger();
         var pages = new[] { new HocrPdfPage(originalBytes, processed.Hocr), new HocrPdfPage(originalBytes, processed.Hocr) };
-        HocrPdfRenderer.Render(pdf, pages, new HocrPdfOptions { Dpi = 72, JpegQuality = 100, Title = "Barcode scan", Author = "Tests" });
+        HocrPdfRenderer.Render(pdf, pages, new HocrPdfOptions { Dpi = 72, JpegQuality = 100, Title = "Barcode scan", Author = "Tests" }, logger);
 
         Assert.IsTrue(pdf.Length > 0);
         var pdfBytes = pdf.ToArray();
         var extractedText = ReadPdfiumText(pdfBytes);
         Assert.IsTrue(extractedText.Contains("INVOICE"), extractedText);
         Assert.IsTrue(extractedText.Contains("BC-123456"), extractedText);
-        var renderedPages = PdfImage.RenderPages(pdfBytes, 72).ToList();
+        var renderedPages = PdfImage.RenderPages(pdfBytes, 72, logger: logger).ToList();
         try
         {
+            Assert.IsTrue(logger.Entries.Any(entry => entry.Level == LogLevel.Information && entry.Message.Contains("Generated searchable PDF with '2' page(s).")));
+            Assert.IsTrue(logger.Entries.Any(entry => entry.Level == LogLevel.Information && entry.Message.Contains("PDFium rendered '2' PDF page(s).")));
             Assert.AreEqual(2, renderedPages.Count);
             Assert.AreEqual(image.Width, renderedPages[0].Width);
             Assert.AreEqual(image.Height, renderedPages[0].Height);
@@ -76,6 +80,23 @@ public sealed class HocrPdfRendererTests
         {
             foreach (var rendered in renderedPages)
                 rendered.Dispose();
+        }
+    }
+    #endregion
+
+    #region RecordingLogger
+    private sealed class RecordingLogger : ILogger
+    {
+        public System.Collections.Generic.List<(LogLevel Level, string Message)> Entries { get; } = new System.Collections.Generic.List<(LogLevel Level, string Message)>();
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
+            Func<TState, Exception?, string> formatter) where TState : notnull
+        {
+            Entries.Add((logLevel, formatter(state, exception)));
         }
     }
     #endregion

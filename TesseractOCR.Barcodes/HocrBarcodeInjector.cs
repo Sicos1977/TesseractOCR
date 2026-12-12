@@ -27,11 +27,15 @@ using System.Xml.Linq;
 
 namespace TesseractOCR.Barcodes;
 
-/// <summary>Injects decoded barcode words into a Tesseract hOCR document.</summary>
+/// <summary>
+///     Injects decoded barcode words into a Tesseract hOCR document.
+/// </summary>
 public sealed class HocrBarcodeInjector
 {
     #region Inject
-    /// <summary>Adds barcode blocks to the hOCR page while preserving its XHTML namespace.</summary>
+    /// <summary>
+    ///     Adds barcode blocks to the hOCR page while preserving its XHTML namespace.
+    /// </summary>
     public string Inject(string hocr, IEnumerable<BarcodeResult> barcodes)
     {
         if (hocr == null)
@@ -45,14 +49,17 @@ public sealed class HocrBarcodeInjector
             DtdProcessing = DtdProcessing.Ignore,
             XmlResolver = null
         });
+
         var document = XDocument.Load(reader, LoadOptions.PreserveWhitespace);
         var page = document.Descendants().FirstOrDefault(element =>
             element.Name.LocalName == "div" && HasClass(element, "ocr_page"));
+        
         if (page == null)
             throw new FormatException("The hOCR document does not contain an ocr_page element.");
 
         var ns = page.Name.Namespace;
         var index = 0;
+        
         foreach (var barcode in barcodes)
         {
             if (barcode == null)
@@ -86,6 +93,12 @@ public sealed class HocrBarcodeInjector
     #endregion
 
     #region HasClass
+    /// <summary>
+    ///     Determines whether an element has the specified CSS class.
+    /// </summary>
+    /// <param name="element">The XML element to inspect.</param>
+    /// <param name="className">The CSS class name to find.</param>
+    /// <returns>true if the element's class attribute contains the specified class; otherwise, false.</returns>
     private static bool HasClass(XElement element, string className)
     {
         var value = (string?)element.Attribute("class");

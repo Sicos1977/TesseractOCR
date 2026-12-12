@@ -21,11 +21,17 @@
 
 namespace TesseractOcrAdaptivePreprocessor;
 
-/// <summary>Specifies the orientation of the output paper canvas.</summary>
+/// <summary>
+///     Specifies the orientation of the output paper canvas.
+/// </summary>
 public enum PageOrientation
 {
-    /// <summary>Places the shorter paper edge horizontally.</summary>
+    /// <summary>
+    ///     Places the shorter paper edge horizontally.
+    /// </summary>
     Portrait,
-    /// <summary>Places the longer paper edge horizontally.</summary>
+    /// <summary>
+    ///     Places the longer paper edge horizontally.
+    /// </summary>
     Landscape
 }

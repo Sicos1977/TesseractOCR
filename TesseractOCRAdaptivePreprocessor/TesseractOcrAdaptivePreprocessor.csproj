@@ -7,14 +7,15 @@
     <Nullable>enable</Nullable>
     <PackageId>TesseractOcrAdaptivePreprocessor</PackageId>
     <RootNamespace>TesseractOcrAdaptivePreprocessor</RootNamespace>
-    <Version>1.0.0</Version>
+    <Version>1.0.1</Version>
     <Description>Optional image preprocessing for OCR pipelines with Magick.NET.</Description>
-    <PackageReleaseNotes>Initial release: adaptive grayscale cleanup and deskew; DPI normalization; standard paper sizes and orientation; configurable canvas alignment and ROI positioning; output quality confidence, diagnostic warnings and OCR recommendation; dependency injection support.</PackageReleaseNotes>
+    <PackageReleaseNotes>Added optional Microsoft.Extensions.Logging.ILogger support for preprocessing progress, output quality diagnostics, warnings, and failures.</PackageReleaseNotes>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
     <Authors>Kees van Spelde</Authors>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <RepositoryUrl>https://github.com/Sicos1977/TesseractOCR</RepositoryUrl>
+    <PackageIcon>ocr.png</PackageIcon>
     <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
 
@@ -22,6 +23,7 @@
     <None Include="README.md" Pack="true" PackagePath="\" />
     <ProjectReference Include="..\TesseractOCR\TesseractOCR.csproj" />
     <PackageReference Include="Magick.NET-Q8-AnyCPU" Version="15.1.2" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.1" />
     <None Include="..\TesseractOCR\ocr.png" Pack="true" PackagePath="\" />
   </ItemGroup>

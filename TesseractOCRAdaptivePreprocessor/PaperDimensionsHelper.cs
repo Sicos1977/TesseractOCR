@@ -21,12 +21,18 @@
 
 namespace TesseractOcrAdaptivePreprocessor;
 
-/// <summary>Calculates standard paper dimensions at an OCR resolution.</summary>
+/// <summary>
+///     Calculates standard paper dimensions at an OCR resolution.
+/// </summary>
 public static class PaperDimensionsHelper
 {
     #region GetDimensions
-    /// <summary>Gets rounded pixel dimensions, using exact millimeters for ISO paper sizes.</summary>
-    /// <remarks>Ledger is already landscape; explicitly selecting portrait swaps its native dimensions.</remarks>
+    /// <summary>
+    ///     Gets rounded pixel dimensions, using exact millimeters for ISO paper sizes.
+    /// </summary>
+    /// <remarks>
+    ///     Ledger is already landscape; explicitly selecting portrait swaps its native dimensions.
+    /// </remarks>
     public static (int Width, int Height) GetDimensions(PaperFormat format, PageOrientation orientation = PageOrientation.Portrait, OcrResolution resolution = OcrResolution.Dpi300)
     {
         if (!Enum.IsDefined(typeof(PageOrientation), orientation))

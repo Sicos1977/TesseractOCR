@@ -7,7 +7,7 @@
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
     <DefineConstants>$(DefineConstants);IMAGEMAGICK</DefineConstants>
     <PackageId>TesseractOCRPdfImageMagick</PackageId>
-    <Version>5.5.4</Version>
+    <Version>5.5.5</Version>
     <Authors>Kees van Spelde</Authors>
     <Description>Optional PDF OCR extensions for TesseractOCR Engine and EnginePool, using ImageMagick and Ghostscript.</Description>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
@@ -17,11 +17,12 @@
     <PackageTags>Tesseract OCR PDF ImageMagick Ghostscript</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>ocr.png</PackageIcon>
-    <PackageReleaseNotes>Adds PDF support for TesseractOCR using ImageMagick</PackageReleaseNotes>
+    <PackageReleaseNotes>Added optional Microsoft.Extensions.Logging.ILogger support for PDF rendering and OCR page progress. The logger is forwarded between the PDF renderer and OCR workflow.</PackageReleaseNotes>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\TesseractOCR\TesseractOCR.csproj" />
     <PackageReference Include="Magick.NET-Q8-AnyCPU" Version="15.1.2" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1" />
     <Compile Include="..\TesseractOCRPdfSkiaSharp\PdfExtensions.cs" Link="PdfExtensions.cs" />
     <None Include="README.md" Pack="true" PackagePath="\" />
     <None Include="..\TesseractOCR\ocr.png" Pack="true" PackagePath="\" />

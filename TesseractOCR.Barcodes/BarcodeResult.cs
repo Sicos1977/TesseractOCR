@@ -18,32 +18,44 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-using TesseractOCR;
 using ZXing;
 
 namespace TesseractOCR.Barcodes;
 
-/// <summary>Represents decoded barcode content and its image location.</summary>
+/// <summary>
+///     Represents the text, format, and source-image bounds of a decoded barcode.
+/// </summary>
 public sealed class BarcodeResult
 {
+    #region Properties
+    /// <summary>
+    ///     The decoded barcode text.
+    /// </summary>
+    public string Text { get; }
+
+    /// <summary>
+    ///     The ZXing barcode format.
+    /// </summary>
+    public BarcodeFormat Format { get; }
+
+    /// <summary>
+    ///     The barcode bounds in source image pixels.
+    /// </summary>
+    public Rect BoundingBox { get; }
+    #endregion
+
     #region Constructor
-    /// <summary>Creates a result for a decoded barcode.</summary>
+    /// <summary>
+    ///     Initializes a new instance of the <see cref="BarcodeResult"/> class.
+    /// </summary>
+    /// <param name="text">The decoded barcode text.</param>
+    /// <param name="format">The barcode format.</param>
+    /// <param name="boundingBox">The bounding box enclosing the barcode.</param>
     public BarcodeResult(string text, BarcodeFormat format, Rect boundingBox)
     {
         Text = text;
         Format = format;
         BoundingBox = boundingBox;
     }
-    #endregion
-
-    #region Properties
-    /// <summary>The decoded barcode text.</summary>
-    public string Text { get; }
-
-    /// <summary>The ZXing barcode format.</summary>
-    public BarcodeFormat Format { get; }
-
-    /// <summary>The barcode bounds in source image pixels.</summary>
-    public Rect BoundingBox { get; }
     #endregion
 }

@@ -23,18 +23,24 @@ using TesseractOCR.Pix;
 
 namespace TesseractOCRPdfSkiaSharp;
 
-/// <summary>Pairs an original raster image with its hOCR text for searchable PDF rendering.</summary>
+/// <summary>
+///     Pairs an original raster image with its hOCR text for searchable PDF rendering.
+/// </summary>
 public sealed class HocrPdfPage
 {
     #region Constructors
-    /// <summary>Creates a page from the original encoded image bytes.</summary>
+    /// <summary>
+    ///     Creates a page from the original encoded image bytes.
+    /// </summary>
     public HocrPdfPage(byte[] imageBytes, string hocr)
     {
         ImageBytes = imageBytes ?? throw new ArgumentNullException(nameof(imageBytes));
         Hocr = hocr ?? throw new ArgumentNullException(nameof(hocr));
     }
 
-    /// <summary>Creates a page from an existing Leptonica image, which remains owned by the caller.</summary>
+    /// <summary>
+    ///     Creates a page from an existing Leptonica image, which remains owned by the caller.
+    /// </summary>
     public HocrPdfPage(Image image, string hocr)
     {
         Image = image ?? throw new ArgumentNullException(nameof(image));
@@ -43,13 +49,19 @@ public sealed class HocrPdfPage
     #endregion
 
     #region Properties
-    /// <summary>Encoded source image bytes, when this page was created from bytes.</summary>
+    /// <summary>
+    ///     Encoded source image bytes, when this page was created from bytes.
+    /// </summary>
     public byte[]? ImageBytes { get; }
 
-    /// <summary>Leptonica source image, when this page was created from a Pix.</summary>
+    /// <summary>
+    ///     Leptonica source image, when this page was created from a Pix.
+    /// </summary>
     public Image? Image { get; }
 
-    /// <summary>The hOCR document for this page.</summary>
+    /// <summary>
+    ///     The hOCR document for this page.
+    /// </summary>
     public string Hocr { get; }
     #endregion
 }

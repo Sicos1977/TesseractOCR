@@ -20,85 +20,127 @@
 //
 
 using ImageMagick;
+using Microsoft.Extensions.Logging;
 
 namespace TesseractOcrAdaptivePreprocessor;
 
-/// <summary>Applies an adaptive ImageMagick preprocessing pipeline to document images.</summary>
+/// <summary>
+///     Applies an adaptive ImageMagick preprocessing pipeline to document images.
+/// </summary>
 public sealed class AdaptiveDocumentPreprocessor : IDocumentPreprocessor
 {
     #region Process
-    /// <summary>Preprocesses an encoded image and returns a PNG.</summary>
-    public PreprocessingResult Process(byte[] imageBytes, PreprocessingOptions? options = null)
+    /// <summary>
+    ///     Preprocesses an encoded image and returns a PNG.
+    /// </summary>
+    /// <param name="imageBytes">The encoded source image.</param>
+    /// <param name="options">Optional preprocessing settings.</param>
+    /// <param name="logger">The optional logger used to report preprocessing progress and diagnostics.</param>
+    public PreprocessingResult Process(byte[] imageBytes, PreprocessingOptions? options = null, ILogger? logger = null)
     {
         if (imageBytes == null)
             throw new ArgumentNullException(nameof(imageBytes));
 
         options ??= new PreprocessingOptions();
         ValidateOptions(options);
+        logger?.LogDebug("Starting image preprocessing for '{ImageSize}' bytes.", imageBytes.Length);
 
-        using var image = new MagickImage(imageBytes);
-        var sourceDpi = GetDpi(image);
-        image.ColorSpace = ColorSpace.Gray;
-
-        var stats = image.Statistics().Composite();
-        var meanBrightness = stats.Mean / Quantum.Max;
-        var contrastStdDev = stats.StandardDeviation / Quantum.Max;
-        var lowContrastOrPhoto = meanBrightness < options.BrightnessThreshold ||
-                                 contrastStdDev < options.ContrastStdDevThreshold;
-
-        // Thresholding a uniform source can invent contrast instead of recovering document content.
-        if (lowContrastOrPhoto && contrastStdDev > 0)
+        try
         {
-            if (options.EnableShadowRemoval)
+            using var image = new MagickImage(imageBytes);
+            var sourceDpi = GetDpi(image);
+            image.ColorSpace = ColorSpace.Gray;
+
+            var stats = image.Statistics().Composite();
+            var meanBrightness = stats.Mean / Quantum.Max;
+            var contrastStdDev = stats.StandardDeviation / Quantum.Max;
+            var lowContrastOrPhoto = meanBrightness < options.BrightnessThreshold ||
+                                     contrastStdDev < options.ContrastStdDevThreshold;
+
+            // Thresholding a uniform source can invent contrast instead of recovering document content.
+            if (lowContrastOrPhoto && contrastStdDev > 0)
             {
-                using var background = image.Clone();
-                background.Blur(0, 30);
-                image.Composite(background, CompositeOperator.DivideSrc);
+                if (options.EnableShadowRemoval)
+                {
+                    using var background = image.Clone();
+                    background.Blur(0, 30);
+                    image.Composite(background, CompositeOperator.DivideSrc);
+                }
+
+                image.Despeckle();
+                image.Normalize();
+                image.AdaptiveThreshold(31, 31, new Percentage(12));
+            }
+            else
+            {
+                image.Normalize();
             }
 
-            image.Despeckle();
-            image.Normalize();
-            image.AdaptiveThreshold(31, 31, new Percentage(12));
+            image.BackgroundColor = MagickColors.White;
+            var angle = contrastStdDev > 0 ? image.Deskew(new Percentage(options.DeskewThresholdPercentage)) : 0;
+            image.ResetPage();
+            var scaleFactor = NormalizeResolution(image, options, sourceDpi);
+
+            image.BorderColor = MagickColors.White;
+            if (options.TargetPaperFormat == null && options.BorderPaddingPixels > 0)
+                image.Border((uint)options.BorderPaddingPixels);
+
+            var outputDpi = options.TargetResolution.HasValue ? (int)options.TargetResolution.Value : (int)Math.Round(sourceDpi);
+            var quality = EvaluateOutputQuality(image, outputDpi);
+            var result = new PreprocessingResult(image.ToByteArray(MagickFormat.Png), lowContrastOrPhoto, scaleFactor, angle != 0,
+                checked((int)image.Width), checked((int)image.Height), outputDpi, quality.Score, quality.Warnings);
+            logger?.LogInformation("Preprocessed image to '{Width}'x'{Height}' at '{Dpi}' DPI with quality confidence '{QualityConfidence}'.",
+                result.OutputWidth, result.OutputHeight, result.OutputDpi, result.QualityConfidence);
+            foreach (var warning in result.Warnings)
+                logger?.LogWarning("Preprocessing quality warning: '{Warning}'", warning);
+            return result;
         }
-        else
+        catch (Exception exception)
         {
-            image.Normalize();
+            logger?.LogError(exception, "Image preprocessing failed.");
+            throw;
         }
-
-        image.BackgroundColor = MagickColors.White;
-        var angle = contrastStdDev > 0 ? image.Deskew(new Percentage(options.DeskewThresholdPercentage)) : 0;
-        image.ResetPage();
-        var scaleFactor = NormalizeResolution(image, options, sourceDpi);
-
-        image.BorderColor = MagickColors.White;
-        if (options.TargetPaperFormat == null && options.BorderPaddingPixels > 0)
-            image.Border((uint)options.BorderPaddingPixels);
-
-        var outputDpi = options.TargetResolution.HasValue ? (int)options.TargetResolution.Value : (int)Math.Round(sourceDpi);
-        var quality = EvaluateOutputQuality(image, outputDpi);
-        return new PreprocessingResult(image.ToByteArray(MagickFormat.Png), lowContrastOrPhoto, scaleFactor, angle != 0,
-            checked((int)image.Width), checked((int)image.Height), outputDpi, quality.Score, quality.Warnings);
     }
     #endregion
 
     #region ProcessAsync
-    /// <summary>Asynchronously reads an image stream before preprocessing it.</summary>
-    /// <remarks>Cancellation applies to reading and before processing; native image operations cannot be interrupted.</remarks>
-    public async Task<PreprocessingResult> ProcessAsync(Stream imageStream, PreprocessingOptions? options = null, CancellationToken cancellationToken = default)
+    /// <summary>
+    ///     Asynchronously reads an image stream before preprocessing it.
+    /// </summary>
+    /// <remarks>
+    ///     Cancellation applies to reading and before processing; native image operations cannot be interrupted.
+    /// </remarks>
+    /// <param name="imageStream">The source image stream.</param>
+    /// <param name="options">Optional preprocessing settings.</param>
+    /// <param name="cancellationToken">A token used to cancel stream reading.</param>
+    /// <param name="logger">The optional logger used to report preprocessing progress and diagnostics.</param>
+    public async Task<PreprocessingResult> ProcessAsync(Stream imageStream, PreprocessingOptions? options = null, CancellationToken cancellationToken = default, ILogger? logger = null)
     {
         if (imageStream == null)
             throw new ArgumentNullException(nameof(imageStream));
 
+        logger?.LogDebug("Reading image stream for preprocessing.");
         cancellationToken.ThrowIfCancellationRequested();
         using var buffer = new MemoryStream();
-        await imageStream.CopyToAsync(buffer, 81920, cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await imageStream.CopyToAsync(buffer, 81920, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            logger?.LogError(exception, "Failed to read the image stream for preprocessing.");
+            throw;
+        }
+
         cancellationToken.ThrowIfCancellationRequested();
-        return Process(buffer.ToArray(), options);
+        return Process(buffer.ToArray(), options, logger);
     }
     #endregion
 
     #region EvaluateOutputQuality
-    /// <summary>Scores the final image using contrast, brightness, edge sharpness and output resolution.</summary>
+    /// <summary>
+    ///     Scores the final image using contrast, brightness, edge sharpness and output resolution.
+    /// </summary>
     private static (double Score, IReadOnlyList<string> Warnings) EvaluateOutputQuality(IMagickImage<byte> processedImage, int outputDpi)
     {
         var score = 1.0;
@@ -139,7 +181,9 @@ public sealed class AdaptiveDocumentPreprocessor : IDocumentPreprocessor
     #endregion
 
     #region GetDpi
-    /// <summary>Reads horizontal DPI, converting centimeter units and treating unspecified units as missing metadata.</summary>
+    /// <summary>
+    ///     Reads horizontal DPI, converting centimeter units and treating unspecified units as missing metadata.
+    /// </summary>
     private static double GetDpi(MagickImage image)
     {
         var density = image.Density;
@@ -152,7 +196,9 @@ public sealed class AdaptiveDocumentPreprocessor : IDocumentPreprocessor
     #endregion
 
     #region NormalizeResolution
-    /// <summary>Fits a paper canvas or normalizes resolution while preserving aspect ratio.</summary>
+    /// <summary>
+    ///     Fits a paper canvas or normalizes resolution while preserving aspect ratio.
+    /// </summary>
     private static double NormalizeResolution(MagickImage image, PreprocessingOptions options, double sourceDpi)
     {
         var scaleFactor = 1.0;
@@ -176,6 +222,7 @@ public sealed class AdaptiveDocumentPreprocessor : IDocumentPreprocessor
             var requestedScale = (int)options.TargetResolution.Value / sourceDpi;
             if (Math.Abs(requestedScale - 1.0) > 0.05)
                 scaleFactor = requestedScale;
+            // ReSharper disable CompareOfFloatsByEqualityOperator
             if (scaleFactor != 1.0)
                 image.Resize(new Percentage(scaleFactor * 100));
         }
@@ -188,6 +235,7 @@ public sealed class AdaptiveDocumentPreprocessor : IDocumentPreprocessor
 
             if (scaleFactor != 1.0)
                 image.Resize(new Percentage(scaleFactor * 100));
+            // ReSharper restore CompareOfFloatsByEqualityOperator
         }
 
         if (options.TargetResolution.HasValue)
@@ -201,7 +249,9 @@ public sealed class AdaptiveDocumentPreprocessor : IDocumentPreprocessor
     #endregion
 
     #region MapToMagickGravity
-    /// <summary>Maps a canvas anchor to the corresponding ImageMagick gravity.</summary>
+    /// <summary>
+    ///     Maps a canvas anchor to the corresponding ImageMagick gravity.
+    /// </summary>
     private static Gravity MapToMagickGravity(CanvasAlignment alignment) => alignment switch
     {
         CanvasAlignment.TopLeft => Gravity.Northwest,
@@ -218,14 +268,16 @@ public sealed class AdaptiveDocumentPreprocessor : IDocumentPreprocessor
     #endregion
 
     #region ValidateOptions
-    /// <summary>Rejects option values that cannot be used by the pipeline.</summary>
+    /// <summary>
+    ///     Rejects option values that cannot be used by the pipeline.
+    /// </summary>
     private static void ValidateOptions(PreprocessingOptions options)
     {
         if (options.TargetResolution.HasValue && !Enum.IsDefined(typeof(OcrResolution), options.TargetResolution.Value))
             throw new ArgumentOutOfRangeException(nameof(options.TargetResolution));
         if (options.TargetPaperFormat.HasValue && !Enum.IsDefined(typeof(PaperFormat), options.TargetPaperFormat.Value))
             throw new ArgumentOutOfRangeException(nameof(options.TargetPaperFormat));
-        if (options.TargetPaperFormat.HasValue && !options.TargetResolution.HasValue)
+        if (options is { TargetPaperFormat: not null, TargetResolution: null })
             throw new ArgumentException("A target paper format requires a target resolution.", nameof(options.TargetResolution));
         if (!Enum.IsDefined(typeof(PageOrientation), options.Orientation))
             throw new ArgumentOutOfRangeException(nameof(options.Orientation));

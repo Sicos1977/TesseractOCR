@@ -37,7 +37,7 @@ using var page = engine.Process(image);
 Console.WriteLine(page.Text);
 ```
 
-`ProcessedImageBytes` is a PNG regardless of the input format. The returned `Pix.Image`, OCR `Engine` and `Page` are disposed by the example; the source byte array remains caller-owned.
+`ProcessedImageBytes` is a PNG regardless of the input format. `Process` and `ProcessAsync` accept an optional `Microsoft.Extensions.Logging.ILogger` as their final argument to report progress, quality warnings and failures. The returned `Pix.Image`, OCR `Engine` and `Page` are disposed by the example; the source byte array remains caller-owned.
 
 ## Dependency injection
 

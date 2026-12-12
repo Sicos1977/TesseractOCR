@@ -21,11 +21,15 @@
 
 namespace TesseractOcrAdaptivePreprocessor.Tests;
 
-/// <summary>Verifies standard paper sizes independently of image processing.</summary>
+/// <summary>
+///     Verifies standard paper sizes independently of image processing.
+/// </summary>
 public sealed class PaperDimensionsHelperTests
 {
     #region CalculatesAllPaperFormats
-    /// <summary>All standard sizes have exact portrait dimensions and reversed landscape dimensions.</summary>
+    /// <summary>
+    ///     All standard sizes have exact portrait dimensions and reversed landscape dimensions.
+    /// </summary>
     [Theory]
     [InlineData(PaperFormat.Letter, 2550, 3300)]
     [InlineData(PaperFormat.Legal, 2550, 4200)]
@@ -46,7 +50,9 @@ public sealed class PaperDimensionsHelperTests
     #endregion
 
     #region CalculatesEverySupportedResolution
-    /// <summary>A4 is rounded correctly at each supported resolution.</summary>
+    /// <summary>
+    ///     A4 is rounded correctly at each supported resolution.
+    /// </summary>
     [Theory]
     [InlineData(OcrResolution.Dpi72, 595, 842)]
     [InlineData(OcrResolution.Dpi96, 794, 1123)]
@@ -62,7 +68,9 @@ public sealed class PaperDimensionsHelperTests
     #endregion
 
     #region RejectsInvalidValues
-    /// <summary>Undefined format, orientation and resolution values are not accepted.</summary>
+    /// <summary>
+    ///     Undefined format, orientation and resolution values are not accepted.
+    /// </summary>
     [Fact]
     public void RejectsInvalidValues()
     {

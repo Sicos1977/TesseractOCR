@@ -25,7 +25,7 @@ using var stream = File.OpenRead("invoice.pdf");
 var pooledPages = await pool.ProcessPdfAsync(stream, dpi: 300);
 ```
 
-Both methods accept a filename, `byte[]`, or readable, seekable `Stream`. Results contain one plain-text entry per page (including blank pages), in PDF order. All pages are rasterized and OCR'd, even when a PDF already contains selectable text. Optional arguments: `dpi` (positive, default 300), `pageSegMode`, `password` for encrypted PDFs, and `cancellationToken`. Invalid PDFs, wrong passwords, I/O and native dependency failures propagate as exceptions, not empty results. Streams remain open, are read from the beginning, and may have their position changed. Do not modify input bytes or streams during processing.
+Both methods accept a filename, `byte[]`, or readable, seekable `Stream`. Results contain one plain-text entry per page (including blank pages), in PDF order. All pages are rasterized and OCR'd, even when a PDF already contains selectable text. Optional arguments: `dpi` (positive, default 300), `pageSegMode`, `password` for encrypted PDFs, `cancellationToken`, and an `ILogger` for rendering and page progress. The logger is forwarded from PDF OCR to page rendering; configure the OCR engine or pool logger when creating it to receive Tesseract engine events. Invalid PDFs, wrong passwords, I/O and native dependency failures propagate as exceptions, not empty results. Streams remain open, are read from the beginning, and may have their position changed. Do not modify input bytes or streams during processing.
 
 For image preprocessing, layout, confidence or other OCR output, render pages yourself:
 
@@ -58,7 +58,7 @@ HocrPdfRenderer.Render(output, originalImageBytes, processed.Hocr,
     new HocrPdfOptions { Dpi = 300, JpegQuality = 85, Title = "Scan", Author = "Example" });
 ```
 
-`HocrPdfRenderer` also accepts a `Pix.Image` directly or a sequence of `HocrPdfPage` objects for multi-page PDFs. It preserves the original raster colors and draws each hOCR word as transparent selectable PDF text, horizontally fitted to the word's `bbox`. PDF metadata, DPI and JPEG encoding quality are configurable. The output stream remains owned by the caller.
+`HocrPdfRenderer` also accepts a `Pix.Image` directly or a sequence of `HocrPdfPage` objects for multi-page PDFs, and its `Render` overloads accept an optional `ILogger` for progress and failures. It preserves the original raster colors and draws each hOCR word as transparent selectable PDF text, horizontally fitted to the word's `bbox`. PDF metadata, DPI and JPEG encoding quality are configurable. The output stream remains owned by the caller.
 
 ## Dependencies and platforms
 
