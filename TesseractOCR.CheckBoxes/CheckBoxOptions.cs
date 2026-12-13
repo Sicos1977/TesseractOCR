@@ -26,22 +26,34 @@ namespace TesseractOCR.CheckBoxes;
 public sealed class CheckBoxOptions
 {
     #region Properties
-    /// <summary>Minimum model confidence, from zero to one. Defaults to 0.3.</summary>
+    /// <summary>
+    ///     Minimum model confidence, from zero to one. Defaults to 0.3.
+    /// </summary>
     public float ConfidenceThreshold { get; set; } = 0.3f;
-    /// <summary>Intersection-over-union threshold for merging overlapping detections. Defaults to 0.45.</summary>
+
+    /// <summary>
+    ///     Intersection-over-union threshold for merging overlapping detections. Defaults to 0.45.
+    /// </summary>
     public float NmsThreshold { get; set; } = 0.45f;
-    /// <summary>Representation written into hOCR. Defaults to true and false.</summary>
+
+    /// <summary>
+    ///     Representation written into hOCR. Defaults to true and false.
+    /// </summary>
     public CheckBoxValueFormat ValueFormat { get; set; } = CheckBoxValueFormat.Boolean;
     #endregion
 
     #region Validate
-    /// <summary>Validates the configured thresholds and output format.</summary>
+    /// <summary>
+    ///     Validates the configured thresholds and output format.
+    /// </summary>
     internal void Validate()
     {
         if (float.IsNaN(ConfidenceThreshold) || ConfidenceThreshold < 0 || ConfidenceThreshold > 1)
             throw new ArgumentOutOfRangeException(nameof(ConfidenceThreshold));
+
         if (float.IsNaN(NmsThreshold) || NmsThreshold < 0 || NmsThreshold > 1)
             throw new ArgumentOutOfRangeException(nameof(NmsThreshold));
+
         if (ValueFormat != CheckBoxValueFormat.Boolean && ValueFormat != CheckBoxValueFormat.Numeric)
             throw new ArgumentOutOfRangeException(nameof(ValueFormat));
     }

@@ -28,11 +28,14 @@ namespace TesseractOCR.CheckBoxes;
 internal static class CheckBoxImage
 {
     #region ReadGrayscale
-    /// <summary>Reads one grayscale byte per pixel, compositing alpha against white.</summary>
+    /// <summary>
+    ///     Reads one grayscale byte per pixel, compositing alpha against white.
+    /// </summary>
     internal static unsafe byte[] ReadGrayscale(Image image)
     {
         Image? converted = null;
         var source = image;
+
         try
         {
             if (source.Depth == 32)
@@ -40,6 +43,7 @@ internal static class CheckBoxImage
                 converted = source.RemoveAlpha();
                 source = converted;
             }
+
             if (source.Depth != 8 || source.Colormap != null)
             {
                 var gray = source.ConvertToGray();
@@ -47,12 +51,15 @@ internal static class CheckBoxImage
                 converted = gray;
                 source = gray;
             }
+        
             var pixels = new byte[checked(source.Width * source.Height)];
             var data = source.GetData();
             var words = (uint*)data.PixData;
+            
             for (var y = 0; y < source.Height; y++)
             for (var x = 0; x < source.Width; x++)
                 pixels[y * source.Width + x] = (byte)Data.GetDataByte(words, y * data.WordsPerLine * sizeof(uint) + x);
+            
             return pixels;
         }
         finally
@@ -63,36 +70,47 @@ internal static class CheckBoxImage
     #endregion
 
     #region Mask
-    /// <summary>Creates a grayscale copy with the detected rectangles painted white.</summary>
+    /// <summary>
+    ///     Creates a grayscale copy with the detected rectangles painted white.
+    /// </summary>
     internal static unsafe Image Mask(Image image, IEnumerable<CheckBoxResult> checkBoxes)
     {
         var pixels = ReadGrayscale(image);
+
         foreach (var checkBox in checkBoxes)
         {
             if (checkBox == null)
                 throw new ArgumentException("A checkbox collection cannot contain null entries.", nameof(checkBoxes));
+
             var box = checkBox.BoundingBox;
             var x1 = Math.Max(0, box.X1);
             var y1 = Math.Max(0, box.Y1);
-            var x2 = (int)Math.Min(image.Width, Math.Max((long)box.X1, (long)box.X1 + box.Width));
-            var y2 = (int)Math.Min(image.Height, Math.Max((long)box.Y1, (long)box.Y1 + box.Height));
+            var x2 = (int)Math.Min(image.Width, Math.Max(box.X1, (long)box.X1 + box.Width));
+            var y2 = (int)Math.Min(image.Height, Math.Max(box.Y1, (long)box.Y1 + box.Height));
+            
             for (var y = y1; y < y2; y++)
             for (var x = x1; x < x2; x++)
                 pixels[y * image.Width + x] = 255;
         }
-        Image? copy = Image.Create(image.Width, image.Height, 8);
+        
+        var copy = Image.Create(image.Width, image.Height, 8);
+        
         try
         {
             copy.XRes = image.XRes;
             copy.YRes = image.YRes;
             copy.ImageName = image.ImageName;
+            
             var data = copy.GetData();
             var words = (uint*)data.PixData;
+
             for (var y = 0; y < image.Height; y++)
             for (var x = 0; x < image.Width; x++)
                 Data.SetDataByte(words, y * data.WordsPerLine * sizeof(uint) + x, pixels[y * image.Width + x]);
+            
             var result = copy;
             copy = null;
+            
             return result;
         }
         finally

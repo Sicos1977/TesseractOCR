@@ -27,14 +27,21 @@ namespace TesseractOCR.CheckBoxes;
 public sealed class CheckBoxProcessingResult
 {
     #region Properties
-    /// <summary>The hOCR document with checkbox values.</summary>
+    /// <summary>
+    ///     The hOCR document with checkbox values.
+    /// </summary>
     public string Hocr { get; }
-    /// <summary>The detected checkboxes.</summary>
+
+    /// <summary>
+    ///     The detected checkboxes.
+    /// </summary>
     public IReadOnlyList<CheckBoxResult> CheckBoxes { get; }
     #endregion
 
     #region Constructor
-    /// <summary>Creates a checkbox processing result.</summary>
+    /// <summary>
+    ///     Creates a checkbox processing result.
+    /// </summary>
     public CheckBoxProcessingResult(string hocr, IReadOnlyList<CheckBoxResult> checkBoxes)
     {
         Hocr = hocr ?? throw new ArgumentNullException(nameof(hocr));

@@ -22,29 +22,48 @@ using System;
 
 namespace TesseractOCR.CheckBoxes;
 
-/// <summary>Specifies how checkbox values are written to hOCR.</summary>
+/// <summary>
+    ///     Specifies how checkbox values are written to hOCR.
+    /// </summary>
 public enum CheckBoxValueFormat
 {
-    /// <summary>Use true and false.</summary>
+    /// <summary>
+    ///     Use true and false.
+    /// </summary>
     Boolean,
-    /// <summary>Use 1 and 0.</summary>
+
+    /// <summary>
+    ///     Use 1 and 0.
+    /// </summary>
     Numeric
 }
 
-/// <summary>Represents a detected checkbox in source-image coordinates.</summary>
+/// <summary>
+    ///     Represents a detected checkbox in source-image coordinates.
+    /// </summary>
 public sealed class CheckBoxResult
 {
     #region Properties
-    /// <summary>Whether the checkbox is checked.</summary>
+    /// <summary>
+    ///     Whether the checkbox is checked.
+    /// </summary>
     public bool IsChecked { get; }
-    /// <summary>The model confidence, between zero and one.</summary>
+
+    /// <summary>
+    ///     The model confidence, between zero and one.
+    /// </summary>
     public float Confidence { get; }
-    /// <summary>The checkbox bounds in source-image pixels.</summary>
+
+    /// <summary>
+    ///     The checkbox bounds in source-image pixels.
+    /// </summary>
     public Rect BoundingBox { get; }
     #endregion
 
     #region Constructor
-    /// <summary>Creates a checkbox result.</summary>
+    /// <summary>
+    ///     Creates a checkbox result.
+    /// </summary>
     public CheckBoxResult(bool isChecked, float confidence, Rect boundingBox)
     {
         if (float.IsNaN(confidence) || confidence < 0 || confidence > 1)
@@ -58,7 +77,9 @@ public sealed class CheckBoxResult
     #endregion
 
     #region GetText
-    /// <summary>Formats the checkbox state using the requested representation.</summary>
+    /// <summary>
+    ///     Formats the checkbox state using the requested representation.
+    /// </summary>
     public string GetText(CheckBoxValueFormat format = CheckBoxValueFormat.Boolean)
     {
         return format switch
