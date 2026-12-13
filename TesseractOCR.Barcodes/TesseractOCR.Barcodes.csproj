@@ -7,10 +7,10 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
     <PackageId>TesseractOCR.Barcodes</PackageId>
-    <Version>1.0.2</Version>
+    <Version>1.1.0</Version>
     <Authors>Kees van Spelde</Authors>
     <Description>Barcode reading and hOCR integration for TesseractOCR using ZXing.Net.</Description>
-    <PackageReleaseNotes>Added optional Microsoft.Extensions.Logging.ILogger support for barcode decoding and barcode-aware OCR workflows. Barcode contents are not included in log messages.</PackageReleaseNotes>
+    <PackageReleaseNotes>Added BarcodeReadOptions to ReadBarcodes and barcode-aware OCR workflows, including pure barcode, Code 39, Codabar, GS1, MSI check digit, and automatic rotation settings. Existing overloads and defaults remain unchanged. The package README documents ZXing limitations and a DocumentServices configuration example.</PackageReleaseNotes>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/Sicos1977/TesseractOCR</PackageProjectUrl>
     <PackageIcon>ocr.png</PackageIcon>
