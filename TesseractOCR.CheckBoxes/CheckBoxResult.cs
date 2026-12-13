@@ -39,8 +39,8 @@ public enum CheckBoxValueFormat
 }
 
 /// <summary>
-    ///     Represents a detected checkbox in source-image coordinates.
-    /// </summary>
+///     Represents a detected checkbox in source-image coordinates.
+/// </summary>
 public sealed class CheckBoxResult
 {
     #region Properties
@@ -68,8 +68,10 @@ public sealed class CheckBoxResult
     {
         if (float.IsNaN(confidence) || confidence < 0 || confidence > 1)
             throw new ArgumentOutOfRangeException(nameof(confidence));
+        
         if (boundingBox.Width <= 0 || boundingBox.Height <= 0)
             throw new ArgumentException("The checkbox bounds must have positive dimensions.", nameof(boundingBox));
+
         IsChecked = isChecked;
         Confidence = confidence;
         BoundingBox = boundingBox;

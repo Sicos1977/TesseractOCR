@@ -23,7 +23,9 @@ using System.Collections.Generic;
 
 namespace TesseractOCR.CheckBoxes;
 
-/// <summary>Contains detected checkboxes and the enriched hOCR document.</summary>
+/// <summary>
+///     Contains detected checkboxes and the enriched hOCR document.
+/// </summary>
 public sealed class CheckBoxProcessingResult
 {
     #region Properties

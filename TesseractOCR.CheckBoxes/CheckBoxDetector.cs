@@ -66,12 +66,16 @@ public sealed class CheckBoxDetector : IDisposable
     #endregion
 
     #region Constructors
-    /// <summary>Loads the embedded checkbox detection model.</summary>
+    /// <summary>
+    ///     Loads the embedded checkbox detection model.
+    /// </summary>
     public CheckBoxDetector() : this(null)
     {
     }
 
-    /// <summary>Loads the embedded checkbox detection model with optional logging.</summary>
+    /// <summary>
+    ///     Loads the embedded checkbox detection model with optional logging.
+    /// </summary>
     /// <param name="logger">The logger used for model initialization and detection.</param>
     public CheckBoxDetector(ILogger? logger)
     {
@@ -81,10 +85,13 @@ public sealed class CheckBoxDetector : IDisposable
         {
             using var stream = typeof(CheckBoxDetector).Assembly.GetManifestResourceStream("TesseractOCR.CheckBoxes.checkbox_yolo12n.onnx")
                 ?? throw new InvalidOperationException("The embedded checkbox model was not found.");
+
             using var memory = new MemoryStream();
+            
             stream.CopyTo(memory);
             _session = new InferenceSession(memory.ToArray());
             _inputName = _session.InputMetadata.Keys.Single();
+            
             logger?.LogDebug("Loaded the embedded checkbox detection model.");
         }
         catch (Exception exception)
@@ -106,7 +113,9 @@ public sealed class CheckBoxDetector : IDisposable
         return Detect(image, options, null);
     }
 
-    /// <summary>Detects checkboxes with an optional per-call logger.</summary>
+    /// <summary>
+    ///     Detects checkboxes with an optional per-call logger.
+    /// </summary>
     /// <param name="image">The source image, which remains owned by the caller.</param>
     /// <param name="options">Optional confidence and overlap thresholds.</param>
     /// <param name="logger">Overrides the detector's logger when non-null.</param>
@@ -153,12 +162,16 @@ public sealed class CheckBoxDetector : IDisposable
     #endregion
 
     #region TilePositions
-    /// <summary>Returns unique overlapping tile origins, including the final image edge.</summary>
+    /// <summary>
+    ///     Returns unique overlapping tile origins, including the final image edge.
+    /// </summary>
     private static IEnumerable<int> TilePositions(int length)
     {
         var last = Math.Max(0, length - Size);
+        
         for (var position = 0; position < last; position += Stride)
             yield return position;
+
         yield return last;
     }
     #endregion

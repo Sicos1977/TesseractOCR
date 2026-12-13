@@ -22,7 +22,9 @@ using System;
 
 namespace TesseractOCR.CheckBoxes;
 
-/// <summary>Configures checkbox detection and hOCR representation.</summary>
+/// <summary>
+///     Configures checkbox detection and hOCR representation.
+/// </summary>
 public sealed class CheckBoxOptions
 {
     #region Properties
