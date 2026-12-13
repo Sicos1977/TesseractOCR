@@ -19,9 +19,11 @@
 // limitations under the License.
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Xml.Linq;
+using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using TesseractOCR.Enums;
 using TesseractOCR.Pix;
@@ -68,7 +70,9 @@ public sealed class CheckBoxTests
     #endregion
 
     #region MaskCheckBoxes
-    /// <summary>Tests clipped masking without modifying the original image.</summary>
+    /// <summary>
+    ///     Tests clipped masking without modifying the original image.
+    /// </summary>
     [TestMethod]
     public unsafe void MaskCreatesIndependentImage()
     {
@@ -88,68 +92,162 @@ public sealed class CheckBoxTests
     #endregion
 
     #region Detect
-    /// <summary>Runs the embedded model on a blank document.</summary>
+    /// <summary>
+    ///     Runs the embedded model on a blank document.
+    /// </summary>
     [TestMethod]
     public unsafe void EmbeddedModelRunsOnBlankPage()
     {
         using var image = Image.Create(1024, 1024, 8);
+        
         var data = image.GetData();
         var pixels = (uint*)data.PixData;
+
         for (var y = 0; y < image.Height; y++)
         for (var x = 0; x < image.Width; x++)
             Data.SetDataByte(pixels, y * data.WordsPerLine * sizeof(uint) + x, 255);
-        using var detector = new CheckBoxDetector();
+        
+        var logger = new RecordingLogger();
+        
+        using var detector = new CheckBoxDetector(logger);
         Assert.AreEqual(0, detector.Detect(image).Count);
+        Assert.IsTrue(logger.Entries.Any(entry => entry.Level == LogLevel.Information && entry.Message.Contains("Detected 0 checkbox(es): 0 checked and 0 unchecked")));
         Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => detector.Detect(image, new CheckBoxOptions { ConfidenceThreshold = float.NaN }));
     }
 
-    /// <summary>Detects checked and unchecked boxes in overlapping tiles.</summary>
+    /// <summary>
+    ///     Detects checked and unchecked boxes in overlapping tiles.
+    /// </summary>
     [TestMethod]
     public unsafe void EmbeddedModelRecognizesBothStatesAcrossTiles()
     {
         using var image = Image.Create(1500, 1024, 8);
         var data = image.GetData();
         var pixels = (uint*)data.PixData;
+
         for (var y = 0; y < image.Height; y++)
         for (var x = 0; x < image.Width; x++)
             Data.SetDataByte(pixels, y * data.WordsPerLine * sizeof(uint) + x, 255);
+
         foreach (var left in new[] { 650, 950 })
-        for (var y = 200; y < 240; y++)
+            for (var y = 200; y < 240; y++)
+
         for (var x = left; x < left + 40; x++)
         {
             var localX = x - left;
             var localY = y - 200;
             var border = localX < 3 || localX >= 37 || localY < 3 || localY >= 37;
-            var tick = left == 650 && ((localX >= 8 && localX <= 17 && Math.Abs(localY - (localX + 11)) <= 2) ||
-                                       (localX >= 17 && localX <= 33 && Math.Abs(localY - (29 - (localX - 17))) <= 2));
+            var tick = left == 650 && ((localX is >= 8 and <= 17 && Math.Abs(localY - (localX + 11)) <= 2) ||
+                                       (localX is >= 17 and <= 33 &&
+                                        Math.Abs(localY - (29 - (localX - 17))) <= 2));
             if (border || tick)
                 Data.SetDataByte(pixels, y * data.WordsPerLine * sizeof(uint) + x, 0);
         }
-        using var detector = new CheckBoxDetector();
+
+        var logger = new RecordingLogger();
+        using var detector = new CheckBoxDetector(logger);
         var results = detector.Detect(image);
         var description = string.Join(", ", results.Select(r => $"{r.IsChecked} {r.Confidence} {r.BoundingBox}"));
+
         Assert.AreEqual(2, results.Count, description);
+        Assert.IsTrue(logger.Entries.Any(entry => entry.Level == LogLevel.Debug && entry.Message.Contains("Loaded the embedded")));
+        Assert.AreEqual(2, logger.Entries.Count(entry => entry.Level == LogLevel.Debug && entry.Message.Contains("Processed checkbox tile")));
+        Assert.IsTrue(logger.Entries.Any(entry => entry.Level == LogLevel.Information && entry.Message.Contains("Detected 2 checkbox(es): 1 checked and 1 unchecked") && entry.Message.Contains("2 tile(s)")));
         Assert.IsTrue(results[0].IsChecked, description);
         Assert.IsFalse(results[1].IsChecked, description);
-        Assert.IsTrue(results[0].BoundingBox.X1 >= 645 && results[0].BoundingBox.X2 <= 695, description);
-        Assert.IsTrue(results[1].BoundingBox.X1 >= 945 && results[1].BoundingBox.X2 <= 995, description);
+        Assert.IsTrue(results[0].BoundingBox is { X1: >= 645, X2: <= 695 }, description);
+        Assert.IsTrue(results[1].BoundingBox is { X1: >= 945, X2: <= 995 }, description);
 
         using var cropped = image.Crop(new Rect(600, 0, 500, 1024));
         var croppedResults = detector.Detect(cropped);
         var croppedDescription = string.Join(", ", croppedResults.Select(r => $"{r.IsChecked} {r.Confidence} {r.BoundingBox}"));
+
         Assert.AreEqual(2, croppedResults.Count, croppedDescription);
-        Assert.IsTrue(croppedResults.Any(r => r.IsChecked && r.BoundingBox.X1 >= 45 && r.BoundingBox.X2 <= 95), croppedDescription);
-        Assert.IsTrue(croppedResults.Any(r => !r.IsChecked && r.BoundingBox.X1 >= 345 && r.BoundingBox.X2 <= 395), croppedDescription);
+        Assert.IsTrue(croppedResults.Any(r => r is { IsChecked: true, BoundingBox: { X1: >= 45, X2: <= 95 } }), croppedDescription);
+        Assert.IsTrue(croppedResults.Any(r => r is { IsChecked: false, BoundingBox: { X1: >= 345, X2: <= 395 } }), croppedDescription);
 
         using var engine = new Engine(Path.Combine(AppContext.BaseDirectory, "tessdata"), Language.English);
-        var booleanResult = engine.ProcessWithCheckBoxes(image, detector);
+        var callLogger = new RecordingLogger();
+        var booleanResult = engine.ProcessWithCheckBoxes(image, detector, null, null, callLogger);
         var numericResult = engine.ProcessWithCheckBoxes(image, detector, new CheckBoxOptions { ValueFormat = CheckBoxValueFormat.Numeric });
+        var hocr = engine.GetHOcrWithCheckBoxes(image, out var hocrBoxes, detector, null, null, callLogger);
+        Assert.AreEqual(2, hocrBoxes.Count);
+        Assert.IsTrue(hocr.Contains("data-checkbox-checked"));
+
+        Assert.AreEqual(2, callLogger.Entries.Count(entry => entry.Level == LogLevel.Information && entry.Message.Contains("Detected 2 checkbox(es)")));
         var booleanWords = XDocument.Parse(booleanResult.Hocr).Descendants().Where(e => e.Attribute("data-checkbox-checked") != null).Select(e => e.Value).ToArray();
         var numericWords = XDocument.Parse(numericResult.Hocr).Descendants().Where(e => e.Attribute("data-checkbox-checked") != null).Select(e => e.Value).ToArray();
+
         CollectionAssert.AreEqual(new[] { "true", "false" }, booleanWords);
         CollectionAssert.AreEqual(new[] { "1", "0" }, numericWords);
         Assert.AreEqual(2, booleanResult.CheckBoxes.Count);
         Assert.AreEqual(2, numericResult.CheckBoxes.Count);
+    }
+
+    /// <summary>
+    ///     Verifies logger precedence, temporary detectors, and error propagation.
+    /// </summary>
+    [TestMethod]
+    public void DetectionLogsThroughAllDetectorPathsAndRethrowsFailures()
+    {
+        using var image = Image.Create(64, 64, 8);
+        var detectorLogger = new RecordingLogger();
+        var callLogger = new RecordingLogger();
+        var detector = new CheckBoxDetector(detectorLogger);
+
+        image.ReadCheckBoxes(detector, null, callLogger);
+        Assert.IsTrue(callLogger.Entries.Any(entry => entry.Level == LogLevel.Information));
+        Assert.IsFalse(detectorLogger.Entries.Any(entry => entry.Level == LogLevel.Information));
+        detector.Detect(image, null, null);
+        Assert.IsTrue(detectorLogger.Entries.Any(entry => entry.Level == LogLevel.Information));
+
+        var temporaryLogger = new RecordingLogger();
+        image.ReadCheckBoxes(null, null, temporaryLogger);
+        Assert.IsTrue(temporaryLogger.Entries.Any(entry => entry.Level == LogLevel.Debug && entry.Message.Contains("Loaded the embedded")));
+        Assert.IsTrue(temporaryLogger.Entries.Any(entry => entry.Level == LogLevel.Information));
+
+        detector.Dispose();
+        var exception = Assert.Throws<Exception>(() => detector.Detect(image, null, callLogger));
+        Assert.IsTrue(callLogger.Entries.Any(entry => entry.Level == LogLevel.Error && ReferenceEquals(entry.Exception, exception)));
+    }
+    #endregion
+
+    #region RecordingLogger
+    /// <summary>
+    ///     Captures log entries for verification.
+    /// </summary>
+    private sealed class RecordingLogger : ILogger
+    {
+        #region Properties
+        /// <summary>
+        ///     Gets the captured log entries.
+        /// </summary>
+        public List<(LogLevel Level, string Message, Exception? Exception)> Entries { get; } = [];
+        #endregion
+
+        #region BeginScope
+        /// <summary>
+        ///     Creates no scope for this logger.
+        /// </summary>
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        #endregion
+
+        #region IsEnabled
+        /// <summary>
+        ///     Enables all log levels.
+        /// </summary>
+        public bool IsEnabled(LogLevel logLevel) => true;
+        #endregion
+
+        #region Log
+        /// <summary>
+        ///     Records a formatted log entry and its exception.
+        /// </summary>
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            Entries.Add((logLevel, formatter(state, exception), exception));
+        }
+        #endregion
     }
     #endregion
 }

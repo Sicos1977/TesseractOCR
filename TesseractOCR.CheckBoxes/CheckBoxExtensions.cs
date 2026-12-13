@@ -20,6 +20,7 @@
 
 using System;
 using System.Collections.Generic;
+using Microsoft.Extensions.Logging;
 using TesseractOCR.Enums;
 using TesseractOCR.Pix;
 
@@ -32,11 +33,21 @@ public static class CheckBoxExtensions
     /// <summary>Detects checkboxes, using a supplied reusable detector or a temporary detector.</summary>
     public static IReadOnlyList<CheckBoxResult> ReadCheckBoxes(this Image image, CheckBoxDetector? detector = null, CheckBoxOptions? options = null)
     {
+        return image.ReadCheckBoxes(detector, options, null);
+    }
+
+    /// <summary>Detects checkboxes with an optional per-call logger.</summary>
+    /// <param name="image">The source image.</param>
+    /// <param name="detector">A reusable detector, or null to create a temporary one.</param>
+    /// <param name="options">Optional detection settings.</param>
+    /// <param name="logger">Overrides the detector's logger when non-null.</param>
+    public static IReadOnlyList<CheckBoxResult> ReadCheckBoxes(this Image image, CheckBoxDetector? detector, CheckBoxOptions? options, ILogger? logger)
+    {
         if (image == null)
             throw new ArgumentNullException(nameof(image));
         if (detector != null)
-            return detector.Detect(image, options);
-        using var temporary = new CheckBoxDetector();
+            return detector.Detect(image, options, logger);
+        using var temporary = new CheckBoxDetector(logger);
         return temporary.Detect(image, options);
     }
     #endregion
@@ -58,13 +69,26 @@ public static class CheckBoxExtensions
     public static CheckBoxProcessingResult ProcessWithCheckBoxes(this Engine engine, Image image,
         CheckBoxDetector? detector = null, CheckBoxOptions? options = null, PageSegMode? pageSegMode = null)
     {
+        return engine.ProcessWithCheckBoxes(image, detector, options, pageSegMode, null);
+    }
+
+    /// <summary>Detects checkboxes and runs OCR with an optional detection logger.</summary>
+    /// <param name="engine">The OCR engine.</param>
+    /// <param name="image">The source image.</param>
+    /// <param name="detector">A reusable detector, or null to create a temporary one.</param>
+    /// <param name="options">Optional detection settings.</param>
+    /// <param name="pageSegMode">Optional page segmentation mode.</param>
+    /// <param name="logger">Overrides the detector's logger when non-null.</param>
+    public static CheckBoxProcessingResult ProcessWithCheckBoxes(this Engine engine, Image image,
+        CheckBoxDetector? detector, CheckBoxOptions? options, PageSegMode? pageSegMode, ILogger? logger)
+    {
         if (engine == null)
             throw new ArgumentNullException(nameof(engine));
         if (image == null)
             throw new ArgumentNullException(nameof(image));
         options ??= new CheckBoxOptions();
         options.Validate();
-        var checkBoxes = image.ReadCheckBoxes(detector, options);
+        var checkBoxes = image.ReadCheckBoxes(detector, options, logger);
         using var masked = image.MaskCheckBoxes(checkBoxes);
         using var page = engine.Process(masked, pageSegMode);
         var hocr = new HocrCheckBoxInjector().Inject(page.HOcrText(true), checkBoxes, options.ValueFormat);
@@ -77,7 +101,21 @@ public static class CheckBoxExtensions
     public static string GetHOcrWithCheckBoxes(this Engine engine, Image image, out IReadOnlyList<CheckBoxResult> checkBoxes,
         CheckBoxDetector? detector = null, CheckBoxOptions? options = null, PageSegMode? pageSegMode = null)
     {
-        var result = engine.ProcessWithCheckBoxes(image, detector, options, pageSegMode);
+        return engine.GetHOcrWithCheckBoxes(image, out checkBoxes, detector, options, pageSegMode, null);
+    }
+
+    /// <summary>Runs checkbox-aware OCR with an optional detection logger.</summary>
+    /// <param name="engine">The OCR engine.</param>
+    /// <param name="image">The source image.</param>
+    /// <param name="checkBoxes">Receives the detected checkboxes.</param>
+    /// <param name="detector">A reusable detector, or null to create a temporary one.</param>
+    /// <param name="options">Optional detection settings.</param>
+    /// <param name="pageSegMode">Optional page segmentation mode.</param>
+    /// <param name="logger">Overrides the detector's logger when non-null.</param>
+    public static string GetHOcrWithCheckBoxes(this Engine engine, Image image, out IReadOnlyList<CheckBoxResult> checkBoxes,
+        CheckBoxDetector? detector, CheckBoxOptions? options, PageSegMode? pageSegMode, ILogger? logger)
+    {
+        var result = engine.ProcessWithCheckBoxes(image, detector, options, pageSegMode, logger);
         checkBoxes = result.CheckBoxes;
         return result.Hocr;
     }
