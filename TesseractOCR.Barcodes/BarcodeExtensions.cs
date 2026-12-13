@@ -41,21 +41,52 @@ public static class BarcodeExtensions
     /// <param name="formats">The barcode formats to detect.</param>
     /// <param name="tryHarder">Whether barcode detection should use the more thorough detection strategy.</param>
     /// <param name="logger">The optional logger used to report decoding progress and errors.</param>
-    /// <returns>The decoded barcodes in source-image coordinates.</returns>
+    /// <returns>The decoded barcodes and their estimated bounds.</returns>
+    /// <remarks>ZXing's rotation retries may return bounds in rotated coordinates; see the package README.</remarks>
     /// <exception cref="ArgumentNullException">The <paramref name="image"/> parameter is null.</exception>
     public static IReadOnlyList<BarcodeResult> ReadBarcodes(this Image image, IEnumerable<BarcodeFormat>? formats = null, bool tryHarder = false, ILogger? logger = null)
     {
+        return image.ReadBarcodes(new BarcodeReadOptions { TryHarder = tryHarder }, formats, logger);
+    }
+
+    /// <summary>
+    ///     Decodes barcodes using the specified decoding options and optional format filter.
+    /// </summary>
+    /// <typeparam name="TOptions">The barcode options type, inferred from the options argument.</typeparam>
+    /// <param name="image">The image to scan.</param>
+    /// <param name="options">The decoding options; cannot be null.</param>
+    /// <param name="formats">The formats to detect, or null for ZXing's default formats.</param>
+    /// <param name="logger">The optional logger used to report decoding progress and errors.</param>
+    /// <returns>The decoded barcodes and their estimated bounds.</returns>
+    /// <exception cref="ArgumentNullException">The image or options parameter is null.</exception>
+    /// <remarks>ZXing's rotation retries may return bounds in rotated coordinates. Pure symbols may have no bounds; see the package README.</remarks>
+    public static IReadOnlyList<BarcodeResult> ReadBarcodes<TOptions>(this Image image, TOptions options,
+        IEnumerable<BarcodeFormat>? formats, ILogger? logger = null) where TOptions : BarcodeReadOptions
+    {
         if (image == null)
             throw new ArgumentNullException(nameof(image));
+        
+        if (options == null)
+            throw new ArgumentNullException(nameof(options));
 
         logger?.LogDebug("Starting barcode decoding for a '{Width}'x'{Height}' image.", image.Width, image.Height);
         try
         {
-            var options = new DecodingOptions { TryHarder = tryHarder };
+            var decodingOptions = new DecodingOptions
+            {
+                TryHarder = options.TryHarder,
+                PureBarcode = options.PureBarcode,
+                UseCode39ExtendedMode = options.UseCode39ExtendedMode,
+                UseCode39RelaxedExtendedMode = options.UseCode39RelaxedExtendedMode,
+                AssumeCode39CheckDigit = options.AssumeCode39CheckDigit,
+                ReturnCodabarStartEnd = options.ReturnCodabarStartEnd,
+                AssumeGS1 = options.AssumeGS1,
+                AssumeMSICheckDigit = options.AssumeMSICheckDigit
+            };
             if (formats != null)
-                options.PossibleFormats = [.. formats.Distinct()];
+                decodingOptions.PossibleFormats = [.. formats.Distinct()];
 
-            var reader = new BarcodeReaderGeneric { Options = options, AutoRotate = true };
+            var reader = new BarcodeReaderGeneric { Options = decodingOptions, AutoRotate = options.AutoRotate };
             var luminanceSource = new PixLuminanceSource(image);
             var decoded = reader.DecodeMultiple(luminanceSource);
             if (decoded == null || decoded.Length == 0)

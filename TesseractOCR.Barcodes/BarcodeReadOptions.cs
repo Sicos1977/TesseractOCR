@@ -1,0 +1,66 @@
+//
+// BarcodeReadOptions.cs
+//
+// Author: Kees van Spelde <sicos2002@hotmail.com>
+//
+// Copyright 2021-2027 Kees van Spelde
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+//
+// - You may not use this file except in compliance with the License.
+// - You may obtain a copy of the License at
+//
+//   http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+namespace TesseractOCR.Barcodes;
+
+/// <summary>
+///     Controls barcode decoding. Defaults match the existing ReadBarcodes overload.
+/// </summary>
+/// <remarks>The options overloads infer this type to preserve overload resolution for existing null and default arguments.</remarks>
+/// <example>
+///     <code>
+///     var options = new BarcodeReadOptions { TryHarder = true, AutoRotate = false,
+///         UseCode39ExtendedMode = false, UseCode39RelaxedExtendedMode = false };
+///     var barcodes = image.ReadBarcodes(options, formats: null);
+///     </code>
+/// </example>
+public class BarcodeReadOptions
+{
+    #region Properties
+    /// <summary>Search more thoroughly for difficult barcodes. Defaults to false.</summary>
+    public bool TryHarder { get; set; }
+
+    /// <summary>Treat the image as a pure monochrome barcode. Defaults to false.</summary>
+    public bool PureBarcode { get; set; }
+
+    /// <summary>Decode Code 39 using the extended ASCII character set. Defaults to true, as in ZXing.Net.</summary>
+    public bool UseCode39ExtendedMode { get; set; } = true;
+
+    /// <summary>Return raw Code 39 text when extended decoding fails. Defaults to true, as in ZXing.Net.</summary>
+    public bool UseCode39RelaxedExtendedMode { get; set; } = true;
+
+    /// <summary>Validate and remove the Code 39 check digit. Defaults to false.</summary>
+    public bool AssumeCode39CheckDigit { get; set; }
+
+    /// <summary>Include Codabar start and end characters in the result. Defaults to false.</summary>
+    public bool ReturnCodabarStartEnd { get; set; }
+
+    /// <summary>Apply ZXing's GS1 handling, including Code 128 FNC1 handling. Defaults to false.</summary>
+    public bool AssumeGS1 { get; set; }
+
+    /// <summary>Validate the MSI check digit. MSI must be included in the format filter. Defaults to false.</summary>
+    /// <remarks>ZXing.Net retains the validated check digit in the returned text.</remarks>
+    public bool AssumeMSICheckDigit { get; set; }
+
+    /// <summary>Retry decoding with rotated images. Defaults to true, matching the existing API.</summary>
+    /// <remarks>ZXing may also rotate 1D decoding when TryHarder is enabled, even if this is false.</remarks>
+    public bool AutoRotate { get; set; } = true;
+    #endregion
+}

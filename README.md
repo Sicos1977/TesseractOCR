@@ -178,7 +178,7 @@ Both backends accept files, byte arrays and readable, seekable streams, and retu
 
 ## Read barcodes and create full-color searchable PDFs
 
-The optional [TesseractOCR.Barcodes](TesseractOCR.Barcodes/README.md) package uses ZXing.Net to decode 1D and 2D barcodes directly from Leptonica `Pix.Image` pixel data. The core `TesseractOCR` package does not depend on ZXing or any additional barcode library. `ReadBarcodes` returns decoded text, format and image-coordinate bounding boxes; optionally specify allowed formats and `tryHarder`. `MaskBarcodes` returns a new image with barcode areas painted white, so OCR is less likely to mistake barcode lines for text.
+The optional [TesseractOCR.Barcodes](TesseractOCR.Barcodes/README.md) package uses ZXing.Net to decode 1D and 2D barcodes directly from Leptonica `Pix.Image` pixel data. The core `TesseractOCR` package does not depend on ZXing or any additional barcode library. `ReadBarcodes` returns decoded text, format and bounding boxes; optionally specify allowed formats and decoding options. `MaskBarcodes` returns a new image with barcode areas painted white, so OCR is less likely to mistake barcode lines for text. See the [barcode package guide](TesseractOCR.Barcodes/README.md) for ZXing's limitations, particularly rotated result coordinates and pure barcode masking.
 
 `ProcessWithBarcodes` detects barcodes on the original image, masks them for OCR, and injects the decoded values into the resulting XHTML hOCR. Pass that enriched hOCR and the **original unmasked image** to `HocrPdfRenderer` from `TesseractOCR.Pdf.SkiaSharp` to retain the color scan as the PDF background while keeping both recognized words and barcode values selectable/searchable:
 
@@ -201,9 +201,15 @@ var dataPath = Path.Combine(AppContext.BaseDirectory, "tessdata");
 var originalImageBytes = File.ReadAllBytes("invoice.png");
 using var image = Image.LoadFromMemory(originalImageBytes);
 using var engine = new Engine(dataPath, Language.English);
-var result = engine.ProcessWithBarcodes(image,
-    formats: new[] { BarcodeFormat.QR_CODE, BarcodeFormat.CODE_128, BarcodeFormat.EAN_13 },
-    tryHarder: true);
+var options = new BarcodeReadOptions
+{
+    TryHarder = true,
+    AutoRotate = false,
+    UseCode39ExtendedMode = false,
+    UseCode39RelaxedExtendedMode = false
+};
+var result = engine.ProcessWithBarcodes(image, options,
+    formats: new[] { BarcodeFormat.QR_CODE, BarcodeFormat.CODE_128, BarcodeFormat.EAN_13 });
 
 Console.WriteLine($"Decoded {result.Barcodes.Count} barcode(s).");
 using var pdf = File.Create("invoice-searchable.pdf");

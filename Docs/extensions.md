@@ -22,7 +22,21 @@ IReadOnlyList<BarcodeResult> barcodes = image.ReadBarcodes(
 	tryHarder: true);
 ```
 
-`ReadBarcodes` decodes all found 1D and 2D symbols and returns an empty collection when none are found. `formats` is optional; when supplied, only those ZXing formats are attempted. `tryHarder` asks ZXing to spend more effort on difficult images. Each `BarcodeResult` contains:
+`ReadBarcodes` returns an empty collection when no symbols are found. `formats` is optional; when supplied, only those ZXing formats are attempted. `tryHarder` asks ZXing to spend more effort on difficult images. For additional decoding options, use the overload shared by all three barcode APIs:
+
+```csharp
+var options = new BarcodeReadOptions
+{
+    TryHarder = true,
+    AutoRotate = false,
+    UseCode39ExtendedMode = false,
+    UseCode39RelaxedExtendedMode = false
+};
+var barcodes = image.ReadBarcodes(options, formats: null);
+var result = engine.ProcessWithBarcodes(image, options, formats: null);
+```
+
+These settings reproduce DocumentServices; all remaining options default to false. The default options instead retain the original API's automatic rotation and ZXing's extended and relaxed Code 39 modes. See the [barcode package guide](../TesseractOCR.Barcodes/README.md) for all options and important limitations of pure symbols, MSI and rotated result coordinates. Each `BarcodeResult` contains:
 
 - `Text`: the decoded value.
 - `Format`: the ZXing `BarcodeFormat`.

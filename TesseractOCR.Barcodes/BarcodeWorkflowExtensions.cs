@@ -54,13 +54,34 @@ public static class BarcodeWorkflowExtensions
     public static BarcodeProcessingResult ProcessWithBarcodes(this Engine engine, Image image,
         IEnumerable<BarcodeFormat>? formats = null, bool tryHarder = false, PageSegMode? pageSegMode = null, ILogger? logger = null)
     {
+        return engine.ProcessWithBarcodes(image, new BarcodeReadOptions { TryHarder = tryHarder }, formats, pageSegMode, logger);
+    }
+
+    /// <summary>
+    ///     Processes an image with OCR and injects barcodes decoded with the specified options into hOCR.
+    /// </summary>
+    /// <typeparam name="TOptions">The barcode options type, inferred from the options argument.</typeparam>
+    /// <param name="engine">The OCR engine.</param>
+    /// <param name="image">The image to process.</param>
+    /// <param name="options">The barcode decoding options.</param>
+    /// <param name="formats">The formats to detect, or null for ZXing's defaults.</param>
+    /// <param name="pageSegMode">The OCR page segmentation mode.</param>
+    /// <param name="logger">The optional logger.</param>
+    /// <returns>The OCR result and detected barcodes.</returns>
+    /// <remarks>Pure symbols and rotation retries can produce unavailable or incorrect bounds; see the barcode package README.</remarks>
+    /// <exception cref="ArgumentNullException">The engine, image, or options parameter is null.</exception>
+    public static BarcodeProcessingResult ProcessWithBarcodes<TOptions>(this Engine engine, Image image, TOptions options,
+        IEnumerable<BarcodeFormat>? formats, PageSegMode? pageSegMode = null, ILogger? logger = null) where TOptions : BarcodeReadOptions
+    {
         if (engine == null)
             throw new ArgumentNullException(nameof(engine));
         if (image == null)
             throw new ArgumentNullException(nameof(image));
+        if (options == null)
+            throw new ArgumentNullException(nameof(options));
 
         logger?.LogDebug("Starting OCR with barcode detection.");
-        var barcodes = image.ReadBarcodes(formats, tryHarder, logger);
+        var barcodes = image.ReadBarcodes(options, formats, logger);
         logger?.LogInformation("Processing image with '{BarcodeCount}' detected barcode(s).", barcodes.Count);
         try
         {
@@ -95,6 +116,28 @@ public static class BarcodeWorkflowExtensions
         IEnumerable<BarcodeFormat>? formats = null, bool tryHarder = false, PageSegMode? pageSegMode = null, ILogger? logger = null)
     {
         var result = engine.ProcessWithBarcodes(image, formats, tryHarder, pageSegMode, logger);
+        barcodes = result.Barcodes;
+        return result.Hocr;
+    }
+
+    /// <summary>
+    ///     Returns hOCR and barcodes decoded using the specified options.
+    /// </summary>
+    /// <typeparam name="TOptions">The barcode options type, inferred from the options argument.</typeparam>
+    /// <param name="engine">The OCR engine.</param>
+    /// <param name="image">The image to process.</param>
+    /// <param name="barcodes">Receives the detected barcodes.</param>
+    /// <param name="options">The barcode decoding options.</param>
+    /// <param name="formats">The formats to detect, or null for ZXing's defaults.</param>
+    /// <param name="pageSegMode">The OCR page segmentation mode.</param>
+    /// <param name="logger">The optional logger.</param>
+    /// <returns>The enhanced hOCR.</returns>
+    /// <remarks>Pure symbols and rotation retries can produce unavailable or incorrect bounds; see the barcode package README.</remarks>
+    /// <exception cref="ArgumentNullException">The engine, image, or options parameter is null.</exception>
+    public static string GetHOcrWithBarcodes<TOptions>(this Engine engine, Image image, out IReadOnlyList<BarcodeResult> barcodes,
+        TOptions options, IEnumerable<BarcodeFormat>? formats, PageSegMode? pageSegMode = null, ILogger? logger = null) where TOptions : BarcodeReadOptions
+    {
+        var result = engine.ProcessWithBarcodes(image, options, formats, pageSegMode, logger);
         barcodes = result.Barcodes;
         return result.Hocr;
     }
