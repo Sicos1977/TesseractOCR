@@ -33,13 +33,24 @@ using TesseractOCR.InteropDotNet;
 
 namespace TesseractOCR.Interop;
 
+/// <summary>
+///     Provides managed access to the native Tesseract OCR APIs.
+/// </summary>
+/// <remarks>Initializes the native Leptonica and Tesseract runtimes on first use.</remarks>
 internal static class TessApi
 {
     #region Fields
+    /// <summary>
+    ///     Provides access to the native Tesseract API signatures.
+    /// </summary>
     private static ITessApiSignatures native;
     #endregion
 
     #region Properties
+    /// <summary>
+    ///     Gets the native Tess API signatures.
+    /// </summary>
+    /// <remarks>The native API is initialized on first access.</remarks>
     public static ITessApiSignatures Native
     {
         get
@@ -52,6 +63,10 @@ internal static class TessApi
     #endregion
 
     #region BaseApiGetVersion
+    /// <summary>
+    ///     Gets the native Tesseract OCR library version.
+    /// </summary>
+    /// <returns>The native Tesseract OCR library version, or <see langword="null"/> if it is unavailable.</returns>
     public static string BaseApiGetVersion()
     {
         var versionHandle = Native.GetVersion();
@@ -62,6 +77,11 @@ internal static class TessApi
     #endregion
 
     #region BaseApiLoadedLanguages
+    /// <summary>
+    ///     Gets the languages loaded in the specified Tesseract base API.
+    /// </summary>
+    /// <param name="handle">The handle to the Tesseract base API.</param>
+    /// <returns>A list of the loaded languages.</returns>
     public static List<Language> BaseApiLoadedLanguages(HandleRef handle)
     {
         var languageHandle = Native.BaseAPIGetLoadedLanguagesAsVector(handle);
@@ -82,6 +102,11 @@ internal static class TessApi
     #endregion
 
     #region BaseAPIGetAvailableLanguagesAsVector
+    /// <summary>
+    ///     Gets the available Tesseract languages.
+    /// </summary>
+    /// <param name="handle">A handle to the Tesseract API instance.</param>
+    /// <returns>The available languages.</returns>
     public static List<Language> BaseAPIGetAvailableLanguagesAsVector(HandleRef handle)
     {
         var languageHandle = Native.BaseAPIGetAvailableLanguagesAsVector(handle);
@@ -102,6 +127,12 @@ internal static class TessApi
     #endregion
 
     #region BaseApiGetHOcrText
+    /// <summary>
+    ///     Gets the hOCR text for a specified page.
+    /// </summary>
+    /// <param name="handle">The handle to the initialized API instance.</param>
+    /// <param name="pageNum">The zero-based page number.</param>
+    /// <returns>The hOCR text for the page, or null if no text is available.</returns>
     public static string BaseApiGetHOcrText(HandleRef handle, int pageNum)
     {
         var txtHandle = Native.BaseApiGetHOcrTextInternal(handle, pageNum);
@@ -113,6 +144,12 @@ internal static class TessApi
     #endregion
 
     #region BaseApiGetAltoText
+    /// <summary>
+    ///     Gets the ALTO-formatted OCR text for a page.
+    /// </summary>
+    /// <param name="handle">The handle to the Tesseract API instance.</param>
+    /// <param name="pageNum">The zero-based page number.</param>
+    /// <returns>The ALTO-formatted OCR text, or null if the text is unavailable.</returns>
     public static string BaseApiGetAltoText(HandleRef handle, int pageNum)
     {
         var txtHandle = Native.BaseApiGetAltoTextInternal(handle, pageNum);
@@ -124,6 +161,12 @@ internal static class TessApi
     #endregion
 
     #region BaseApiGetTsvText
+    /// <summary>
+    ///     Gets the TSV text for the specified page.
+    /// </summary>
+    /// <param name="handle">The handle to the Tesseract API instance.</param>
+    /// <param name="pageNum">The zero-based page number.</param>
+    /// <returns>The TSV text, or <see langword="null"/> if the text is unavailable.</returns>
     public static string BaseApiGetTsvText(HandleRef handle, int pageNum)
     {
         var txtHandle = Native.BaseApiGetTsvTextInternal(handle, pageNum);
@@ -135,6 +178,12 @@ internal static class TessApi
     #endregion
 
     #region BaseApiGetBoxText
+    /// <summary>
+    ///     Gets the recognized text in box format for the specified page.
+    /// </summary>
+    /// <param name="handle">The handle to the Tesseract API instance.</param>
+    /// <param name="pageNum">The zero-based page number.</param>
+    /// <returns>The recognized text in box format, or <see langword="null"/> if no text is available.</returns>
     public static string BaseApiGetBoxText(HandleRef handle, int pageNum)
     {
         var txtHandle = Native.BaseApiGetBoxTextInternal(handle, pageNum);
@@ -146,6 +195,12 @@ internal static class TessApi
     #endregion
 
     #region BaseApiGetLSTMBoxText
+    /// <summary>
+    ///     Gets the LSTM box text for the specified page.
+    /// </summary>
+    /// <param name="handle">A handle to the Tesseract API instance.</param>
+    /// <param name="pageNum">The zero-based page number.</param>
+    /// <returns>The LSTM box text, or <see langword="null"/> if it is unavailable.</returns>
     public static string BaseApiGetLSTMBoxText(HandleRef handle, int pageNum)
     {
         var txtHandle = Native.BaseApiGetLstmBoxTextInternal(handle, pageNum);
@@ -157,6 +212,12 @@ internal static class TessApi
     #endregion
 
     #region BaseApiGetWordStrBoxText
+    /// <summary>
+    ///     Gets the word and string box text for the specified page.
+    /// </summary>
+    /// <param name="handle">A reference to the native API handle.</param>
+    /// <param name="pageNum">The zero-based page number.</param>
+    /// <returns>The word and string box text encoded as UTF-8, or <see langword="null"/> if no text is available.</returns>
     public static string BaseApiGetWordStrBoxText(HandleRef handle, int pageNum)
     {
         var txtHandle = Native.BaseApiGetWordStrBoxTextInternal(handle, pageNum);
@@ -168,6 +229,11 @@ internal static class TessApi
     #endregion
 
     #region BaseApiGetUNLVText
+    /// <summary>
+    ///     Retrieves the UNLV text for the specified Tesseract API handle.
+    /// </summary>
+    /// <param name="handle">The handle to the Tesseract API instance.</param>
+    /// <returns>The UNLV text, or <see langword="null"/> if no text is available.</returns>
     public static string BaseApiGetUnlvText(HandleRef handle)
     {
         var txtHandle = Native.BaseApiGetUnlvTextInternal(handle);
@@ -179,6 +245,12 @@ internal static class TessApi
     #endregion
 
     #region BaseApiGetStringVariable
+    /// <summary>
+    ///     Gets the value of a named string variable.
+    /// </summary>
+    /// <param name="handle">A handle that identifies the native API instance.</param>
+    /// <param name="name">The name of the string variable.</param>
+    /// <returns>The string variable value, or <see langword="null" /> when the variable is not available.</returns>
     public static string BaseApiGetStringVariable(HandleRef handle, string name)
     {
         var resultHandle = Native.BaseApiGetStringVariableInternal(handle, name);
@@ -187,6 +259,12 @@ internal static class TessApi
     #endregion
 
     #region BaseApiGetUTF8Text
+    /// <summary>
+    ///     Gets the UTF-8 text associated with the specified handle.
+    /// </summary>
+    /// <remarks>The native text buffer is released after it is copied.</remarks>
+    /// <param name="handle">The handle of the text to retrieve.</param>
+    /// <returns>The UTF-8 text, or <see langword="null"/> when no text is associated with the handle.</returns>
     public static string BaseApiGetUTF8Text(HandleRef handle)
     {
         var txtHandle = Native.BaseApiGetUTF8TextInternal(handle);
@@ -198,6 +276,19 @@ internal static class TessApi
     #endregion
 
     #region BaseApiInit
+    /// <summary>
+    ///     Initializes the Tesseract API with the specified language, mode, configuration files, and initial parameter
+    /// values.
+    /// </summary>
+    /// <param name="handle">The handle of the Tesseract API instance.</param>
+    /// <param name="datapath">The path to the traineddata files.</param>
+    /// <param name="language">The language to load.</param>
+    /// <param name="mode">The OCR engine mode.</param>
+    /// <param name="configFiles">The configuration files to load.</param>
+    /// <param name="initialValues">The initial variable names and values to set.</param>
+    /// <param name="setOnlyNonDebugParams">Whether to set only parameters that are not debug parameters.</param>
+    /// <returns>The result returned by the native initialization call.</returns>
+    /// <exception cref="ArgumentException">A variable name is empty, a variable value is null, or a variable value type is unsupported.</exception>
     public static int BaseApiInit(HandleRef handle, string datapath, string language, int mode,
         IEnumerable<string> configFiles, IDictionary<string, object> initialValues, bool setOnlyNonDebugParams)
     {
@@ -234,6 +325,13 @@ internal static class TessApi
     #endregion
 
     #region BaseApiSetDebugVariable
+    /// <summary>
+    ///     Sets a Tesseract debug variable to the specified value.
+    /// </summary>
+    /// <param name="handle">The Tesseract API handle.</param>
+    /// <param name="name">The name of the debug variable.</param>
+    /// <param name="value">The value to assign to the debug variable.</param>
+    /// <returns>The native API result.</returns>
     public static int BaseApiSetDebugVariable(HandleRef handle, string name, string value)
     {
         var valuePtr = IntPtr.Zero;
@@ -250,6 +348,13 @@ internal static class TessApi
     #endregion
 
     #region BaseApiSetVariable
+    /// <summary>
+    ///     Sets a Base API variable.
+    /// </summary>
+    /// <param name="handle">The handle to the Tesseract instance.</param>
+    /// <param name="name">The name of the variable.</param>
+    /// <param name="value">The value to assign.</param>
+    /// <returns>The result returned by the native Base API.</returns>
     public static int BaseApiSetVariable(HandleRef handle, string name, string value)
     {
         var valuePtr = IntPtr.Zero;
@@ -267,6 +372,10 @@ internal static class TessApi
     #endregion
 
     #region Initialize
+    /// <summary>
+    ///     Initializes the native Leptonica and Tesseract API runtime.
+    /// </summary>
+    /// <remarks>Subsequent calls have no effect after the native API instance is initialized.</remarks>
     public static void Initialize()
     {
         if (native != null) return;
@@ -277,6 +386,11 @@ internal static class TessApi
     #endregion
 
     #region ResultIteratorWordRecognitionLanguage
+    /// <summary>
+    ///     Gets the recognition language of the current word.
+    /// </summary>
+    /// <param name="handle">Handle to the result iterator.</param>
+    /// <returns>The recognition language, or null if unavailable.</returns>
     public static string ResultIteratorWordRecognitionLanguage(HandleRef handle)
     {
         var txtHandle = Native.ResultIteratorWordRecognitionLanguageInternal(handle);
@@ -288,6 +402,12 @@ internal static class TessApi
     #endregion
 
     #region ResultIteratorGetUTF8Text
+    /// <summary>
+    ///     Retrieves the UTF-8 text for the specified page iterator level.
+    /// </summary>
+    /// <param name="handle">A handle to the result iterator.</param>
+    /// <param name="level">The page iterator level at which text is retrieved.</param>
+    /// <returns>The UTF-8 text associated with the result iterator, or <see langword="null"/> if the text cannot be retrieved.</returns>
     public static string ResultIteratorGetUTF8Text(HandleRef handle, PageIteratorLevel level)
     {
         var txtHandle = Native.ResultIteratorGetUTF8TextInternal(handle, level);

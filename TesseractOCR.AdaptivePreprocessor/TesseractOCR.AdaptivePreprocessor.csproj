@@ -3,13 +3,14 @@
   <PropertyGroup>
     <TargetFrameworks>netstandard20;netstandard21</TargetFrameworks>
     <LangVersion>13.0</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <PackageId>TesseractOCR.AdaptivePreprocessor</PackageId>
     <RootNamespace>TesseractOCR.AdaptivePreprocessor</RootNamespace>
-    <Version>1.0.3</Version>
+    <Version>1.0.4</Version>
     <Description>Optional image preprocessing for OCR pipelines with Magick.NET.</Description>
-    <PackageReleaseNotes>Translated preprocessing quality warnings to English.</PackageReleaseNotes>
+    <PackageReleaseNotes>Added direct Magick.NET to Pix conversion and preprocessing without PNG encoding. Added optional 1-bit output to avoid repeated thresholding by Tesseract; existing grayscale processing remains the default.</PackageReleaseNotes>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
     <Authors>Kees van Spelde</Authors>

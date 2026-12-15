@@ -30,26 +30,32 @@ public enum OcrResolution
     ///     72 dots per inch.
     /// </summary>
     Dpi72 = 72,
+
     /// <summary>
     ///     96 dots per inch.
     /// </summary>
     Dpi96 = 96,
+
     /// <summary>
     ///     100 dots per inch.
     /// </summary>
     Dpi100 = 100,
+
     /// <summary>
     ///     150 dots per inch.
     /// </summary>
     Dpi150 = 150,
+
     /// <summary>
     ///     200 dots per inch.
     /// </summary>
     Dpi200 = 200,
+
     /// <summary>
     ///     300 dots per inch.
     /// </summary>
     Dpi300 = 300,
+
     /// <summary>
     ///     600 dots per inch.
     /// </summary>

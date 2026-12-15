@@ -118,12 +118,12 @@ public sealed class Colormap : IDisposable
     {
         if (depth is not (1 or 2 or 4 or 8))
             throw new ArgumentOutOfRangeException(nameof(depth), "Depth must be 1, 2, 4, or 8 bpp.");
+        
         if (levels < 2 || levels > 2 << depth)
             throw new ArgumentOutOfRangeException(nameof(levels), "Depth must be 2 and 2^depth (inclusive).");
 
         var handle = LeptonicaApi.Native.pixcmapCreateLinear(depth, levels);
-        if (handle == IntPtr.Zero) throw new InvalidOperationException("Failed to create colormap.");
-        return new Colormap(handle);
+        return handle == IntPtr.Zero ? throw new InvalidOperationException("Failed to create colormap.") : new Colormap(handle);
     }
     #endregion
 

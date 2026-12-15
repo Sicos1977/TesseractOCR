@@ -38,6 +38,38 @@ public sealed class AdaptiveDocumentPreprocessor : IDocumentPreprocessor
     /// <param name="logger">The optional logger used to report preprocessing progress and diagnostics.</param>
     public PreprocessingResult Process(byte[] imageBytes, PreprocessingOptions? options = null, ILogger? logger = null)
     {
+        return ProcessCore(imageBytes, options, logger, (image, lowContrast, scale, angle, dpi, score, warnings, _) =>
+            new PreprocessingResult(image.ToByteArray(MagickFormat.Png), lowContrast, scale, angle,
+                checked((int)image.Width), checked((int)image.Height), dpi, score, warnings));
+    }
+    #endregion
+
+    #region ProcessToPix
+    /// <summary>
+    ///     Preprocesses an encoded image and returns a caller-owned Pix without encoding a PNG.
+    /// </summary>
+    /// <remarks>Quality warnings are reported through the optional logger; use <see cref="Process"/> for structured diagnostics.</remarks>
+    public Pix.Image ProcessToPix(byte[] imageBytes, PreprocessingOptions? options = null, ILogger? logger = null)
+    {
+        return ProcessCore(imageBytes, options, logger, (image, _, _, _, _, _, _, binary) =>
+        {
+            var pix = image.ToPix();
+            if (!binary)
+                return pix;
+
+            using (pix)
+                return pix.Binarize(128);
+        });
+    }
+    #endregion
+
+    #region ProcessCore
+    /// <summary>
+    ///     Runs the shared preprocessing pipeline and converts the resulting image.
+    /// </summary>
+    private static T ProcessCore<T>(byte[] imageBytes, PreprocessingOptions? options, ILogger? logger,
+        Func<MagickImage, bool, double, bool, int, double, IReadOnlyList<string>, bool, T> createResult)
+    {
         if (imageBytes == null)
             throw new ArgumentNullException(nameof(imageBytes));
 
@@ -85,15 +117,25 @@ public sealed class AdaptiveDocumentPreprocessor : IDocumentPreprocessor
             if (options.TargetPaperFormat == null && options.BorderPaddingPixels > 0)
                 image.Border((uint)options.BorderPaddingPixels);
 
+            var binary = options.OutputBinary;
+            if (binary)
+            {
+                image.Alpha(AlphaAction.Remove);
+                image.Threshold(new Percentage(50));
+                image.ColorType = ColorType.Bilevel;
+                image.Depth = 1;
+            }
+
             var outputDpi = options.TargetResolution.HasValue ? (int)options.TargetResolution.Value : (int)Math.Round(sourceDpi);
             var quality = EvaluateOutputQuality(image, outputDpi);
-            var result = new PreprocessingResult(image.ToByteArray(MagickFormat.Png), lowContrastOrPhoto, scaleFactor, angle != 0,
-                checked((int)image.Width), checked((int)image.Height), outputDpi, quality.Score, quality.Warnings);
+
             logger?.LogInformation("Preprocessed image to '{Width}'x'{Height}' at '{Dpi}' DPI with quality confidence '{QualityConfidence}'.",
-                result.OutputWidth, result.OutputHeight, result.OutputDpi, result.QualityConfidence);
-            foreach (var warning in result.Warnings)
+                checked((int)image.Width), checked((int)image.Height), outputDpi, quality.Score);
+
+            foreach (var warning in quality.Warnings)
                 logger?.LogWarning("Preprocessing quality warning: '{Warning}'", warning);
-            return result;
+
+            return createResult(image, lowContrastOrPhoto, scaleFactor, angle != 0, outputDpi, quality.Score, quality.Warnings, binary);
         }
         catch (Exception exception)
         {

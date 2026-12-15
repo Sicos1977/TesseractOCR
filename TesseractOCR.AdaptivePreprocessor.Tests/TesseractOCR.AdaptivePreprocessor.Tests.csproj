@@ -22,6 +22,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\TesseractOCR.AdaptivePreprocessor\TesseractOCR.AdaptivePreprocessor.csproj" />
+    <None Include="..\TesseractOCR.Tests\tessdata\eng.traineddata" Link="tessdata\eng.traineddata" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\TesseractOCR.Tests\Data\Ocr\PSM_SingleLine.png" Link="Data\PSM_SingleLine.png" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

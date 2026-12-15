@@ -24,8 +24,15 @@ using TesseractOCR.InteropDotNet;
 
 namespace TesseractOCR.Interop;
 
+/// <summary>
+///     Provides helper methods for configuring native library loading.
+/// </summary>
+/// <remarks>Use helper methods to prepare the process environment for native runtime dependencies.</remarks>
 internal static class Helper
 {
+    /// <summary>
+    ///     Adds the native runtime and legacy platform directories to the process PATH on Windows.
+    /// </summary>
     internal static void SetPath()
     {
         if (SystemManager.GetOperatingSystem() != InteropDotNet.OperatingSystem.Windows)

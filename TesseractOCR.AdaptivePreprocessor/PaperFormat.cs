@@ -30,42 +30,52 @@ public enum PaperFormat
     ///     US Letter, 8.5 by 11 inches.
     /// </summary>
     Letter,
+
     /// <summary>
     ///     US Legal, 8.5 by 14 inches.
     /// </summary>
     Legal,
+
     /// <summary>
     ///     Tabloid, 11 by 17 inches.
     /// </summary>
     Tabloid,
+
     /// <summary>
     ///     Ledger, 17 by 11 inches, with orientation applied explicitly.
     /// </summary>
     Ledger,
+
     /// <summary>
     ///     ISO A0, 841 by 1189 millimeters.
     /// </summary>
     A0,
+
     /// <summary>
     ///     ISO A1, 594 by 841 millimeters.
     /// </summary>
     A1,
+
     /// <summary>
     ///     ISO A2, 420 by 594 millimeters.
     /// </summary>
     A2,
+
     /// <summary>
     ///     ISO A3, 297 by 420 millimeters.
     /// </summary>
     A3,
+
     /// <summary>
     ///     ISO A4, 210 by 297 millimeters.
     /// </summary>
     A4,
+
     /// <summary>
     ///     ISO A5, 148 by 210 millimeters.
     /// </summary>
     A5,
+
     /// <summary>
     ///     ISO A6, 105 by 148 millimeters.
     /// </summary>

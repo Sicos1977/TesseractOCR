@@ -86,5 +86,11 @@ public sealed class PreprocessingOptions
     ///     Gets or sets whether to remove shadows from low-quality images.
     /// </summary>
     public bool EnableShadowRemoval { get; set; } = true;
+
+    /// <summary>
+    ///     Gets or sets whether to produce 1-bit output, avoiding Tesseract's image thresholding.
+    /// </summary>
+    /// <remarks>Uses a fixed 50% threshold after resizing, which can remove faint details. The default is false.</remarks>
+    public bool OutputBinary { get; set; }
     #endregion
 }

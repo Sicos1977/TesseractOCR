@@ -7,9 +7,10 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
     <PackageId>TesseractOCR.CheckBoxes</PackageId>
-    <Version>1.0.1</Version>
+    <Version>1.0.2</Version>
     <Authors>Kees van Spelde</Authors>
     <Description>Checkbox detection and hOCR integration for TesseractOCR using an embedded ONNX model.</Description>
+    <PackageReleaseNotes>Reuse the inference input tensor across image tiles to reduce allocations during checkbox detection.</PackageReleaseNotes>
     <PackageLicenseExpression>Apache-2.0 AND AGPL-3.0-only</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/Sicos1977/TesseractOCR</PackageProjectUrl>
     <RepositoryUrl>https://github.com/Sicos1977/TesseractOCR</RepositoryUrl>

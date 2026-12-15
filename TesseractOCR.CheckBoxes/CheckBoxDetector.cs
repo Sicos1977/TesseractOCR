@@ -136,13 +136,14 @@ public sealed class CheckBoxDetector : IDisposable
         {
             var pixels = CheckBoxImage.ReadGrayscale(image);
             var results = new List<CheckBoxResult>();
+            var tensor = new DenseTensor<float>([1, 3, Size, Size]);
             var tileCount = 0;
 
             foreach (var y in TilePositions(height))
             foreach (var x in TilePositions(width))
             {
                 var previousCount = results.Count;
-                DetectTile(pixels, width, height, x, y, options.ConfidenceThreshold, results);
+                DetectTile(pixels, width, height, x, y, options.ConfidenceThreshold, tensor, results);
                 tileCount++;
                 logger?.LogDebug("Processed checkbox tile at ({OffsetX}, {OffsetY}); found {CandidateCount} candidates.", x, y, results.Count - previousCount);
             }
@@ -180,7 +181,7 @@ public sealed class CheckBoxDetector : IDisposable
     /// <summary>
     ///     Runs inference on one letterboxed tile and maps detections to image coordinates.
     /// </summary>
-    private void DetectTile(byte[] pixels, int imageWidth, int imageHeight, int offsetX, int offsetY, float threshold, List<CheckBoxResult> results)
+    private void DetectTile(byte[] pixels, int imageWidth, int imageHeight, int offsetX, int offsetY, float threshold, DenseTensor<float> tensor, List<CheckBoxResult> results)
     {
         var width = Math.Min(Size, imageWidth - offsetX);
         var height = Math.Min(Size, imageHeight - offsetY);
@@ -189,7 +190,6 @@ public sealed class CheckBoxDetector : IDisposable
         var resizedHeight = Math.Max(1, (int)Math.Round(height * scale));
         var padX = (Size - resizedWidth) / 2;
         var padY = (Size - resizedHeight) / 2;
-        var tensor = new DenseTensor<float>([1, 3, Size, Size]);
         tensor.Buffer.Span.Fill(114f / 255f);
         const int plane = Size * Size;
         var buffer = tensor.Buffer.Span;

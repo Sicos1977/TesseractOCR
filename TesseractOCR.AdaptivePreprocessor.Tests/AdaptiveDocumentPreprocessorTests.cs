@@ -19,11 +19,13 @@
 // limitations under the License.
 //
 
+using System.Runtime.InteropServices;
 using ImageMagick;
 using ImageMagick.Drawing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using TesseractOCR.AdaptivePreprocessor;
+using TesseractOCR.Enums;
 
 namespace TesseractOCR.AdaptivePreprocessor.Tests;
 
@@ -49,6 +51,191 @@ public sealed class AdaptiveDocumentPreprocessorTests
         Assert.Equal(MagickFormat.Png, processed.Format);
         Assert.True(processed.Width >= image.Width + 40);
         Assert.True(processed.Height >= image.Height + 40);
+    }
+    #endregion
+
+    #region BinaryOutputMatchesAcrossPaths
+    /// <summary>
+    ///     Both cleanup branches produce equivalent 1-bit PNG and Pix output after resizing.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BinaryOutputMatchesAcrossPaths(bool adaptive)
+    {
+        using var source = CreateTextImage();
+        var bytes = source.ToByteArray(MagickFormat.Png);
+        var options = new PreprocessingOptions
+        {
+            OutputBinary = true,
+            BrightnessThreshold = adaptive ? 1 : 0,
+            ContrastStdDevThreshold = 0,
+            TargetMinWidth = 201,
+            EnableShadowRemoval = false
+        };
+        var preprocessor = new AdaptiveDocumentPreprocessor();
+        using var stream = new MemoryStream(bytes);
+        var result = await preprocessor.ProcessAsync(stream, options);
+        using var png = Pix.Image.LoadFromMemory(result.ProcessedImageBytes);
+        using var direct = preprocessor.ProcessToPix(bytes, options);
+
+        Assert.Equal(adaptive, result.DetectedAsLowContrastOrPhoto);
+        Assert.True(result.AppliedScaleFactor > 1);
+        Assert.Equal(1, png.Depth);
+        Assert.Equal(1, direct.Depth);
+        Assert.Null(png.Colormap);
+        Assert.Equal(result.OutputWidth, png.Width);
+        Assert.Equal(result.OutputHeight, png.Height);
+        Assert.Equal(png.Width, direct.Width);
+        Assert.Equal(png.Height, direct.Height);
+        Assert.Equal(result.OutputDpi, png.XRes);
+        Assert.Equal(png.XRes, direct.XRes);
+        Assert.Equal(png.YRes, direct.YRes);
+        var blackPixels = 0;
+        for (var y = 0; y < png.Height; y++)
+        for (var x = 0; x < png.Width; x++)
+        {
+            var pixel = BinaryPixel(png, x, y);
+            Assert.Equal(pixel, BinaryPixel(direct, x, y));
+            blackPixels += pixel;
+        }
+        Assert.InRange(blackPixels, 1, png.Width * png.Height - 1);
+        Assert.Equal(0, BinaryPixel(png, 0, 0));
+    }
+    #endregion
+
+    #region AdaptiveOutputDefaultsToGrayscale
+    /// <summary>
+    ///     Adaptive cleanup does not force binary output unless requested.
+    /// </summary>
+    [Fact]
+    public void AdaptiveOutputDefaultsToGrayscale()
+    {
+        using var source = CreateTextImage();
+        var bytes = source.ToByteArray(MagickFormat.Png);
+        var options = NoScaling();
+        options.BrightnessThreshold = 1;
+        options.EnableShadowRemoval = false;
+        var processor = new AdaptiveDocumentPreprocessor();
+        var result = processor.Process(bytes, options);
+        using var direct = processor.ProcessToPix(bytes, options);
+        options.OutputBinary = false;
+        var explicitGrayscale = processor.Process(bytes, options);
+
+        Assert.True(result.DetectedAsLowContrastOrPhoto);
+        Assert.Equal(8, direct.Depth);
+        Assert.Equal(explicitGrayscale.ProcessedImageBytes, result.ProcessedImageBytes);
+    }
+    #endregion
+
+    #region UniformImageDoesNotAutomaticallyUseBinaryOutput
+    /// <summary>
+    ///     A uniform image does not run adaptive thresholding even when classified as dark.
+    /// </summary>
+    [Fact]
+    public void UniformImageDoesNotAutomaticallyUseBinaryOutput()
+    {
+        using var source = new MagickImage(MagickColors.Black, 100, 80);
+        var bytes = source.ToByteArray(MagickFormat.Png);
+        var processor = new AdaptiveDocumentPreprocessor();
+        var result = processor.Process(bytes, NoScaling());
+        using var direct = processor.ProcessToPix(bytes, NoScaling());
+
+        Assert.True(result.DetectedAsLowContrastOrPhoto);
+        Assert.Equal(8, direct.Depth);
+    }
+    #endregion
+
+    #region BinaryOutputCompositesTransparencyOverWhite
+    /// <summary>
+    ///     Transparent pixels become white in both binary output paths.
+    /// </summary>
+    [Fact]
+    public void BinaryOutputCompositesTransparencyOverWhite()
+    {
+        using var source = new MagickImage(MagickColors.Transparent, 100, 80);
+        new Drawables().FillColor(MagickColors.White).Rectangle(20, 20, 80, 60)
+            .FillColor(MagickColors.Black).Rectangle(30, 30, 70, 50).Draw(source);
+        var bytes = source.ToByteArray(MagickFormat.Png);
+        var options = NoScaling();
+        options.OutputBinary = true;
+        options.BorderPaddingPixels = 0;
+        options.BrightnessThreshold = 0;
+        options.ContrastStdDevThreshold = 0;
+        var processor = new AdaptiveDocumentPreprocessor();
+        using var png = Pix.Image.LoadFromMemory(processor.Process(bytes, options).ProcessedImageBytes);
+        using var direct = processor.ProcessToPix(bytes, options);
+
+        Assert.Equal(0, BinaryPixel(png, 0, 0));
+        Assert.Equal(0, BinaryPixel(direct, 0, 0));
+        Assert.Equal(1, BinaryPixel(png, 50, 40));
+        Assert.Equal(1, BinaryPixel(direct, 50, 40));
+    }
+    #endregion
+
+    #region DefaultOutputRetainsGrayscale
+    /// <summary>
+    ///     The default direct path keeps intermediate gray values rather than binarizing clean scans.
+    /// </summary>
+    [Fact]
+    public void DefaultOutputRetainsGrayscale()
+    {
+        using var source = CreateTextImage();
+        new Drawables().FillColor(MagickColors.Gray).Rectangle(80, 20, 85, 55).Draw(source);
+        using var result = new AdaptiveDocumentPreprocessor().ProcessToPix(source.ToByteArray(MagickFormat.Png), NoScaling());
+
+        Assert.Equal(8, result.Depth);
+        var data = result.GetData();
+        var hasGray = false;
+        for (var y = 0; y < result.Height && !hasGray; y++)
+        for (var x = 0; x < result.Width; x++)
+        {
+            var value = Marshal.ReadByte(data.PixData, y * data.WordsPerLine * sizeof(uint) + (x ^ 3));
+            if (value is > 0 and < 255)
+            {
+                hasGray = true;
+                break;
+            }
+        }
+        Assert.True(hasGray);
+    }
+    #endregion
+
+    #region BinaryOutputIsUsedByTesseract
+    /// <summary>
+    ///     Tesseract recognizes the 1-bit image and retains its exact thresholded pixels.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void BinaryOutputIsUsedByTesseract(bool direct)
+    {
+        var bytes = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Data", "PSM_SingleLine.png"));
+        var processor = new AdaptiveDocumentPreprocessor();
+        var options = new PreprocessingOptions { OutputBinary = true };
+        using var input = direct ? processor.ProcessToPix(bytes, options) : Pix.Image.LoadFromMemory(processor.Process(bytes, options).ProcessedImageBytes);
+        using var engine = new Engine(Path.Combine(AppContext.BaseDirectory, "tessdata"), Language.English);
+        using var page = engine.Process(input, PageSegMode.SingleLine);
+        Assert.Contains("This is a lot of 12 point text to test the", page.Text);
+        using var thresholded = page.ThresholdedImage;
+        Assert.Equal(1, input.Depth);
+        Assert.Equal(input.Width, thresholded.Width);
+        Assert.Equal(input.Height, thresholded.Height);
+        for (var y = 0; y < input.Height; y++)
+        for (var x = 0; x < input.Width; x++)
+            Assert.Equal(BinaryPixel(input, x, y), BinaryPixel(thresholded, x, y));
+    }
+    #endregion
+
+    #region BinaryPixel
+    /// <summary>
+    ///     Reads a 1-bit Leptonica pixel, where black is one.
+    /// </summary>
+    private static int BinaryPixel(Pix.Image image, int x, int y)
+    {
+        var data = image.GetData();
+        var word = unchecked((uint)Marshal.ReadInt32(data.PixData, (y * data.WordsPerLine + x / 32) * sizeof(uint)));
+        return (int)((word >> (31 - x % 32)) & 1);
     }
     #endregion
 

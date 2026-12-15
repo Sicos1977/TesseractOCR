@@ -39,6 +39,30 @@ Console.WriteLine(page.Text);
 
 `ProcessedImageBytes` is a PNG regardless of the input format. `Process` and `ProcessAsync` accept an optional `Microsoft.Extensions.Logging.ILogger` as their final argument to report progress, quality warnings and failures. The returned `Pix.Image`, OCR `Engine` and `Page` are disposed by the example; the source byte array remains caller-owned.
 
+## Direct Pix conversion
+
+For OCR without PNG encoding and decoding, use the concrete preprocessor's direct path:
+
+```csharp
+var preprocessor = new AdaptiveDocumentPreprocessor();
+using var image = preprocessor.ProcessToPix(sourceBytes);
+using var page = engine.Process(image);
+```
+
+Alternatively, convert an existing Magick.NET Q8 image using `using var image = magickImage.ToPix();` with `using TesseractOCR.AdaptivePreprocessor;`. The conversion copies pixels directly into an independent Pix (8-bit for grayscale, otherwise 32-bit), converts other color spaces to sRGB, composites transparency over white, and transfers known horizontal and vertical resolution as DPI. The source remains unchanged and caller-owned; dispose the returned Pix. No PNG is created. `ProcessToPix` reports quality warnings via its optional logger but does not return structured quality diagnostics; use `Process` when those diagnostics or the PNG are needed.
+
+## Avoiding Tesseract thresholding
+
+Tesseract normally binarizes grayscale input itself for page segmentation. By default this package retains its existing grayscale processing. Set `OutputBinary = true` to output a 1-bit PNG or Pix, which Tesseract accepts without thresholding it again:
+
+```csharp
+var options = new PreprocessingOptions { OutputBinary = true };
+using var image = preprocessor.ProcessToPix(sourceBytes, options);
+using var page = engine.Process(image);
+```
+
+The final fixed 50% threshold runs after deskew and resizing, which can introduce gray pixels even after adaptive thresholding. Binary output also binarizes clean scans and can lose faint text or anti-aliased detail. Although Tesseract uses a binary image for page segmentation, its LSTM recognizer can also use the original grayscale image. Compare OCR results on representative documents. With the default `OutputBinary = false`, no final binary conversion is forced; the PNG encoder may still represent images containing only black and white as 1-bit. This option does not disable Tesseract's layout analysis, recognition or other internal processing, and no engine-wide settings are changed. Keep the 1-bit image intact when passing it to Tesseract; converting it back to grayscale causes Tesseract to threshold it again.
+
 ## Dependency injection
 
 Register the service once in your application. It is registered as a singleton, and repeated calls do not add duplicate registrations.
@@ -110,6 +134,7 @@ Pass a `PreprocessingOptions` instance to `Process` or `ProcessAsync`, or omit i
 | `DeskewThresholdPercentage` | `40.0` | ImageMagick threshold, as a percentage, passed to deskew. |
 | `BorderPaddingPixels` | `20` | White padding per edge after resizing, only without a fixed paper canvas; `0` disables it. |
 | `EnableShadowRemoval` | `true` | Apply background-based shadow removal on the adaptive cleanup path. |
+| `OutputBinary` | `false` | Produce 1-bit output using a final fixed 50% threshold so Tesseract skips its own thresholding. |
 
 ## Results and errors
 

@@ -41,6 +41,9 @@ namespace TesseractOCR.Pix;
 public sealed unsafe class Image : DisposableBase, IEquatable<Image>
 {
     #region Constants
+    /// <summary>
+    ///     Conversion factor from degrees to radians.
+    /// </summary>
     private const float Deg2Rad = (float)(Math.PI / 180.0);
 
     /// <summary>
@@ -78,7 +81,10 @@ public sealed unsafe class Image : DisposableBase, IEquatable<Image>
     #endregion
 
     #region Fields
-    private static readonly List<int> AllowedDepths = new() { 1, 2, 4, 8, 16, 32 };
+    /// <summary>
+    /// Specifies the supported image bit depths.
+    /// </summary>
+    private static readonly List<int> AllowedDepths = [1, 2, 4, 8, 16, 32];
 
     /// <summary>
     ///     Used to lookup <see cref="Image"/> formats by extension.
