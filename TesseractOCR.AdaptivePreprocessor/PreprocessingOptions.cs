@@ -28,6 +28,17 @@ public sealed class PreprocessingOptions
 {
     #region Properties
     /// <summary>
+    ///     Gets or sets the zone to crop in original source-image pixels before any preprocessing; null uses the entire image.
+    /// </summary>
+    /// <remarks>
+    ///     X/Y start at the top-left of the decoded source. Width and height must be positive and the zone must
+    ///     lie entirely inside that image. Coordinates depend on the source pixel resolution, not TargetResolution.
+    ///     For the same physical zone on a resampled scan, scale X, Y, width and height by new DPI / original DPI.
+    ///     Output and OCR coordinates are relative to the processed crop, not the original page.
+    /// </remarks>
+    public Rect? RegionOfInterest { get; set; }
+
+    /// <summary>
     ///     Gets or sets the output resolution; null preserves legacy width-based scaling.
     /// </summary>
     public OcrResolution? TargetResolution { get; set; } = OcrResolution.Dpi300;

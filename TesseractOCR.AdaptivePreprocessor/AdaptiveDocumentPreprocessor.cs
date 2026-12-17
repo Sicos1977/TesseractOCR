@@ -21,6 +21,7 @@
 
 using ImageMagick;
 using Microsoft.Extensions.Logging;
+using TesseractOCR.ImageMagick;
 
 namespace TesseractOCR.AdaptivePreprocessor;
 
@@ -54,6 +55,7 @@ public sealed class AdaptiveDocumentPreprocessor : IDocumentPreprocessor
         return ProcessCore(imageBytes, options, logger, (image, _, _, _, _, _, _, binary) =>
         {
             var pix = image.ToPix();
+
             if (!binary)
                 return pix;
 
@@ -81,6 +83,12 @@ public sealed class AdaptiveDocumentPreprocessor : IDocumentPreprocessor
         {
             using var image = new MagickImage(imageBytes);
             var sourceDpi = GetDpi(image);
+            if (options.RegionOfInterest is { } region)
+            {
+                CropRegion(image, region);
+                logger?.LogDebug("Cropped source image to zone X={X}, Y={Y}, Width={Width}, Height={Height}.",
+                    region.X1, region.Y1, region.Width, region.Height);
+            }
             image.ColorSpace = ColorSpace.Gray;
 
             var stats = image.Statistics().Composite();
@@ -145,6 +153,23 @@ public sealed class AdaptiveDocumentPreprocessor : IDocumentPreprocessor
     }
     #endregion
 
+    #region CropRegion
+    /// <summary>
+    ///     Validates and crops a zone in decoded source-image coordinates without clipping invalid bounds.
+    /// </summary>
+    private static void CropRegion(MagickImage image, Rect region)
+    {
+        if (region.X1 < 0 || region.Y1 < 0 || region.Width <= 0 || region.Height <= 0 ||
+            (long)region.X1 + region.Width > image.Width || (long)region.Y1 + region.Height > image.Height)
+            throw new ArgumentOutOfRangeException(nameof(PreprocessingOptions.RegionOfInterest),
+                "The region must have nonnegative X/Y, positive width/height, and lie entirely inside the source image.");
+
+        image.ResetPage();
+        image.Crop(new MagickGeometry(region.X1, region.Y1, (uint)region.Width, (uint)region.Height));
+        image.ResetPage();
+    }
+    #endregion
+
     #region ProcessAsync
     /// <summary>
     ///     Asynchronously reads an image stream before preprocessing it.
@@ -203,7 +228,9 @@ public sealed class AdaptiveDocumentPreprocessor : IDocumentPreprocessor
         }
 
         using var edgeCheck = processedImage.Clone();
-        edgeCheck.Resize(new Percentage(25));
+        var edgeWidth = Math.Max(1u, (uint)Math.Round(processedImage.Width * 0.25, MidpointRounding.AwayFromZero));
+        var edgeHeight = Math.Max(1u, (uint)Math.Round(processedImage.Height * 0.25, MidpointRounding.AwayFromZero));
+        edgeCheck.Resize(new MagickGeometry(edgeWidth, edgeHeight) { IgnoreAspectRatio = true });
         edgeCheck.Edge(1);
         var edgeStrength = edgeCheck.Statistics().Composite().StandardDeviation / Quantum.Max;
         if (edgeStrength < 0.08)
@@ -244,6 +271,7 @@ public sealed class AdaptiveDocumentPreprocessor : IDocumentPreprocessor
     private static double NormalizeResolution(MagickImage image, PreprocessingOptions options, double sourceDpi)
     {
         var scaleFactor = 1.0;
+
         if (options.TargetPaperFormat.HasValue)
         {
             var dimensions = PaperDimensionsHelper.GetDimensions(options.TargetPaperFormat.Value, options.Orientation, options.TargetResolution!.Value);
@@ -280,11 +308,9 @@ public sealed class AdaptiveDocumentPreprocessor : IDocumentPreprocessor
             // ReSharper restore CompareOfFloatsByEqualityOperator
         }
 
-        if (options.TargetResolution.HasValue)
-        {
-            var dpi = (int)options.TargetResolution.Value;
-            image.Density = new Density(dpi, dpi, DensityUnit.PixelsPerInch);
-        }
+        if (!options.TargetResolution.HasValue) return scaleFactor;
+        var dpi = (int)options.TargetResolution.Value;
+        image.Density = new Density(dpi, dpi, DensityUnit.PixelsPerInch);
 
         return scaleFactor;
     }

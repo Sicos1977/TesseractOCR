@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>netstandard2.0;netstandard2.1</TargetFrameworks>
+    <LangVersion>13.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+    <PackageId>TesseractOCR.SkiaSharp</PackageId>
+    <Version>1.0.5</Version>
+    <Authors>Kees van Spelde</Authors>
+    <Copyright>Copyright 2021-2027 Kees van Spelde</Copyright>
+    <Description>Optional bidirectional SkiaSharp SKBitmap and Leptonica Pix image conversion extensions for TesseractOCR, without PDF dependencies, intermediate files or image encoding.</Description>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/Sicos1977/TesseractOCR</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/Sicos1977/TesseractOCR</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageTags>Tesseract OCR SkiaSharp SKBitmap Pix</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>ocr.png</PackageIcon>
+    <PackageReleaseNotes>Initial bidirectional SKBitmap and Pix conversion extensions.</PackageReleaseNotes>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\TesseractOCR\TesseractOCR.csproj" />
+    <PackageReference Include="SkiaSharp" Version="4.159.0" />
+    <Compile Include="..\Shared\PixPixelReader.cs" Link="Internal\PixPixelReader.cs" />
+    <None Include="README.md" Pack="true" PackagePath="\" />
+    <None Include="..\TesseractOCR\ocr.png" Pack="true" PackagePath="\" />
+  </ItemGroup>
+</Project>

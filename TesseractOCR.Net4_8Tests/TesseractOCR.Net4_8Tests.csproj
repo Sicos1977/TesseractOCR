@@ -210,6 +210,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\TesseractOCR\TesseractOCR.csproj" />
+    <ProjectReference Include="..\TesseractOCR.Drawing\TesseractOCR.Drawing.csproj" />
+    <Reference Include="System.Drawing" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,6 +1,31 @@
 # Optional extension packages
 
-This page documents the extension methods provided by the optional barcode, checkbox and PDF packages. They are separate from the `TesseractOCR` core package: add only the packages needed by your application. The barcode reader uses managed ZXing.Net; it does not add native barcode binaries.
+This page documents the extension methods provided by the optional Drawing, ImageMagick, SkiaSharp, barcode, checkbox and PDF packages. They are separate from the `TesseractOCR` core package: add only the packages needed by your application. The barcode reader uses managed ZXing.Net; it does not add native barcode binaries.
+
+## ImageMagick and SkiaSharp image bridges
+
+For Magick.NET Q8 images, install `TesseractOCR.ImageMagick` and import `TesseractOCR.ImageMagick`: `magickImage.ToPix()` and `pix.ToMagickImage()` convert both ways. For SKBitmap, install `TesseractOCR.SkiaSharp` and import `TesseractOCR.SkiaSharp`: `bitmap.ToPix(dpi: 300)` and `pix.ToSKBitmap()` convert both ways. Both packages target .NET Standard 2.0 and 2.1 without PDF or preprocessing dependencies.
+
+All results are independent, caller-owned disposable copies. Incoming transparency is composited on white; reverse conversion is opaque. See the [image conversion guide](image-conversions.md) for a package-selection table, examples, pixel formats, DPI and native deployment requirements. `MagickImageExtensions` moved from AdaptivePreprocessor into the ImageMagick bridge; update imports to `TesseractOCR.ImageMagick`. AdaptivePreprocessor depends on the bridge transitively.
+
+## Windows Bitmap extensions
+
+`TesseractOCR.Drawing` targets .NET Framework 4.8, .NET Standard 2.0 and .NET Standard 2.1. All targets remain Windows-only; .NET Standard specifies API compatibility, not operating-system support. Consuming applications must satisfy the runtime requirements of the resolved dependencies.
+
+```powershell
+dotnet add package TesseractOCR.Drawing
+```
+
+```csharp
+using System.Drawing;
+using TesseractOCR.Drawing;
+
+using var bitmap = new Bitmap(@"C:\scans\invoice.bmp");
+using var image = bitmap.ToPix();
+using var result = image.ToBitmap();
+```
+
+Both methods copy pixels directly without image encoding and return independent, caller-owned disposable images. The source remains unchanged and is not disposed. `ToPix` accepts 1/4/8-bit indexed and 24/32-bit RGB/ARGB/PARGB bitmaps, expands palettes to 32-bit RGB, and composites transparency over white for OCR. `ToBitmap` accepts all Pix depths (1/2/4/8/16/32), including colormaps, and returns an opaque 32-bit RGB bitmap; Pix alpha is ignored. DPI is copied where known, rounded to whole DPI for Pix. Other metadata is not copied. This package works only on Windows and does not add System.Drawing dependencies to the core package. See the [package guide](https://github.com/Sicos1977/TesseractOCR/tree/master/TesseractOCR.Drawing) for format, metadata and platform details.
 
 ## Checkbox extensions
 
@@ -36,7 +61,7 @@ var barcodes = image.ReadBarcodes(options, formats: null);
 var result = engine.ProcessWithBarcodes(image, options, formats: null);
 ```
 
-These settings reproduce DocumentServices; all remaining options default to false. The default options instead retain the original API's automatic rotation and ZXing's extended and relaxed Code 39 modes. See the [barcode package guide](../TesseractOCR.Barcodes/README.md) for all options and important limitations of pure symbols, MSI and rotated result coordinates. Each `BarcodeResult` contains:
+These settings reproduce DocumentServices; all remaining options default to false. The default options instead retain the original API's automatic rotation and ZXing's extended and relaxed Code 39 modes. See the [barcode package guide](https://github.com/Sicos1977/TesseractOCR/tree/master/TesseractOCR.Barcodes) for all options and important limitations of pure symbols, MSI and rotated result coordinates. Each `BarcodeResult` contains:
 
 - `Text`: the decoded value.
 - `Format`: the ZXing `BarcodeFormat`.
@@ -160,4 +185,4 @@ Each `HocrPdfPage` retains a reference to the caller's Pix image or encoded byte
 
 For each page, SkiaSharp draws the original-color image first. The renderer then reads hOCR `ocrx_word` elements and their `bbox` values. It maps those coordinates from the `ocr_page` bounding box to the PDF page, measures each word, horizontally scales its font to the word-box width, and draws it using `SKColors.Transparent`. The text remains selectable and searchable without obscuring the color image. Words without valid bounding boxes are reported as malformed hOCR; zero-sized boxes are skipped. The hOCR document must be well-formed XML and contain an `ocr_page`.
 
-For a complete feature overview, see the [repository README](https://github.com/Sicos1977/TesseractOCR/blob/master/README.md#read-barcodes-and-create-full-color-searchable-pdfs). API reference pages are generated for the core `TesseractOCR` project; the optional-package extension API is described here and in each package's README.
+For a complete feature overview, see the [repository README](https://github.com/Sicos1977/TesseractOCR/blob/master/README.md#read-barcodes-and-create-full-color-searchable-pdfs). API reference pages are generated for the core `TesseractOCR` project and the ImageMagick and SkiaSharp image bridges; other optional-package APIs are described here and in each package's README.

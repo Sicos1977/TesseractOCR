@@ -35,10 +35,13 @@
   <Project Path="TesseractOCR.Barcodes/TesseractOCR.Barcodes.csproj" />
   <Project Path="TesseractOCR.CheckBoxes.Tests/TesseractOCR.CheckBoxes.Tests.csproj" />
   <Project Path="TesseractOCR.CheckBoxes/TesseractOCR.CheckBoxes.csproj" />
+  <Project Path="TesseractOCR.Drawing/TesseractOCR.Drawing.csproj" />
+  <Project Path="TesseractOCR.ImageMagick/TesseractOCR.ImageMagick.csproj" />
   <Project Path="TesseractOCR.Net10Tests/TesseractOCR.Net10Tests.csproj" />
   <Project Path="TesseractOCR.Net4_8Tests/TesseractOCR.Net4_8Tests.csproj" />
+  <Project Path="TesseractOCR.SkiaSharp/TesseractOCR.SkiaSharp.csproj" />
   <Project Path="TesseractOCR/TesseractOCR.csproj" />
-  <Project Path="TesseractOCR.AdaptivePreprocessor/TesseractOCR.AdaptivePreprocessor.csproj" DisplayName="TesseractOCR.AdaptivePreprocessor" />
+  <Project Path="TesseractOCR.AdaptivePreprocessor/TesseractOCR.AdaptivePreprocessor.csproj" />
   <Project Path="TesseractOCR.Pdf.Tests/TesseractOCR.Pdf.Tests.csproj" />
   <Project Path="TesseractOCR.Pdf.ImageMagick.Test/TesseractOCR.Pdf.ImageMagick.Test.csproj" />
   <Project Path="TesseractOCR.Pdf.ImageMagick/TesseractOCR.Pdf.ImageMagick.csproj" />

@@ -8,9 +8,9 @@
     <Nullable>enable</Nullable>
     <PackageId>TesseractOCR.AdaptivePreprocessor</PackageId>
     <RootNamespace>TesseractOCR.AdaptivePreprocessor</RootNamespace>
-    <Version>1.0.4</Version>
+    <Version>1.0.5</Version>
     <Description>Optional image preprocessing for OCR pipelines with Magick.NET.</Description>
-    <PackageReleaseNotes>Added direct Magick.NET to Pix conversion and preprocessing without PNG encoding. Added optional 1-bit output to avoid repeated thresholding by Tesseract; existing grayscale processing remains the default.</PackageReleaseNotes>
+    <PackageReleaseNotes>Moved MagickImageExtensions to the standalone TesseractOCR.ImageMagick dependency, with bidirectional Pix conversion. Import TesseractOCR.ImageMagick for direct conversions. ProcessToPix behavior is unchanged.</PackageReleaseNotes>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
     <Authors>Kees van Spelde</Authors>
@@ -23,7 +23,7 @@
   <ItemGroup>
     <None Include="README.md" Pack="true" PackagePath="\" />
     <ProjectReference Include="..\TesseractOCR\TesseractOCR.csproj" />
-    <PackageReference Include="Magick.NET-Q8-AnyCPU" Version="15.1.2" />
+    <ProjectReference Include="..\TesseractOCR.ImageMagick\TesseractOCR.ImageMagick.csproj" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.1" />
     <None Include="..\TesseractOCR\ocr.png" Pack="true" PackagePath="\" />

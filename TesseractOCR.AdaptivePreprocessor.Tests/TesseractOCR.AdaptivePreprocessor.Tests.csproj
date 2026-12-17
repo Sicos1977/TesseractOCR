@@ -5,6 +5,7 @@
     <RootNamespace>TesseractOCR.AdaptivePreprocessor.Tests</RootNamespace>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 
@@ -22,6 +23,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\TesseractOCR.AdaptivePreprocessor\TesseractOCR.AdaptivePreprocessor.csproj" />
+    <ProjectReference Include="..\TesseractOCR.ImageMagick\TesseractOCR.ImageMagick.csproj" />
+    <ProjectReference Include="..\TesseractOCR.SkiaSharp\TesseractOCR.SkiaSharp.csproj" />
     <None Include="..\TesseractOCR.Tests\tessdata\eng.traineddata" Link="tessdata\eng.traineddata" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\TesseractOCR.Tests\Data\Ocr\PSM_SingleLine.png" Link="Data\PSM_SingleLine.png" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

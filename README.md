@@ -21,11 +21,57 @@ With **TesseractOCR**, you get the latest **Tesseract 5.5.5** and **Leptonica 1.
 
 ## Install and prepare language data
 
+### Which package do I need?
+
+| What you want to do | Install | Namespace / entry point |
+| --- | --- | --- |
+| Recognize image files or encoded bytes | `TesseractOCR` + a `TesseractOCR.Languages.*` package | `TesseractOCR`, `TesseractOCR.Pix`: `Engine.Process`, `Image.LoadFromFile` / `LoadFromMemory` |
+| Convert Windows System.Drawing.Bitmap to/from Pix | [TesseractOCR.Drawing](TesseractOCR.Drawing/README.md) | `TesseractOCR.Drawing`: `ToPix()` / `ToBitmap()` |
+| Convert Magick.NET Q8 images to/from Pix | [TesseractOCR.ImageMagick](TesseractOCR.ImageMagick/README.md) | `TesseractOCR.ImageMagick`: `ToPix()` / `ToMagickImage()` |
+| Convert SkiaSharp SKBitmap to/from Pix | [TesseractOCR.SkiaSharp](TesseractOCR.SkiaSharp/README.md) | `TesseractOCR.SkiaSharp`: `ToPix(dpi: 300)` / `ToSKBitmap()` |
+| Automatically clean up images or select a zone before OCR | [TesseractOCR.AdaptivePreprocessor](TesseractOCR.AdaptivePreprocessor/README.md) | `TesseractOCR.AdaptivePreprocessor`: `Process` / `ProcessToPix`, optional `RegionOfInterest`; includes the ImageMagick bridge |
+| Recognize PDF input / create full-color searchable PDFs | [TesseractOCR.Pdf.SkiaSharp](TesseractOCR.Pdf.SkiaSharp/README.md) | `TesseractOCR.Pdf.SkiaSharp`: `ProcessPdf` / `HocrPdfRenderer` |
+| Recognize PDF input using ImageMagick and separately installed Ghostscript | [TesseractOCR.Pdf.ImageMagick](TesseractOCR.Pdf.ImageMagick/README.md) | `TesseractOCR.Pdf.ImageMagick`: `ProcessPdf` |
+| Read and mask barcodes | [TesseractOCR.Barcodes](TesseractOCR.Barcodes/README.md) | `TesseractOCR.Barcodes`: `ReadBarcodes` / `MaskBarcodes` |
+| Detect checkboxes | [TesseractOCR.CheckBoxes](TesseractOCR.CheckBoxes/README.md) | `TesseractOCR.CheckBoxes`: `ReadCheckBoxes`; review model licensing |
+
+Optional packages bring the core and their backend dependencies transitively; installing the core alone does not activate integrations. Conversion does not require trained language data, but OCR does. Deploy the OCR and chosen image backend's native runtimes for your OS/architecture. See the [image conversion guide](https://sicos1977.github.io/TesseractOCR/image-conversions.html) for pixel formats, resource ownership and platform details.
+
 Install the NuGet package:
 
 ```powershell
 dotnet add package TesseractOCR
 ```
+
+For **Windows-only** `System.Drawing.Bitmap` support, install [TesseractOCR.Drawing](TesseractOCR.Drawing/README.md). Import `TesseractOCR.Drawing` and use `bitmap.ToPix()` or `image.ToBitmap()` to create independent disposable copies without image encoding. Transparency is composited over white for OCR; returned bitmaps are opaque. The package targets .NET Framework 4.8, .NET Standard 2.0 and .NET Standard 2.1 without adding System.Drawing to the core package. The .NET Standard targets remain Windows-only; consuming applications must satisfy the resolved dependencies' runtime requirements.
+
+```powershell
+dotnet add package TesseractOCR.Drawing
+```
+
+For **Magick.NET Q8** or **SkiaSharp SKBitmap** interoperability, choose the corresponding lightweight bridge. Both target .NET Standard 2.0 and 2.1 and support both directions without PDF or preprocessing dependencies:
+
+```powershell
+dotnet add package TesseractOCR.ImageMagick
+# Or, for SkiaSharp:
+dotnet add package TesseractOCR.SkiaSharp
+```
+
+```csharp
+// ImageMagick bridge:
+using TesseractOCR.ImageMagick;
+using var pix = magickImage.ToPix();
+using var magickCopy = pix.ToMagickImage();
+```
+
+```csharp
+// SkiaSharp bridge:
+using TesseractOCR.SkiaSharp;
+using var pix = skBitmap.ToPix(dpi: 300);
+using var skiaCopy = pix.ToSKBitmap();
+```
+
+Results are independent caller-owned disposable copies. Incoming transparency is composited over white; reverse conversion is opaque and ignores Pix alpha. ImageMagick transfers known DPI; SKBitmap cannot retain DPI. Native platform support depends on the selected backend. AdaptivePreprocessor includes the ImageMagick bridge transitively; direct `MagickImageExtensions` calls now require the `TesseractOCR.ImageMagick` namespace instead of `TesseractOCR.AdaptivePreprocessor`.
 
 Barcode detection is available as a separate optional package and does not add dependencies to `TesseractOCR`:
 
@@ -484,7 +530,7 @@ Tesseract uses the bundled Leptonica 1.87.0 library to read images. Supported fo
 - WebP (libwebp)
 - BMP and PNM
 
-Images are loaded through the library's Leptonica-backed `Pix.Image` API. `System.Drawing.Image` is not supported; using Leptonica keeps image loading cross-platform. To save a WebP image, specify the format explicitly: `image.Save("output.webp", ImageFormat.WebP)` (`ImageFormat` is in `TesseractOCR.Enums`).
+The core loads images through Leptonica-backed `Pix.Image`, keeping image loading independent of System.Drawing. Use the optional Drawing, ImageMagick or SkiaSharp bridge above to convert an existing image object to/from Pix; the core does not accept those backend objects directly. To save a WebP image, specify the format explicitly: `image.Save("output.webp", ImageFormat.WebP)` (`ImageFormat` is in `TesseractOCR.Enums`).
 
 Logging
 =======

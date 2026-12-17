@@ -9,7 +9,7 @@ dotnet add package TesseractOCR.AdaptivePreprocessor
 dotnet add package TesseractOCR.Languages.English
 ```
 
-The package targets .NET Standard 2.0 and .NET Standard 2.1, and adds Magick.NET and TesseractOCR as package dependencies. All public types and dependency-injection extensions use the `TesseractOCR.AdaptivePreprocessor` namespace.
+The package targets .NET Standard 2.0 and .NET Standard 2.1, and depends on `TesseractOCR.ImageMagick`, which supplies Magick.NET Q8 and TesseractOCR transitively. Preprocessing types and dependency-injection extensions use `TesseractOCR.AdaptivePreprocessor`; direct image conversion extensions now use `TesseractOCR.ImageMagick`.
 
 ## Preprocess and recognize an image
 
@@ -49,7 +49,61 @@ using var image = preprocessor.ProcessToPix(sourceBytes);
 using var page = engine.Process(image);
 ```
 
-Alternatively, convert an existing Magick.NET Q8 image using `using var image = magickImage.ToPix();` with `using TesseractOCR.AdaptivePreprocessor;`. The conversion copies pixels directly into an independent Pix (8-bit for grayscale, otherwise 32-bit), converts other color spaces to sRGB, composites transparency over white, and transfers known horizontal and vertical resolution as DPI. The source remains unchanged and caller-owned; dispose the returned Pix. No PNG is created. `ProcessToPix` reports quality warnings via its optional logger but does not return structured quality diagnostics; use `Process` when those diagnostics or the PNG are needed.
+Alternatively, convert an existing Magick.NET Q8 image using `using var image = magickImage.ToPix();` with **`using TesseractOCR.ImageMagick;`**. `MagickImageExtensions` has moved to that standalone package and namespace; update old imports and fully qualified/static references. AdaptivePreprocessor includes the bridge transitively, so no additional installation is needed. Use `using var magickCopy = image.ToMagickImage();` for the reverse conversion. See the [bridge guide](../TesseractOCR.ImageMagick/README.md).
+
+The conversion to Pix copies pixels directly into an independent image (8-bit for grayscale, otherwise 32-bit), converts other color spaces to sRGB, composites transparency over white, and transfers known horizontal and vertical resolution as DPI. The reverse conversion returns opaque RGB and ignores Pix alpha. The source remains unchanged and caller-owned; dispose the result. No PNG is created. `ProcessToPix` reports quality warnings via its optional logger but does not return structured quality diagnostics; use `Process` when those diagnostics or the PNG are needed.
+
+## Recognize only a zone (region of interest)
+
+Set `RegionOfInterest` to a `TesseractOCR.Rect(x, y, width, height)` in **pixels
+of the original decoded input**, measured from its top-left corner. Null (the
+default) processes the whole image. The zone must have nonnegative X/Y,
+positive width/height, and lie entirely within the source image; invalid zones
+throw `ArgumentOutOfRangeException` rather than being clipped silently.
+
+```csharp
+using TesseractOCR;
+using TesseractOCR.AdaptivePreprocessor;
+
+var options = new PreprocessingOptions
+{
+    RegionOfInterest = new Rect(72, 144, 216, 72), // Source pixels, not millimeters.
+    TargetResolution = OcrResolution.Dpi300
+};
+var preprocessor = new AdaptiveDocumentPreprocessor();
+using var zoneImage = preprocessor.ProcessToPix(sourceBytes, options);
+using var page = engine.Process(zoneImage);
+Console.WriteLine(page.Text);
+```
+
+The preprocessor does not run OCR itself: it crops the source **before**
+brightness/contrast analysis, cleanup, deskew, resizing, paper fitting and border
+padding. Only that cropped content is passed to the OCR engine above. The same
+option works with `Process`, `ProcessAsync` and `ProcessToPix`. Source bytes are
+unchanged. Output size, quality diagnostics and OCR coordinates describe the
+**processed crop**, not the original page. Deskew, scaling, trimming, padding
+and canvas placement can change its coordinates; no source-to-output transform
+is returned. A selected paper format fits the cropped zone onto that canvas.
+
+### Zone coordinates depend on resolution
+
+**X, Y, width and height are all pixel measurements.** For the same physical
+area on scans at different resolutions, all four values change. For an image
+actually resampled from 72 to 300 DPI, multiply each by `300.0 / 72` (about
+4.1667). For example, `(72, 144, 216, 72)` at 72 DPI becomes
+`(300, 600, 900, 300)` at 300 DPI. For dimensions in millimeters, use
+`pixels = millimeters / 25.4 * dpi` on the corresponding axis.
+
+`RegionOfInterest` always uses the **input** image's coordinates: when the
+preprocessor itself upscales a 72-DPI input to 300 DPI, supply the 72-DPI zone;
+the crop is performed first. If the input was already resampled to 300 DPI,
+supply the 300-DPI zone instead. Changing only DPI metadata without resampling
+pixels does **not** change pixel coordinates. For anisotropic scaling, use the
+horizontal factor for X/width and the vertical factor for Y/height. When
+converting fractional coordinates, round the left/top edges down and the
+right/bottom edges up, then validate the resulting rectangle against the actual
+input pixel dimensions. Rotation, differing margins and scanning offsets need
+additional registration; DPI scaling alone cannot account for them.
 
 ## Avoiding Tesseract thresholding
 
@@ -90,7 +144,7 @@ var result = await preprocessor.ProcessAsync(stream);
 
 ## Processing pipeline
 
-The preprocessor converts the input to grayscale and measures brightness and contrast. Low-contrast or dark images take the adaptive cleanup path: optional background-based shadow removal, despeckling, normalization and adaptive thresholding. Other images are normalized without binarization to retain anti-aliased text. Deskew runs before any resizing or canvas positioning. Completely uniform sources skip adaptive cleanup and deskew, which cannot recover content from zero contrast and could introduce artificial edges. Temporary Magick.NET images, including the shadow-removal background copy, are disposed after processing.
+The preprocessor first crops `RegionOfInterest` when set, then converts the remaining image to grayscale and measures brightness and contrast. Low-contrast or dark images take the adaptive cleanup path: optional background-based shadow removal, despeckling, normalization and adaptive thresholding. Other images are normalized without binarization to retain anti-aliased text. Deskew runs before any resizing or canvas positioning. Completely uniform sources skip adaptive cleanup and deskew, which cannot recover content from zero contrast and could introduce artificial edges. Temporary Magick.NET images, including the shadow-removal background copy, are disposed after processing.
 
 By default, the output resolution is 300 DPI. Without a fixed paper format, images with valid horizontal resolution metadata are resized by `targetDpi / sourceDpi`, allowing both enlargement and reduction. Differences of at most 5% update the metadata without resampling. Pixels-per-centimeter metadata is converted to DPI before calculating the factor; unspecified density units count as missing metadata.
 
@@ -122,6 +176,7 @@ Pass a `PreprocessingOptions` instance to `Process` or `ProcessAsync`, or omit i
 
 | Option | Default | Description |
 | --- | ---: | --- |
+| `RegionOfInterest` | `null` | Optional `Rect(x, y, width, height)` in original source pixels; cropped before all preprocessing. Must lie entirely inside the source. |
 | `TargetResolution` | `Dpi300` | Target DPI for resizing and metadata; null selects legacy enlargement. |
 | `TargetPaperFormat` | `null` | Optional exact paper canvas; requires a target resolution. |
 | `Orientation` | `Portrait` | Portrait or landscape paper canvas. |

@@ -8,6 +8,18 @@
           "files": [
             "TesseractOCR.csproj"
           ]
+        },
+        {
+          "src": "../TesseractOCR.ImageMagick",
+          "files": [
+            "TesseractOCR.ImageMagick.csproj"
+          ]
+        },
+        {
+          "src": "../TesseractOCR.SkiaSharp",
+          "files": [
+            "TesseractOCR.SkiaSharp.csproj"
+          ]
         }
       ],
       "dest": "api"

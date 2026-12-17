@@ -36,7 +36,7 @@ Download trained language files from [tessdata](https://github.com/tesseract-ocr
 
 ## Optional extensions
 
-Optional packages add barcode recognition, barcode-aware hOCR, PDF input, and full-color searchable PDF output without adding those dependencies to the `TesseractOCR` core package. The [optional extensions guide](extensions.md) documents these extension methods, their overloads, how pixel and hOCR data flows through the workflow, and image/stream ownership.
+Optional packages add Bitmap/Pix (`TesseractOCR.Drawing`, Windows-only), Magick.NET/Pix (`TesseractOCR.ImageMagick`) and SKBitmap/Pix (`TesseractOCR.SkiaSharp`) conversion, barcode recognition, barcode-aware hOCR, PDF input, and full-color searchable PDF output without adding those dependencies to the core. Start with the [image conversion and package-selection guide](image-conversions.md) to choose the integration you need. The [optional extensions guide](extensions.md) documents barcode and PDF workflows and image/stream ownership.
 
 For adaptive Magick.NET image preprocessing, see the [image preprocessing guide](adaptive-preprocessor.md). It covers grayscale cleanup, deskew, resolution normalization, standard paper canvases and alignment, ROI considerations, quality warnings, and application-controlled fallback to the original image.
 
@@ -85,11 +85,11 @@ Use `AggregateResult` to send pages to multiple renderers in a single processing
 
 ## Build the documentation site
 
-Install the [DocFX command-line tool](https://dotnet.github.io/docfx/) and run `build.bat` from the solution-level `Docs` directory. The script generates API metadata from `TesseractOCR/TesseractOCR.csproj` and builds the site into `Docs/_site`. Run `serve.bat` to preview the generated site locally.
+Install the [DocFX command-line tool](https://dotnet.github.io/docfx/) and run `build.bat` from the solution-level `Docs` directory. The script generates API metadata from the core, ImageMagick and SkiaSharp bridge projects and builds the site into `Docs/_site`. Run `serve.bat` to preview the generated site locally.
 
 The GitHub Pages workflow builds and publishes the site on pushes to `master` and can also be run manually. In the repository's Pages settings, set the build and deployment source to **GitHub Actions**.
 
-The API metadata job currently generates reference pages from the core `TesseractOCR` project. Optional packages and their APIs are documented in the [optional extensions guide](extensions.md) and [adaptive image preprocessing guide](adaptive-preprocessor.md).
+The API metadata job generates reference pages from the core `TesseractOCR`, `TesseractOCR.ImageMagick` and `TesseractOCR.SkiaSharp` projects. See the [image conversion guide](image-conversions.md), [optional extensions guide](extensions.md) and [adaptive image preprocessing guide](adaptive-preprocessor.md) for installation, deployment and usage.
 
 ## API reference
 

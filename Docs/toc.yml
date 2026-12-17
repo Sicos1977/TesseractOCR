@@ -1,5 +1,7 @@
 - name: Home
   href: index.md
+- name: Image conversion and package selection
+  href: image-conversions.md
 - name: Optional extensions
   href: extensions.md
 - name: Adaptive image preprocessing

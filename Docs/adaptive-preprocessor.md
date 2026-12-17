@@ -9,7 +9,7 @@ dotnet add package TesseractOCR.AdaptivePreprocessor
 dotnet add package TesseractOCR.Languages.English
 ```
 
-The package targets .NET Standard 2.0 and .NET Standard 2.1. It brings Magick.NET and TesseractOCR in as package dependencies. Install trained language data separately, as described in [Get started](index.md#get-started).
+The package targets .NET Standard 2.0 and .NET Standard 2.1. It depends on `TesseractOCR.ImageMagick`, which supplies Magick.NET Q8 and TesseractOCR transitively. Install trained language data separately, as described in [Get started](index.md#get-started).
 
 ## Preprocess and recognize an image
 
@@ -39,6 +39,69 @@ Console.WriteLine(page.Text);
 
 The input can be supplied as encoded `byte[]` data or a readable `Stream`. `ProcessedImageBytes` is always lossless PNG, whatever the input format. The example owns and disposes the `Pix.Image`, OCR engine and page; input bytes remain caller-owned.
 
+## Direct Pix conversion
+
+Use `using var image = preprocessor.ProcessToPix(sourceBytes);` to avoid PNG encoding and decoding. Its existing preprocessing and optional binary-output behavior are unchanged.
+
+For direct conversion of existing Magick.NET Q8 images, import **`TesseractOCR.ImageMagick`** and use `magickImage.ToPix()` or `pix.ToMagickImage()`. `MagickImageExtensions` has moved out of the preprocessing namespace; update old imports and fully qualified/static references. The bridge is installed transitively. See the [image conversion guide](image-conversions.md) for both directions, alpha, DPI and ownership rules.
+
+## Recognize only a zone (region of interest)
+
+Use `PreprocessingOptions.RegionOfInterest` to select a
+`TesseractOCR.Rect(x, y, width, height)` in **original input-image pixels**.
+The origin is the top-left of the decoded source. Null processes the entire
+image. X/Y must be nonnegative, width/height positive, and the zone must lie
+entirely inside the source; otherwise `ArgumentOutOfRangeException` is thrown.
+Zones are never clipped silently.
+
+```csharp
+using TesseractOCR;
+using TesseractOCR.AdaptivePreprocessor;
+
+var options = new PreprocessingOptions
+{
+    RegionOfInterest = new Rect(72, 144, 216, 72),
+    TargetResolution = OcrResolution.Dpi300
+};
+var preprocessor = new AdaptiveDocumentPreprocessor();
+using var zoneImage = preprocessor.ProcessToPix(sourceBytes, options);
+using var page = engine.Process(zoneImage);
+Console.WriteLine(page.Text);
+```
+
+The preprocessor crops **before** statistics, cleanup, deskew, resizing, paper
+fitting and border padding. It does not recognize text itself: the OCR engine
+receives only the processed zone in the example. This option also works with
+`Process` and `ProcessAsync`. Source bytes stay unchanged. Output dimensions,
+quality diagnostics and OCR coordinates refer to the processed crop, not the
+original page. Paper fitting fits the zone, not the whole source page. Later
+deskew, trimming, scaling, padding and canvas positioning can move the content;
+no source-to-output coordinate transform is returned.
+
+### Resolution and zone coordinates
+
+**X, Y, width and height all depend on the image's pixel resolution.** For the
+same physical zone on an image actually resampled from 72 to 300 DPI, scale
+all four values by `300.0 / 72` (approximately 4.1667):
+
+| Scan resolution | X | Y | Width | Height |
+| --- | ---: | ---: | ---: | ---: |
+| 72 DPI | 72 | 144 | 216 | 72 |
+| 300 DPI | 300 | 600 | 900 | 300 |
+
+Use the coordinates of the **input** image, not `TargetResolution`. If the
+preprocessor upscales a 72-DPI scan to 300 DPI, pass the 72-DPI rectangle;
+it crops before upscaling. Only when the input has already been resampled to
+300 DPI should you pass the 300-DPI rectangle. Updating DPI metadata alone
+without changing pixels does **not** change pixel coordinates.
+
+For physical measurements, `pixels = millimeters / 25.4 * dpi`. If the two
+axes have different scale factors, apply the horizontal factor to X/width and
+the vertical factor to Y/height. For fractional results, round left/top down
+and right/bottom up, then validate against the actual source width/height.
+Different scan offsets, rotation, margins or prior cropping require additional
+registration; resolution conversion alone cannot correct them.
+
 ## Dependency injection
 
 Import `TesseractOCR.AdaptivePreprocessor` and register the service using the `IServiceCollection` extension. Registration is singleton and repeated calls do not add duplicate preprocessor registrations.
@@ -57,7 +120,7 @@ var preprocessor = provider.GetRequiredService<IDocumentPreprocessor>();
 
 The processing steps are:
 
-1. Convert to grayscale and measure normalized image brightness and contrast.
+1. Crop the original source to `RegionOfInterest` when set, then convert to grayscale and measure normalized image brightness and contrast within that zone.
 2. For images below the configured brightness or contrast thresholds, optionally estimate and divide out a blurred background, then despeckle, normalize and apply adaptive thresholding. Other images are normalized without binarization to retain anti-aliased text.
 3. Deskew before resizing or positioning. Completely uniform images skip adaptive cleanup and deskew because there is no image detail to recover; processing them could invent edges.
 4. Normalize resolution or fit the image proportionally onto a paper canvas.
@@ -101,6 +164,7 @@ Pass `PreprocessingOptions` to `Process` or `ProcessAsync`, or omit it to use th
 
 | Option | Default | Description |
 | --- | ---: | --- |
+| `RegionOfInterest` | `null` | Optional `Rect(x, y, width, height)` in original source pixels; cropped before preprocessing. Must lie entirely inside the source. |
 | `TargetResolution` | `Dpi300` | Target DPI and output density metadata. `null` disables DPI normalization and reduction. |
 | `TargetPaperFormat` | `null` | Optional exact output paper canvas; requires a target resolution. |
 | `Orientation` | `Portrait` | Portrait or landscape paper canvas. |

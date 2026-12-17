@@ -22,6 +22,7 @@
 using System.Runtime.InteropServices;
 using ImageMagick;
 using ImageMagick.Drawing;
+using TesseractOCR.ImageMagick;
 using TesseractOCR.Pix;
 
 namespace TesseractOCR.AdaptivePreprocessor.Tests;
