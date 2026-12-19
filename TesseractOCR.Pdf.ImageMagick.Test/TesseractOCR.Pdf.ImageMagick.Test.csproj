@@ -14,7 +14,7 @@
     <PackageReference Include="MSTest.TestAdapter" Version="4.5.3" />
     <PackageReference Include="MSTest.TestFramework" Version="4.5.3" />
     <ProjectReference Include="..\TesseractOCR.Pdf.ImageMagick\TesseractOCR.Pdf.ImageMagick.csproj" />
-    <PackageReference Include="PDFtoImage" Version="6.0.0" />
+    <PackageReference Include="PDFtoImage" Version="6.1.0" />
     <Compile Include="..\TesseractOCR.Pdf.Tests\PdfTests.cs" Link="PdfTests.cs" />
     <None Include="..\TesseractOCR.Tests\tessdata\eng.traineddata" Link="tessdata\eng.traineddata" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

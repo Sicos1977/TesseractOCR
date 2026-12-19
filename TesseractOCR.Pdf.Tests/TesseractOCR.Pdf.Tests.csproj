@@ -12,6 +12,7 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageReference Include="MSTest.TestAdapter" Version="4.5.3" />
     <PackageReference Include="MSTest.TestFramework" Version="4.5.3" />
+    <ProjectReference Include="..\TesseractOCR.Pdf.SkiaSharp.Test\TesseractOCR.Pdf.SkiaSharp.Test.csproj" />
     <ProjectReference Include="..\TesseractOCR.Pdf.SkiaSharp\TesseractOCR.Pdf.SkiaSharp.csproj" />
     <None Include="..\TesseractOCR.Tests\tessdata\eng.traineddata" Link="tessdata\eng.traineddata" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
