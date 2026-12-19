@@ -101,11 +101,11 @@ Tesseract also needs trained language data. Choose one of these options:
   dotnet add package TesseractOCR.Languages.English
   ```
 
-  In projects using PackageReference, the language package copies its model to `tessdata` in the build and publish output. Pass `Path.Combine(AppContext.BaseDirectory, "tessdata")` as the engine data path. These packages contain `tessdata_fast` models and support the LSTM engine only, not the legacy engine. The `TesseractOCR.Languages.Osd` package supplies orientation and script detection data, not a recognition language.
+  In projects using PackageReference, the language package copies its model to `tessdata` in the build and publish output. Pass `Path.Combine(AppContext.BaseDirectory, "tessdata")` as the engine data path. The default `TesseractOCR.Languages.English` package contains a `tessdata_fast` model; the `TesseractOCR.Languages.Best.English` package contains a `tessdata_best` model. Both support the LSTM engine only, not the legacy engine. The `TesseractOCR.Languages.Osd` and `TesseractOCR.Languages.Best.Osd` packages supply orientation and script detection data, not a recognition language.
 
   To use another output location, set `TesseractOCRLanguageDataDirectory` in `Directory.Build.props` before NuGet imports the package, and update the engine data path accordingly. The property is relative to the build and publish output directories; see the language package README for an example.
 
-- **Manual download:** Download the required `.traineddata` files from Tesseract's [tessdata](https://github.com/tesseract-ocr/tessdata) or [tessdata_fast](https://github.com/tesseract-ocr/tessdata_fast) repository, place them in a directory such as `tessdata`, and pass that directory as the engine data path. Choose data compatible with the selected engine mode; `tessdata_fast` supports LSTM only.
+- **Manual download:** Download the required `.traineddata` files from Tesseract's [tessdata](https://github.com/tesseract-ocr/tessdata), [tessdata_fast](https://github.com/tesseract-ocr/tessdata_fast) or [tessdata_best](https://github.com/tesseract-ocr/tessdata_best) repository, place them in a directory such as `tessdata`, and pass that directory as the engine data path. Choose data compatible with the selected engine mode; both `tessdata_fast` and `tessdata_best` support LSTM only.
 
 In the examples below, `dataPath` is the directory containing the `.traineddata` files (for example, `./tessdata`).
 

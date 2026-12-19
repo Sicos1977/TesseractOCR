@@ -26,6 +26,7 @@
   </Folder>
   <Folder Name="/_Powershell scripts_/">
     <File Path="_Powershell scripts_/Build-LanguagePackages.ps1" />
+    <File Path="_Powershell scripts_/Build-LanguagePackages-Best.ps1" />
     <File Path="_Powershell scripts_/LanguagePackage.csproj" />
     <File Path="_Powershell scripts_/LanguagePackage.README.md" />
     <File Path="_Powershell scripts_/Publish-LanguagePackages.ps1" />
