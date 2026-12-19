@@ -122,7 +122,7 @@ public sealed class AdaptiveDocumentPreprocessor : IDocumentPreprocessor
             var scaleFactor = NormalizeResolution(image, options, sourceDpi);
 
             image.BorderColor = MagickColors.White;
-            if (options.TargetPaperFormat == null && options.BorderPaddingPixels > 0)
+            if ((!options.TargetPaperFormat.HasValue || options.TargetPaperFormat == PaperFormat.Default) && options.BorderPaddingPixels > 0)
                 image.Border((uint)options.BorderPaddingPixels);
 
             var binary = options.OutputBinary;
@@ -272,7 +272,7 @@ public sealed class AdaptiveDocumentPreprocessor : IDocumentPreprocessor
     {
         var scaleFactor = 1.0;
 
-        if (options.TargetPaperFormat.HasValue)
+        if (options.TargetPaperFormat.HasValue && options.TargetPaperFormat != PaperFormat.Default)
         {
             var dimensions = PaperDimensionsHelper.GetDimensions(options.TargetPaperFormat.Value, options.Orientation, options.TargetResolution!.Value);
             if (options.TrimExcessMargins)
@@ -347,7 +347,8 @@ public sealed class AdaptiveDocumentPreprocessor : IDocumentPreprocessor
         if (options.TargetPaperFormat.HasValue && !Enum.IsDefined(typeof(PaperFormat), options.TargetPaperFormat.Value))
             throw new ArgumentOutOfRangeException(nameof(options.TargetPaperFormat));
 
-        if (options is { TargetPaperFormat: not null, TargetResolution: null })
+        if (options is { TargetPaperFormat: not null, TargetResolution: null } &&
+            options.TargetPaperFormat != PaperFormat.Default)
             throw new ArgumentException("A target paper format requires a target resolution.", nameof(options.TargetResolution));
 
         if (!Enum.IsDefined(typeof(PageOrientation), options.Orientation))

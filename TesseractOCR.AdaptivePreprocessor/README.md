@@ -166,7 +166,7 @@ var result = preprocessor.Process(sourceBytes, new PreprocessingOptions
 // result.OutputWidth == 2480; result.OutputHeight == 3508; result.OutputDpi == 300
 ```
 
-Supported formats are Letter, Legal, Tabloid, Ledger and A0 through A6. ISO dimensions use the exact millimeter sizes, not rounded inch approximations. A4 at 300 DPI is 2480 x 3508 pixels in portrait and 3508 x 2480 in landscape. Ledger's native size is 17 x 11 inches; selecting portrait uses 11 x 17 inches. Orientation controls the canvas dimensions, not rotation of the document content.
+ Supported formats are Letter, Legal, Tabloid, Ledger, A0 through A6 and Default. `Default` preserves the incoming image dimensions without creating a paper canvas. ISO dimensions use the exact millimeter sizes, not rounded inch approximations. A4 at 300 DPI is 2480 x 3508 pixels in portrait and 3508 x 2480 in landscape. Ledger's native size is 17 x 11 inches; selecting portrait uses 11 x 17 inches. Orientation controls the canvas dimensions, not rotation of the document content.
 
 Use `PaperDimensionsHelper.GetDimensions(PaperFormat.A4, PageOrientation.Portrait, OcrResolution.Dpi300)` to calculate canvas dimensions without processing an image. Supported resolutions are 72, 96, 100, 150, 200, 300 and 600 DPI. Alignment supports all nine anchors: TopLeft, TopCenter, TopRight, MiddleLeft, Center, MiddleRight, BottomLeft, BottomCenter and BottomRight. Fixed canvas dimensions and alignment make positioning predictable, but content locations still depend on source margins, trimming and deskew; they are not document-layout registration.
 
@@ -178,7 +178,7 @@ Pass a `PreprocessingOptions` instance to `Process` or `ProcessAsync`, or omit i
 | --- | ---: | --- |
 | `RegionOfInterest` | `null` | Optional `Rect(x, y, width, height)` in original source pixels; cropped before all preprocessing. Must lie entirely inside the source. |
 | `TargetResolution` | `Dpi300` | Target DPI for resizing and metadata; null selects legacy enlargement. |
-| `TargetPaperFormat` | `null` | Optional exact paper canvas; requires a target resolution. |
+| `TargetPaperFormat` | `null` | Optional exact paper canvas; `Default` preserves incoming dimensions. Fixed formats require a target resolution. |
 | `Orientation` | `Portrait` | Portrait or landscape paper canvas. |
 | `Alignment` | `Center` | One of nine anchors on the paper canvas. |
 | `TrimExcessMargins` | `false` | Trim empty margins before fitting a paper canvas. |

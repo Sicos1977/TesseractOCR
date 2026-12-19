@@ -15,7 +15,7 @@ param(
 	[Parameter(Mandatory = $true)]
 	[ValidateNotNullOrEmpty()]
 	[string] $ApiKey,
-	[string] $PackageDirectory = (Join-Path $PSScriptRoot 'artifacts\packages'),
+	[string] $PackageDirectory = (Join-Path $PSScriptRoot 'artifacts\best\packages'),
 	[switch] $SkipDuplicate
 )
 

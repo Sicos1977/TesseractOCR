@@ -136,7 +136,7 @@ When resolution metadata is missing or has unspecified units, the width fallback
 
 ## Paper sizes, orientation and canvas alignment
 
-Set both `TargetPaperFormat` and `TargetResolution` to produce an exact paper-sized canvas. After cleanup and deskew, optional margin trimming is performed, then the image is resized proportionally to fit inside the canvas without stretching or cropping. The remaining area is filled white and the image is positioned using `Alignment`. `BorderPaddingPixels` is not applied to fixed paper canvases, so it cannot change their exact dimensions.
+ Set both `TargetPaperFormat` and `TargetResolution` to produce an exact paper-sized canvas. Set `TargetPaperFormat` to `PaperFormat.Default` to preserve the incoming image dimensions without creating a paper canvas. After cleanup and deskew, optional margin trimming is performed, then the image is resized proportionally to fit inside the canvas without stretching or cropping. The remaining area is filled white and the image is positioned using `Alignment`. `BorderPaddingPixels` is not applied to fixed paper canvases, so it cannot change their exact dimensions.
 
 ```csharp
 var result = preprocessor.Process(sourceBytes, new PreprocessingOptions
@@ -166,7 +166,7 @@ Pass `PreprocessingOptions` to `Process` or `ProcessAsync`, or omit it to use th
 | --- | ---: | --- |
 | `RegionOfInterest` | `null` | Optional `Rect(x, y, width, height)` in original source pixels; cropped before preprocessing. Must lie entirely inside the source. |
 | `TargetResolution` | `Dpi300` | Target DPI and output density metadata. `null` disables DPI normalization and reduction. |
-| `TargetPaperFormat` | `null` | Optional exact output paper canvas; requires a target resolution. |
+| `TargetPaperFormat` | `null` | Optional exact output paper canvas; `Default` preserves incoming dimensions. Fixed formats require a target resolution. |
 | `Orientation` | `Portrait` | Portrait or landscape paper canvas. |
 | `Alignment` | `Center` | Anchor used to position the fitted image on the canvas. |
 | `TrimExcessMargins` | `false` | Trim excess margins before fitting the paper canvas. |

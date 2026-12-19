@@ -8,9 +8,9 @@
     <Nullable>enable</Nullable>
     <PackageId>TesseractOCR.AdaptivePreprocessor</PackageId>
     <RootNamespace>TesseractOCR.AdaptivePreprocessor</RootNamespace>
-    <Version>1.0.5</Version>
+    <Version>1.0.6</Version>
     <Description>Optional image preprocessing for OCR pipelines with Magick.NET.</Description>
-    <PackageReleaseNotes>Moved MagickImageExtensions to the standalone TesseractOCR.ImageMagick dependency, with bidirectional Pix conversion. Import TesseractOCR.ImageMagick for direct conversions. ProcessToPix behavior is unchanged.</PackageReleaseNotes>
+    <PackageReleaseNotes>Added Default option to paperformat, when used no canvas resizing is done</PackageReleaseNotes>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
     <Authors>Kees van Spelde</Authors>

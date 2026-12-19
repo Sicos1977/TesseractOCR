@@ -27,6 +27,11 @@ namespace TesseractOCR.AdaptivePreprocessor;
 public enum PaperFormat
 {
     /// <summary>
+    ///     Uses the incoming image dimensions without applying a paper canvas.
+    /// </summary>
+    Default,
+
+    /// <summary>
     ///     US Letter, 8.5 by 11 inches.
     /// </summary>
     Letter,

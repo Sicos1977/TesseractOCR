@@ -229,6 +229,29 @@ public sealed class PaperAndResolutionTests
     }
     #endregion
 
+    #region DefaultFormatPreservesIncomingDimensions
+    /// <summary>
+    ///     Default uses the incoming image dimensions instead of creating a paper canvas.
+    /// </summary>
+    [Fact]
+    public void DefaultFormatPreservesIncomingDimensions()
+    {
+        using var image = CreateBlockImage();
+        var bytes = image.ToByteArray(MagickFormat.Png);
+        var baselineOptions = CleanOptions();
+        baselineOptions.TargetResolution = null;
+        var defaultOptions = CleanOptions();
+        defaultOptions.TargetResolution = null;
+        defaultOptions.TargetPaperFormat = PaperFormat.Default;
+
+        var preprocessor = new AdaptiveDocumentPreprocessor();
+        var baseline = preprocessor.Process(bytes, baselineOptions);
+        var result = preprocessor.Process(bytes, defaultOptions);
+
+        Assert.Equal((baseline.OutputWidth, baseline.OutputHeight), (result.OutputWidth, result.OutputHeight));
+    }
+    #endregion
+
     #region TrimChangesContentScaleButNotCanvas
     /// <summary>
     ///     Trimming removes source margins before fitting without changing the exact output canvas.
