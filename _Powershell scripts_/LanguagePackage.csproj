@@ -25,7 +25,8 @@
     <PackageReference Include="TesseractOCR" Version="$(TesseractOCRVersion)" />
     <None Update="_._" Pack="true" PackagePath="lib\netstandard2.0\_._" />
     <None Update="_._" Pack="true" PackagePath="lib\netstandard2.1\_._" />
-    <None Include="LanguagePackage.README.md" Pack="true" PackagePath="README.md" />
+    <None Include="LanguagePackage.README.md" Condition="'$(ModelVariant)' != 'best'" Pack="true" PackagePath="README.md" />
+    <None Include="LanguagePackage.Best.README.md" Condition="'$(ModelVariant)' == 'best'" Pack="true" PackagePath="README.md" />
     <None Include="LanguagePackage.props" Pack="true" PackagePath="buildTransitive\$(PackageId).props" />
     <None Include="..\TesseractOCR\ocr.png" Pack="true" PackagePath="ocr.png" />
   </ItemGroup>

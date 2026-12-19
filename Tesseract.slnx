@@ -29,6 +29,7 @@
     <File Path="_Powershell scripts_/Build-LanguagePackages-Best.ps1" />
     <File Path="_Powershell scripts_/LanguagePackage.csproj" />
     <File Path="_Powershell scripts_/LanguagePackage.README.md" />
+    <File Path="_Powershell scripts_/LanguagePackage.Best.README.md" />
     <File Path="_Powershell scripts_/Publish-LanguagePackages.ps1" />
   </Folder>
   <Project Path="TesseractOCR.AdaptivePreprocessor.Tests/TesseractOCR.AdaptivePreprocessor.Tests.csproj" />
