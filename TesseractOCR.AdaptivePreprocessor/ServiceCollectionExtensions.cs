@@ -38,7 +38,7 @@ public static class ServiceCollectionExtensions
         if (services == null)
             throw new ArgumentNullException(nameof(services));
 
-        services.TryAddSingleton<IDocumentPreprocessor, AdaptiveDocumentPreprocessor>();
+        services.TryAddSingleton<IDocumentPreprocessor, DocumentPreprocessor>();
         return services;
     }
     #endregion

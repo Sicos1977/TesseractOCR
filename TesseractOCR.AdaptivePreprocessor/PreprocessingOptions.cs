@@ -84,6 +84,11 @@ public sealed class PreprocessingOptions
     public double ContrastStdDevThreshold { get; set; } = 0.18;
 
     /// <summary>
+    ///     Gets or sets whether to automatically deskew the image.
+    /// </summary>
+    public bool EnableDeskew { get; set; } = true;
+
+    /// <summary>
     ///     Gets or sets the deskew threshold as a percentage.
     /// </summary>
     public double DeskewThresholdPercentage { get; set; } = 40.0;

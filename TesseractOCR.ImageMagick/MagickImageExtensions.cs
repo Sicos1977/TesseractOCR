@@ -135,10 +135,9 @@ public static class MagickImageExtensions
             result.ColorSpace = ColorSpace.sRGB;
             result.ColorType = ColorType.TrueColor;
             result.Alpha(AlphaAction.Off);
-            if (image.XRes > 0 && image.YRes > 0)
-                result.Density = new Density(image.XRes, image.YRes, DensityUnit.PixelsPerInch);
-            else
-                result.Density = new Density(0, 0, DensityUnit.Undefined);
+            result.Density = image is { XRes: > 0, YRes: > 0 }
+                ? new Density(image.XRes, image.YRes, DensityUnit.PixelsPerInch)
+                : new Density(0, 0, DensityUnit.Undefined);
 
             using var pixels = result.GetPixels();
             for (var y = 0; y < image.Height;)

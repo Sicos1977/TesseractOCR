@@ -41,16 +41,16 @@ public sealed class PaperAndResolutionTests
         using var image = CreateBlockImage();
         image.Density = new Density(sourceDpi);
         var bytes = image.ToByteArray(MagickFormat.Tiff);
-        var preprocessor = new AdaptiveDocumentPreprocessor();
+        var preprocessor = new DocumentPreprocessor();
         var baselineOptions = CleanOptions();
         baselineOptions.TargetResolution = null;
         var baseline = preprocessor.Process(bytes, baselineOptions);
         var result = preprocessor.Process(bytes, CleanOptions());
 
-        Assert.Equal(expectedScale, result.AppliedScaleFactor, 5);
-        Assert.Equal((int)Math.Round(baseline.OutputWidth * expectedScale, MidpointRounding.AwayFromZero), result.OutputWidth);
-        Assert.Equal((int)Math.Round(baseline.OutputHeight * expectedScale, MidpointRounding.AwayFromZero), result.OutputHeight);
-        AssertOutput(result, result.OutputWidth, result.OutputHeight, 300);
+        Assert.Equal(expectedScale, result.Result.AppliedScaleFactor, 5);
+        Assert.Equal((int)Math.Round(baseline.Result.OutputWidth * expectedScale, MidpointRounding.AwayFromZero), result.Result.OutputWidth);
+        Assert.Equal((int)Math.Round(baseline.Result.OutputHeight * expectedScale, MidpointRounding.AwayFromZero), result.Result.OutputHeight);
+        AssertOutput(result, result.Result.OutputWidth, result.Result.OutputHeight, 300);
     }
     #endregion
 
@@ -72,10 +72,10 @@ public sealed class PaperAndResolutionTests
         image.Density = new Density(300);
         var options = CleanOptions();
         options.TargetResolution = resolution;
-        var result = new AdaptiveDocumentPreprocessor().Process(image.ToByteArray(MagickFormat.Tiff), options);
+        var result = new DocumentPreprocessor().Process(image.ToByteArray(MagickFormat.Tiff), options);
 
-        Assert.Equal((int)resolution / 300.0, result.AppliedScaleFactor, 5);
-        AssertOutput(result, result.OutputWidth, result.OutputHeight, (int)resolution);
+        Assert.Equal((int)resolution / 300.0, result.Result.AppliedScaleFactor, 5);
+        AssertOutput(result, result.Result.OutputWidth, result.Result.OutputHeight, (int)resolution);
     }
     #endregion
 
@@ -91,6 +91,7 @@ public sealed class PaperAndResolutionTests
         Assert.Null(options.TargetPaperFormat);
         Assert.Equal(PageOrientation.Portrait, options.Orientation);
         Assert.Equal(CanvasAlignment.Center, options.Alignment);
+        Assert.True(options.EnableDeskew);
         Assert.False(options.TrimExcessMargins);
     }
     #endregion
@@ -104,10 +105,10 @@ public sealed class PaperAndResolutionTests
     {
         using var image = CreateBlockImage();
         image.Density = new Density(150);
-        var result = new AdaptiveDocumentPreprocessor().Process(image.ToByteArray(MagickFormat.Png), CleanOptions());
+        var result = new DocumentPreprocessor().Process(image.ToByteArray(MagickFormat.Png), CleanOptions());
 
-        Assert.InRange(result.AppliedScaleFactor, 1.999, 2.001);
-        AssertOutput(result, result.OutputWidth, result.OutputHeight, 300);
+        Assert.InRange(result.Result.AppliedScaleFactor, 1.999, 2.001);
+        AssertOutput(result, result.Result.OutputWidth, result.Result.OutputHeight, 300);
     }
     #endregion
 
@@ -123,11 +124,11 @@ public sealed class PaperAndResolutionTests
         var bytes = image.ToByteArray(MagickFormat.Tiff);
         var options = CleanOptions();
         options.TargetResolution = null;
-        var baseline = new AdaptiveDocumentPreprocessor().Process(bytes, options);
-        var result = new AdaptiveDocumentPreprocessor().Process(bytes, CleanOptions());
+        var baseline = new DocumentPreprocessor().Process(bytes, options);
+        var result = new DocumentPreprocessor().Process(bytes, CleanOptions());
 
-        Assert.Equal(1.0, result.AppliedScaleFactor);
-        AssertOutput(result, baseline.OutputWidth, baseline.OutputHeight, 300);
+        Assert.Equal(1.0, result.Result.AppliedScaleFactor);
+        AssertOutput(result, baseline.Result.OutputWidth, baseline.Result.OutputHeight, 300);
     }
     #endregion
 
@@ -144,7 +145,7 @@ public sealed class PaperAndResolutionTests
     {
         using var image = new MagickImage(MagickColors.White, 100, 80);
         var bytes = image.ToByteArray(MagickFormat.Bmp);
-        var preprocessor = new AdaptiveDocumentPreprocessor();
+        var preprocessor = new DocumentPreprocessor();
         var baselineOptions = CleanOptions();
         baselineOptions.TargetResolution = null;
         var baseline = preprocessor.Process(bytes, baselineOptions);
@@ -153,10 +154,10 @@ public sealed class PaperAndResolutionTests
         options.MinDpi = 250;
         var result = preprocessor.Process(bytes, options);
 
-        Assert.Equal(expectedScale, result.AppliedScaleFactor, 5);
+        Assert.Equal(expectedScale, result.Result.AppliedScaleFactor, 5);
         AssertOutput(result,
-            (int)Math.Round(baseline.OutputWidth * expectedScale, MidpointRounding.AwayFromZero),
-            (int)Math.Round(baseline.OutputHeight * expectedScale, MidpointRounding.AwayFromZero), 300);
+            (int)Math.Round(baseline.Result.OutputWidth * expectedScale, MidpointRounding.AwayFromZero),
+            (int)Math.Round(baseline.Result.OutputHeight * expectedScale, MidpointRounding.AwayFromZero), 300);
     }
     #endregion
 
@@ -174,7 +175,7 @@ public sealed class PaperAndResolutionTests
         options.TargetPaperFormat = PaperFormat.A4;
         options.Orientation = orientation;
         options.BorderPaddingPixels = 20;
-        var result = new AdaptiveDocumentPreprocessor().Process(image.ToByteArray(MagickFormat.Png), options);
+        var result = new DocumentPreprocessor().Process(image.ToByteArray(MagickFormat.Png), options);
 
         AssertOutput(result, width, height, 300);
     }
@@ -205,8 +206,8 @@ public sealed class PaperAndResolutionTests
             options.TargetPaperFormat = PaperFormat.A4;
             options.Alignment = alignment;
             options.TrimExcessMargins = true;
-            var result = new AdaptiveDocumentPreprocessor().Process(image.ToByteArray(MagickFormat.Png), options);
-            using var output = new MagickImage(result.ProcessedImageBytes);
+            var result = new DocumentPreprocessor().Process(image.ToByteArray(MagickFormat.Png), options);
+            using var output = new MagickImage(result.ImageBytes);
             using var pixels = output.GetPixels();
 
             var contentWidth = tall ? 1754 : 2480;
@@ -244,11 +245,11 @@ public sealed class PaperAndResolutionTests
         defaultOptions.TargetResolution = null;
         defaultOptions.TargetPaperFormat = PaperFormat.Default;
 
-        var preprocessor = new AdaptiveDocumentPreprocessor();
+        var preprocessor = new DocumentPreprocessor();
         var baseline = preprocessor.Process(bytes, baselineOptions);
         var result = preprocessor.Process(bytes, defaultOptions);
 
-        Assert.Equal((baseline.OutputWidth, baseline.OutputHeight), (result.OutputWidth, result.OutputHeight));
+        Assert.Equal((baseline.Result.OutputWidth, baseline.Result.OutputHeight), (result.Result.OutputWidth, result.Result.OutputHeight));
     }
     #endregion
 
@@ -264,13 +265,13 @@ public sealed class PaperAndResolutionTests
         var options = CleanOptions();
         options.TargetPaperFormat = PaperFormat.A4;
         options.TargetResolution = OcrResolution.Dpi72;
-        var preprocessor = new AdaptiveDocumentPreprocessor();
+        var preprocessor = new DocumentPreprocessor();
         var untrimmed = preprocessor.Process(bytes, options);
         options.TrimExcessMargins = true;
         var trimmed = preprocessor.Process(bytes, options);
 
-        Assert.True(trimmed.AppliedScaleFactor > untrimmed.AppliedScaleFactor);
-        AssertOutput(trimmed, untrimmed.OutputWidth, untrimmed.OutputHeight, 72);
+        Assert.True(trimmed.Result.AppliedScaleFactor > untrimmed.Result.AppliedScaleFactor);
+        AssertOutput(trimmed, untrimmed.Result.OutputWidth, untrimmed.Result.OutputHeight, 72);
     }
     #endregion
 
@@ -285,12 +286,12 @@ public sealed class PaperAndResolutionTests
         image.Density = new Density(300);
         var bytes = image.ToByteArray(MagickFormat.Tiff);
         var options = CleanOptions();
-        var preprocessor = new AdaptiveDocumentPreprocessor();
+        var preprocessor = new DocumentPreprocessor();
         var unpadded = preprocessor.Process(bytes, options);
         options.BorderPaddingPixels = 7;
         var padded = preprocessor.Process(bytes, options);
 
-        AssertOutput(padded, unpadded.OutputWidth + 14, unpadded.OutputHeight + 14, 300);
+        AssertOutput(padded, unpadded.Result.OutputWidth + 14, unpadded.Result.OutputHeight + 14, 300);
     }
     #endregion
 
@@ -301,7 +302,7 @@ public sealed class PaperAndResolutionTests
     [Fact]
     public void RejectsInvalidPaperOptions()
     {
-        var preprocessor = new AdaptiveDocumentPreprocessor();
+        var preprocessor = new DocumentPreprocessor();
         Assert.Throws<ArgumentException>(() => preprocessor.Process(Array.Empty<byte>(), new PreprocessingOptions { TargetPaperFormat = PaperFormat.A4, TargetResolution = null }));
         Assert.Throws<ArgumentOutOfRangeException>(() => preprocessor.Process(Array.Empty<byte>(), new PreprocessingOptions { TargetResolution = (OcrResolution)400 }));
         Assert.Throws<ArgumentOutOfRangeException>(() => preprocessor.Process(Array.Empty<byte>(), new PreprocessingOptions { TargetPaperFormat = (PaperFormat)999 }));
@@ -341,12 +342,12 @@ public sealed class PaperAndResolutionTests
     /// <summary>
     ///     Checks result metadata against the actual encoded PNG and its physical resolution.
     /// </summary>
-    private static void AssertOutput(PreprocessingResult result, int width, int height, int dpi)
+    private static void AssertOutput((byte[] ImageBytes, PreprocessingResult Result) output, int width, int height, int dpi)
     {
-        Assert.Equal(width, result.OutputWidth);
-        Assert.Equal(height, result.OutputHeight);
-        Assert.Equal(dpi, result.OutputDpi);
-        using var image = new MagickImage(result.ProcessedImageBytes);
+        Assert.Equal(width, output.Result.OutputWidth);
+        Assert.Equal(height, output.Result.OutputHeight);
+        Assert.Equal(dpi, output.Result.OutputDpi);
+        using var image = new MagickImage(output.ImageBytes);
         Assert.Equal(MagickFormat.Png, image.Format);
         Assert.Equal((uint)width, image.Width);
         Assert.Equal((uint)height, image.Height);

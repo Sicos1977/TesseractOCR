@@ -141,9 +141,9 @@ public sealed class MagickImageExtensionsTests
         new Drawables().FillColor(MagickColors.Black).Rectangle(5, 5, 20, 18).Draw(source);
         var bytes = source.ToByteArray(MagickFormat.Png);
         var options = new PreprocessingOptions { TargetResolution = OcrResolution.Dpi300, BorderPaddingPixels = 3 };
-        var processor = new AdaptiveDocumentPreprocessor();
-        var result = processor.Process(bytes, options);
-        using var expected = new MagickImage(result.ProcessedImageBytes);
+        var processor = new DocumentPreprocessor();
+        var (imageBytes, result) = processor.Process(bytes, options);
+        using var expected = new MagickImage(imageBytes);
         using var expectedPixels = expected.GetPixels();
         var rgba = expectedPixels.ToByteArray(PixelMapping.RGBA)!;
         using var actual = processor.ProcessToPix(bytes, options);

@@ -53,13 +53,13 @@ public sealed class RegionOfInterestTests
             BorderPaddingPixels = 0,
             OutputBinary = binary
         };
-        var processor = new AdaptiveDocumentPreprocessor();
-        var result = processor.Process(bytes, options);
+        var processor = new DocumentPreprocessor();
+        var (imageBytes, result) = processor.Process(bytes, options);
         using var stream = new MemoryStream(bytes);
-        var asyncResult = await processor.ProcessAsync(stream, options);
+        var (asyncBytes, asyncResult) = await processor.ProcessAsync(stream, options);
         using var pix = processor.ProcessToPix(bytes, options);
-        using var png = new MagickImage(result.ProcessedImageBytes);
-        using var asyncPng = new MagickImage(asyncResult.ProcessedImageBytes);
+        using var png = new MagickImage(imageBytes);
+        using var asyncPng = new MagickImage(asyncBytes);
         using var direct = pix.ToMagickImage();
 
         Assert.Equal(100, result.OutputWidth);
@@ -95,18 +95,18 @@ public sealed class RegionOfInterestTests
         using var source = new MagickImage(MagickColors.White, 80, 60);
         new Drawables().FillColor(MagickColors.Black).Rectangle(20, 15, 50, 45).Draw(source);
         var bytes = source.ToByteArray(MagickFormat.Png);
-        var processor = new AdaptiveDocumentPreprocessor();
-        var baseline = processor.Process(bytes, UnscaledOptions());
+        var processor = new DocumentPreprocessor();
+        var (baselineBytes, baseline) = processor.Process(bytes, UnscaledOptions());
         var options = UnscaledOptions();
         options.RegionOfInterest = new Rect(0, 0, 80, 60);
-        var result = processor.Process(bytes, options);
+        var (imageBytes, result) = processor.Process(bytes, options);
         Assert.Equal(baseline.OutputWidth, result.OutputWidth);
         Assert.Equal(baseline.OutputHeight, result.OutputHeight);
         Assert.Equal(baseline.AppliedScaleFactor, result.AppliedScaleFactor);
         Assert.Equal(baseline.QualityConfidence, result.QualityConfidence);
         Assert.Equal(baseline.DetectedAsLowContrastOrPhoto, result.DetectedAsLowContrastOrPhoto);
-        using var expected = new MagickImage(baseline.ProcessedImageBytes);
-        using var actual = new MagickImage(result.ProcessedImageBytes);
+        using var expected = new MagickImage(baselineBytes);
+        using var actual = new MagickImage(imageBytes);
         using var expectedPixels = expected.GetPixels();
         using var actualPixels = actual.GetPixels();
         Assert.Equal(expectedPixels.ToByteArray(PixelMapping.RGB), actualPixels.ToByteArray(PixelMapping.RGB));
@@ -124,7 +124,7 @@ public sealed class RegionOfInterestTests
         new Drawables().FillColor(MagickColors.White).Rectangle(99, 79, 99, 79).Draw(source);
         var options = UnscaledOptions();
         options.RegionOfInterest = new Rect(99, 79, 1, 1);
-        using var output = new AdaptiveDocumentPreprocessor().ProcessToPix(source.ToByteArray(MagickFormat.Png), options);
+        using var output = new DocumentPreprocessor().ProcessToPix(source.ToByteArray(MagickFormat.Png), options);
         Assert.Equal(1, output.Width);
         Assert.Equal(1, output.Height);
         using var magick = output.ToMagickImage();
@@ -155,7 +155,7 @@ public sealed class RegionOfInterestTests
         var bytes = source.ToByteArray(MagickFormat.Png);
         var options = UnscaledOptions();
         options.RegionOfInterest = new Rect(x, y, width, height);
-        var processor = new AdaptiveDocumentPreprocessor();
+        var processor = new DocumentPreprocessor();
         var pngException = Assert.Throws<ArgumentOutOfRangeException>(() => processor.Process(bytes, options));
         var pixException = Assert.Throws<ArgumentOutOfRangeException>(() => processor.ProcessToPix(bytes, options));
         Assert.Equal(nameof(PreprocessingOptions.RegionOfInterest), pngException.ParamName);
@@ -175,7 +175,7 @@ public sealed class RegionOfInterestTests
         source.Composite(line, 80, 60, CompositeOperator.Copy);
         var options = UnscaledOptions();
         options.BorderPaddingPixels = 20;
-        var processor = new AdaptiveDocumentPreprocessor();
+        var processor = new DocumentPreprocessor();
         using var expected = processor.ProcessToPix(line.ToByteArray(MagickFormat.Png), options);
         options.RegionOfInterest = new Rect(80, 60, (int)line.Width, (int)line.Height);
         using var actual = processor.ProcessToPix(source.ToByteArray(MagickFormat.Png), options);

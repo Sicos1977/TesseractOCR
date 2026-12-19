@@ -1,6 +1,6 @@
 # TesseractOCR.AdaptivePreprocessor
 
-`TesseractOCR.AdaptivePreprocessor` is an optional Magick.NET-based image-preprocessing package for TesseractOCR applications. It analyzes each image, chooses an adaptive cleanup path, corrects skew and exports a lossless PNG that you can pass to TesseractOCR or another OCR engine.
+`TesseractOCR.AdaptivePreprocessor` is an optional Magick.NET-based image-preprocessing package for TesseractOCR applications. It analyzes each image, chooses an adaptive cleanup path, corrects skew and exports PNG by default, or another selected image format.
 
 ## Install
 
@@ -24,27 +24,42 @@ using TesseractOCR.AdaptivePreprocessor;
 var dataPath = Path.Combine(AppContext.BaseDirectory, "tessdata");
 var sourceBytes = File.ReadAllBytes("invoice.png");
 
-IDocumentPreprocessor preprocessor = new AdaptiveDocumentPreprocessor();
-var result = preprocessor.Process(sourceBytes);
+IDocumentPreprocessor preprocessor = new DocumentPreprocessor();
+var (processedBytes, result) = preprocessor.Process(sourceBytes);
 
 Console.WriteLine($"Adaptive cleanup: {result.DetectedAsLowContrastOrPhoto}");
 Console.WriteLine($"Scale factor: {result.AppliedScaleFactor}");
 Console.WriteLine($"Deskew corrected: {result.SkewAngleCorrected}");
 
-using var image = Image.LoadFromMemory(result.ProcessedImageBytes);
+using var image = Image.LoadFromMemory(processedBytes);
 using var engine = new Engine(dataPath, Language.English);
 using var page = engine.Process(image);
 Console.WriteLine(page.Text);
 ```
 
-`ProcessedImageBytes` is a PNG regardless of the input format. `Process` and `ProcessAsync` accept an optional `Microsoft.Extensions.Logging.ILogger` as their final argument to report progress, quality warnings and failures. The returned `Pix.Image`, OCR `Engine` and `Page` are disposed by the example; the source byte array remains caller-owned.
+The returned `ImageBytes` tuple element is PNG by default, regardless of the input format. Pass `outputFormat: MagickFormat.Tiff` (with `using ImageMagick;`) to `Process` or `ProcessAsync` to choose another writable format. Lossy formats such as JPEG can introduce artifacts and cannot preserve 1-bit binary output. Quality diagnostics describe the image before encoding. `Process` and `ProcessAsync` accept an optional `Microsoft.Extensions.Logging.ILogger` to report progress, quality warnings and failures. The returned `Pix.Image`, OCR `Engine` and `Page` are disposed by the example; the source byte array remains caller-owned.
+
+## Direct MagickImage processing
+
+```csharp
+using ImageMagick;
+using TesseractOCR.AdaptivePreprocessor;
+
+using var source = new MagickImage("invoice.png");
+IDocumentPreprocessor preprocessor = new DocumentPreprocessor();
+var (image, result) = preprocessor.Process(source, cloneInput: true);
+using var processed = image;
+// Use processed directly; encode explicitly if image bytes are needed.
+```
+
+By default, `Process(source)` modifies and returns `source` in place; the caller remains responsible for disposing it. Pass `cloneInput: true` to leave the source unchanged: the returned image is a separate clone that the caller must dispose. No encoding occurs on the MagickImage path; encode the returned image explicitly if bytes are needed. The `outputFormat` parameter is only available on the byte-array and stream paths. In-place processing may leave the source partially modified if an operation fails. Diagnostics describe the image immediately after preprocessing and do not update if it is subsequently edited. `PreprocessingResult` contains diagnostics only and does not require disposal.
 
 ## Direct Pix conversion
 
 For OCR without PNG encoding and decoding, use the concrete preprocessor's direct path:
 
 ```csharp
-var preprocessor = new AdaptiveDocumentPreprocessor();
+var preprocessor = new DocumentPreprocessor();
 using var image = preprocessor.ProcessToPix(sourceBytes);
 using var page = engine.Process(image);
 ```
@@ -70,7 +85,7 @@ var options = new PreprocessingOptions
     RegionOfInterest = new Rect(72, 144, 216, 72), // Source pixels, not millimeters.
     TargetResolution = OcrResolution.Dpi300
 };
-var preprocessor = new AdaptiveDocumentPreprocessor();
+var preprocessor = new DocumentPreprocessor();
 using var zoneImage = preprocessor.ProcessToPix(sourceBytes, options);
 using var page = engine.Process(zoneImage);
 Console.WriteLine(page.Text);
@@ -137,25 +152,25 @@ Image state is local to each processing call. Do not modify the input bytes, str
 
 ```csharp
 using var stream = File.OpenRead("invoice.png");
-var result = await preprocessor.ProcessAsync(stream);
+var (processedBytes, result) = await preprocessor.ProcessAsync(stream);
 ```
 
 `ProcessAsync` reads from the stream's current position and leaves the stream open. Cancellation is honored while reading and immediately before native processing. ImageMagick processing itself is synchronous and cannot be interrupted once started. For synchronous processing, call `Process(byte[], options)`.
 
 ## Processing pipeline
 
-The preprocessor first crops `RegionOfInterest` when set, then converts the remaining image to grayscale and measures brightness and contrast. Low-contrast or dark images take the adaptive cleanup path: optional background-based shadow removal, despeckling, normalization and adaptive thresholding. Other images are normalized without binarization to retain anti-aliased text. Deskew runs before any resizing or canvas positioning. Completely uniform sources skip adaptive cleanup and deskew, which cannot recover content from zero contrast and could introduce artificial edges. Temporary Magick.NET images, including the shadow-removal background copy, are disposed after processing.
+The preprocessor first crops `RegionOfInterest` when set, then converts the remaining image to grayscale and measures brightness and contrast. When an `ILogger` is supplied, it reports source dimensions/DPI, ROI cropping, brightness and contrast measurements, cleanup and deskew decisions, resolution/canvas changes, padding and binary conversion. Low-contrast or dark images take the adaptive cleanup path: optional background-based shadow removal, despeckling, normalization and adaptive thresholding. Other images are normalized without binarization to retain anti-aliased text. Deskew runs by default before any resizing or canvas positioning and can be disabled with `EnableDeskew = false`. Completely uniform sources skip adaptive cleanup and deskew, which cannot recover content from zero contrast and could introduce artificial edges. Temporary Magick.NET images, including the shadow-removal background copy, are disposed after processing.
 
 By default, the output resolution is 300 DPI. Without a fixed paper format, images with valid horizontal resolution metadata are resized by `targetDpi / sourceDpi`, allowing both enlargement and reduction. Differences of at most 5% update the metadata without resampling. Pixels-per-centimeter metadata is converted to DPI before calculating the factor; unspecified density units count as missing metadata.
 
-Without valid density metadata, images narrower than `TargetMinWidth` are enlarged by at least 2x when the density is below `MinDpi`. Images wider than `TargetMinWidth * 1.5` are reduced to `TargetMinWidth`. Setting `TargetResolution = null` disables DPI normalization and reduction, retaining the legacy minimum-width/minimum-DPI enlargement rule. Images are encoded as PNG, with the requested DPI metadata when a target resolution is selected.
+Without valid density metadata, images narrower than `TargetMinWidth` are enlarged by at least 2x when the density is below `MinDpi`. Images wider than `TargetMinWidth * 1.5` are reduced to `TargetMinWidth`. Setting `TargetResolution = null` disables DPI normalization and reduction, retaining the legacy minimum-width/minimum-DPI enlargement rule. Encoded images default to PNG; metadata support depends on the selected format.
 
 ## Exact paper canvases and ROI positioning
 
 Set `TargetPaperFormat` and `TargetResolution` to produce an exact paper-sized canvas. Cleanup and deskew run first. Optional trimming removes empty margins, then the image is resized proportionally to fit, without stretching or cropping. Remaining space is filled with white at the selected anchor. Border padding is ignored for fixed paper formats so ROI coordinates remain relative to an exact canvas.
 
 ```csharp
-var result = preprocessor.Process(sourceBytes, new PreprocessingOptions
+var (processedBytes, result) = preprocessor.Process(sourceBytes, new PreprocessingOptions
 {
     TargetResolution = OcrResolution.Dpi300,
     TargetPaperFormat = PaperFormat.A4,
@@ -186,20 +201,20 @@ Pass a `PreprocessingOptions` instance to `Process` or `ProcessAsync`, or omit i
 | `MinDpi` | `250` | Horizontal-density threshold used for fallback or legacy enlargement. |
 | `BrightnessThreshold` | `0.75` | Below this normalized mean brightness, use the adaptive cleanup path. |
 | `ContrastStdDevThreshold` | `0.18` | Below this normalized contrast standard deviation, use the adaptive cleanup path. |
+| `EnableDeskew` | `true` | Automatically deskews images when contrast is present. Set to `false` to skip deskew. |
 | `DeskewThresholdPercentage` | `40.0` | ImageMagick threshold, as a percentage, passed to deskew. |
 | `BorderPaddingPixels` | `20` | White padding per edge after resizing, only without a fixed paper canvas; `0` disables it. |
 | `EnableShadowRemoval` | `true` | Apply background-based shadow removal on the adaptive cleanup path. |
-| `OutputBinary` | `false` | Produce 1-bit output using a final fixed 50% threshold so Tesseract skips its own thresholding. |
+| `OutputBinary` | `false` | Apply a final fixed 50% threshold and 1-bit conversion; the chosen encoding must support 1-bit output to retain it. |
 
 ## Results and errors
 
-`PreprocessingResult` contains:
+The `Process` tuple contains the encoded `ImageBytes` (or `Image` for MagickImage input) and a `Result` with diagnostics. `PreprocessingResult` contains:
 
-- `ProcessedImageBytes`: the processed image encoded as lossless PNG.
 - `DetectedAsLowContrastOrPhoto`: whether the low-brightness or low-contrast cleanup path was selected. This is a threshold-based processing decision, not a document/photo classifier.
 - `AppliedScaleFactor`: the resize factor after deskew and optional trimming, or `1.0` when not resized. Canvas expansion and border padding do not affect this value; pixel dimensions may be rounded.
 - `SkewAngleCorrected`: whether ImageMagick's deskew operation returned a nonzero correction angle.
-- `OutputWidth` and `OutputHeight`: final PNG dimensions, including any canvas or border padding.
+- `OutputWidth` and `OutputHeight`: final image dimensions, including any canvas or border padding.
 - `OutputDpi`: requested output DPI, or rounded source DPI in legacy mode; `0` indicates missing source resolution in legacy mode.
 - `QualityConfidence`: a heuristic output-quality score from 0.0 to 1.0, rounded to two decimal places.
 - `Warnings`: a read-only list of diagnostic warnings; empty when no quality penalties were detected.
@@ -209,7 +224,7 @@ Null inputs, invalid option values, unsupported or corrupt images, and ImageMagi
 
 ## Quality diagnostics and fallback
 
-Quality is evaluated on the final image, including its canvas and borders, immediately before PNG export. Starting from 1.0, the following penalties are applied and the rounded score is limited to 0.0-1.0:
+Quality is evaluated on the processed image, including its canvas and borders, before any output encoding. Starting from 1.0, the following penalties are applied and the rounded score is limited to 0.0-1.0:
 
 | Check | Penalty |
 | --- | ---: |
@@ -221,12 +236,12 @@ Quality is evaluated on the final image, including its canvas and borders, immed
 Each detected problem adds a concrete warning in English. Contrast/brightness, sharpness and resolution penalties can accumulate. Use the recommendation and warnings to decide whether to retry with different settings, request review or try OCR on the original image:
 
 ```csharp
-var result = preprocessor.Process(sourceBytes);
+var (processedBytes, result) = preprocessor.Process(sourceBytes);
 foreach (var warning in result.Warnings)
     Console.WriteLine(warning);
 
 Console.WriteLine($"Output quality: {result.QualityConfidence:F2}");
-var bytesForOcr = result.IsRecommendedForOcr ? result.ProcessedImageBytes : sourceBytes;
+var bytesForOcr = result.IsRecommendedForOcr ? processedBytes : sourceBytes;
 using var image = Image.LoadFromMemory(bytesForOcr);
 using var page = engine.Process(image);
 ```

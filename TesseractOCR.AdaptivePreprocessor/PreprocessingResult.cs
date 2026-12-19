@@ -22,16 +22,11 @@
 namespace TesseractOCR.AdaptivePreprocessor;
 
 /// <summary>
-///     Contains the preprocessed PNG and the operations applied to it.
+///     Contains diagnostics about the preprocessing operations and output quality.
 /// </summary>
 public sealed class PreprocessingResult
 {
     #region Properties
-    /// <summary>
-    ///     Gets the processed image encoded as lossless PNG.
-    /// </summary>
-    public byte[] ProcessedImageBytes { get; }
-
     /// <summary>
     ///     Gets whether the adaptive low-quality branch was selected.
     /// </summary>
@@ -48,12 +43,12 @@ public sealed class PreprocessingResult
     public bool SkewAngleCorrected { get; }
 
     /// <summary>
-    ///     Gets the final PNG width in pixels, including canvas and border padding.
+    ///     Gets the final image width in pixels, including canvas and border padding.
     /// </summary>
     public int OutputWidth { get; }
 
     /// <summary>
-    ///     Gets the final PNG height in pixels, including canvas and border padding.
+    ///     Gets the final image height in pixels, including canvas and border padding.
     /// </summary>
     public int OutputHeight { get; }
 
@@ -83,16 +78,15 @@ public sealed class PreprocessingResult
 
     #region Constructor
     /// <summary>
-    ///     Creates a preprocessing result.
+    ///     Creates preprocessing diagnostics.
     /// </summary>
-    public PreprocessingResult(byte[] processedImageBytes, bool detectedAsLowContrastOrPhoto, double appliedScaleFactor, bool skewAngleCorrected, int outputWidth, int outputHeight, int outputDpi, double qualityConfidence, IReadOnlyList<string> warnings)
+    public PreprocessingResult(bool detectedAsLowContrastOrPhoto, double appliedScaleFactor, bool skewAngleCorrected, int outputWidth, int outputHeight, int outputDpi, double qualityConfidence, IReadOnlyList<string> warnings)
     {
         if (double.IsNaN(qualityConfidence) || qualityConfidence < 0 || qualityConfidence > 1)
             throw new ArgumentOutOfRangeException(nameof(qualityConfidence));
         if (warnings == null)
             throw new ArgumentNullException(nameof(warnings));
 
-        ProcessedImageBytes = processedImageBytes ?? throw new ArgumentNullException(nameof(processedImageBytes));
         DetectedAsLowContrastOrPhoto = detectedAsLowContrastOrPhoto;
         AppliedScaleFactor = appliedScaleFactor;
         SkewAngleCorrected = skewAngleCorrected;

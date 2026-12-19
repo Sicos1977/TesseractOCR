@@ -361,7 +361,7 @@ The image API can convert to grayscale (`ConvertToGray`), normalize an uneven ba
 
 Each result must be disposed. Test preprocessing choices against your own images: Tesseract already performs preprocessing, and extra operations can reduce accuracy.
 
-For an automatic Magick.NET preprocessing pipeline with image analysis, adaptive cleanup, deskew and PNG output, install the optional [TesseractOCR.AdaptivePreprocessor package](https://github.com/Sicos1977/TesseractOCR/tree/master/TesseractOCR.AdaptivePreprocessor). It normalizes resolution to 300 DPI by default, supporting enlargement and reduction. Configure `TargetResolution`, `TargetPaperFormat`, `Orientation` and `Alignment` for exact paper canvases and predictable ROI positioning; A4 at 300 DPI is 2480 x 3508 pixels in portrait or 3508 x 2480 in landscape, without additional border padding. Set `TargetPaperFormat` to `PaperFormat.Default` to use the incoming dimensions without an output paper canvas. Set `TrimExcessMargins` to remove empty margins before fitting the canvas. It is separate from the core image helpers shown here and does not change their behavior. Compare its results with the built-in image helpers on your own scans; applying multiple preprocessing pipelines can reduce OCR accuracy.
+For an automatic Magick.NET preprocessing pipeline with image analysis, adaptive cleanup, deskew and configurable image output (PNG by default), install the optional [TesseractOCR.AdaptivePreprocessor package](https://github.com/Sicos1977/TesseractOCR/tree/master/TesseractOCR.AdaptivePreprocessor). It normalizes resolution to 300 DPI by default, supporting enlargement and reduction. Configure `TargetResolution`, `TargetPaperFormat`, `Orientation` and `Alignment` for exact paper canvases and predictable ROI positioning; A4 at 300 DPI is 2480 x 3508 pixels in portrait or 3508 x 2480 in landscape, without additional border padding. Set `TargetPaperFormat` to `PaperFormat.Default` to use the incoming dimensions without an output paper canvas. Set `EnableDeskew = false` to skip automatic deskew. Set `TrimExcessMargins` to remove empty margins before fitting the canvas. It is separate from the core image helpers shown here and does not change their behavior. Compare its results with the built-in image helpers on your own scans; applying multiple preprocessing pipelines can reduce OCR accuracy.
 
 ```csharp
 using System;
@@ -372,12 +372,12 @@ using TesseractOCR.Enums;
 using TesseractOCR.Pix;
 
 var imageBytes = File.ReadAllBytes("invoice.png");
-var result = new AdaptiveDocumentPreprocessor().Process(imageBytes);
+var (processedBytes, result) = new DocumentPreprocessor().Process(imageBytes);
 foreach (var warning in result.Warnings)
     Console.WriteLine(warning);
 
 Console.WriteLine($"Output quality: {result.QualityConfidence:F2}");
-var bytesForOcr = result.IsRecommendedForOcr ? result.ProcessedImageBytes : imageBytes;
+var bytesForOcr = result.IsRecommendedForOcr ? processedBytes : imageBytes;
 using var preprocessedImage = Image.LoadFromMemory(bytesForOcr);
 using var engine = new Engine(dataPath, Language.English);
 using var page = engine.Process(preprocessedImage);

@@ -8,9 +8,18 @@
     <Nullable>enable</Nullable>
     <PackageId>TesseractOCR.AdaptivePreprocessor</PackageId>
     <RootNamespace>TesseractOCR.AdaptivePreprocessor</RootNamespace>
-    <Version>1.0.6</Version>
+    <Version>1.0.7</Version>
     <Description>Optional image preprocessing for OCR pipelines with Magick.NET.</Description>
-    <PackageReleaseNotes>Added Default option to paperformat, when used no canvas resizing is done</PackageReleaseNotes>
+    <PackageReleaseNotes>BREAKING CHANGES:
+- AdaptiveDocumentPreprocessor has been renamed to DocumentPreprocessor.
+- Process and ProcessAsync now return image bytes and diagnostics as a tuple. PreprocessingResult.ProcessedImageBytes has been removed and the PreprocessingResult constructor has changed.
+- MagickImageExtensions moved to the TesseractOCR.ImageMagick namespace; update imports and fully qualified references.
+
+New features:
+- Process a MagickImage directly, modifying it in place by default or cloning it with cloneInput. The caller must dispose the returned clone.
+- Select the encoded output format with the outputFormat method parameter; PNG remains the default.
+- Skip fixed paper sizing with PaperFormat.Default and optionally disable deskew with EnableDeskew.
+- View preprocessing progress and quality warnings through the optional logger.</PackageReleaseNotes>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
     <Authors>Kees van Spelde</Authors>

@@ -42,15 +42,173 @@ public sealed class AdaptiveDocumentPreprocessorTests
     public void CleanScanProducesPngWithoutLowContrastBranch()
     {
         using var image = CreateTextImage();
-        var result = new AdaptiveDocumentPreprocessor().Process(image.ToByteArray(MagickFormat.Png), NoScaling());
+        var (imageBytes, result) = new DocumentPreprocessor().Process(image.ToByteArray(MagickFormat.Png), NoScaling());
 
         Assert.False(result.DetectedAsLowContrastOrPhoto);
         Assert.Equal(1.0, result.AppliedScaleFactor);
-        Assert.Equal(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }, result.ProcessedImageBytes.Take(8));
-        using var processed = new MagickImage(result.ProcessedImageBytes);
+        Assert.Equal(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }, imageBytes.Take(8));
+        using var processed = new MagickImage(imageBytes);
         Assert.Equal(MagickFormat.Png, processed.Format);
         Assert.True(processed.Width >= image.Width + 40);
         Assert.True(processed.Height >= image.Height + 40);
+    }
+    #endregion
+
+    #region EncodesOutputInConfiguredFormat
+    /// <summary>
+    ///     Each input path emits bytes in the selected writable image format.
+    /// </summary>
+    [Theory]
+    [InlineData(MagickFormat.Png)]
+    [InlineData(MagickFormat.Jpeg)]
+    [InlineData(MagickFormat.Tiff)]
+    public async Task EncodesOutputInConfiguredFormat(MagickFormat format)
+    {
+        using var source = CreateTextImage();
+        var bytes = source.ToByteArray(MagickFormat.Png);
+        var options = NoScaling();
+        IDocumentPreprocessor preprocessor = new DocumentPreprocessor();
+        var byteResult = preprocessor.Process(bytes, options, outputFormat: format);
+        using var stream = new MemoryStream(bytes);
+        var streamResult = await preprocessor.ProcessAsync(stream, options, outputFormat: format);
+        var (processed, imageResult) = preprocessor.Process(source, options, cloneInput: true);
+        using var processedImage = processed;
+
+        foreach (var result in new[] { byteResult, streamResult })
+        {
+            using var output = new MagickImage(result.ImageBytes);
+            Assert.Equal(format, output.Format);
+            Assert.Equal((uint)result.Result.OutputWidth, output.Width);
+            Assert.Equal((uint)result.Result.OutputHeight, output.Height);
+        }
+        Assert.Equal((uint)imageResult.OutputWidth, processedImage.Width);
+        Assert.Equal((uint)imageResult.OutputHeight, processedImage.Height);
+    }
+    #endregion
+
+    #region RejectsInvalidOutputFormat
+    /// <summary>
+    ///     Invalid output formats fail before encoded input is read or processed.
+    /// </summary>
+    [Theory]
+    [InlineData(MagickFormat.Unknown)]
+    [InlineData((MagickFormat)int.MaxValue)]
+    public async Task RejectsInvalidOutputFormat(MagickFormat format)
+    {
+        IDocumentPreprocessor processor = new DocumentPreprocessor();
+        var exception = Assert.Throws<ArgumentOutOfRangeException>(() => processor.Process(Array.Empty<byte>(), outputFormat: format));
+        Assert.Equal("outputFormat", exception.ParamName);
+        using var stream = new MemoryStream(new byte[] { 1, 2, 3 });
+        var asyncException = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => processor.ProcessAsync(stream, outputFormat: format));
+        Assert.Equal("outputFormat", asyncException.ParamName);
+        Assert.Equal(0, stream.Position);
+    }
+    #endregion
+
+    #region MagickImageInputMatchesEncodedInput
+    /// <summary>
+    ///     Direct input preserves the source and produces the same pixels and diagnostics as encoded input.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void MagickImageInputMatchesEncodedInput(bool binary)
+    {
+        using var original = CreateTextImage();
+        original.Density = new Density(300);
+        var sourceBytes = original.ToByteArray(MagickFormat.Png);
+        using var source = new MagickImage(sourceBytes);
+        var sourceSnapshot = source.ToByteArray(MagickFormat.Png);
+        var options = NoScaling();
+        options.OutputBinary = binary;
+        IDocumentPreprocessor preprocessor = new DocumentPreprocessor();
+        var (expectedBytes, expected) = preprocessor.Process(sourceBytes, options);
+        var (actualImage, actual) = preprocessor.Process(source, options, cloneInput: true);
+        using var outputImage = actualImage;
+
+        Assert.NotSame(source, outputImage);
+        Assert.Equal(sourceSnapshot, source.ToByteArray(MagickFormat.Png));
+        Assert.Equal(expected.OutputWidth, actual.OutputWidth);
+        Assert.Equal(expected.OutputHeight, actual.OutputHeight);
+        Assert.Equal(expected.OutputDpi, actual.OutputDpi);
+        Assert.Equal(expected.AppliedScaleFactor, actual.AppliedScaleFactor);
+        Assert.Equal(expected.SkewAngleCorrected, actual.SkewAngleCorrected);
+        Assert.Equal(expected.DetectedAsLowContrastOrPhoto, actual.DetectedAsLowContrastOrPhoto);
+        Assert.Equal(expected.QualityConfidence, actual.QualityConfidence);
+        Assert.Equal(expected.Warnings, actual.Warnings);
+
+        using var encodedOutput = new MagickImage(expectedBytes);
+        using var expectedPixels = encodedOutput.GetPixels();
+        using var actualPixels = outputImage.GetPixels();
+        Assert.Equal(expectedPixels.ToByteArray(PixelMapping.RGB), actualPixels.ToByteArray(PixelMapping.RGB));
+        using var roundTrip = new MagickImage(outputImage.ToByteArray(MagickFormat.Png));
+        using var roundTripPixels = roundTrip.GetPixels();
+        Assert.Equal(actualPixels.ToByteArray(PixelMapping.RGB), roundTripPixels.ToByteArray(PixelMapping.RGB));
+    }
+    #endregion
+
+    #region ClonedOutputSurvivesSourceDisposal
+    /// <summary>
+    ///     The caller-owned output clone remains usable after disposing the source.
+    /// </summary>
+    [Fact]
+    public void ClonedOutputSurvivesSourceDisposal()
+    {
+        var source = CreateTextImage();
+        var (image, result) = new DocumentPreprocessor().Process(source, NoScaling(), cloneInput: true);
+        using var output = image;
+        source.Dispose();
+
+        Assert.Equal((uint)result.OutputWidth, output.Width);
+        Assert.Equal((uint)result.OutputHeight, output.Height);
+    }
+    #endregion
+
+    #region MagickInputCanBeProcessedInPlace
+    /// <summary>
+    ///     The default modifies the source and leaves its lifetime with the caller.
+    /// </summary>
+    [Fact]
+    public void MagickInputCanBeProcessedInPlace()
+    {
+        using var source = CreateTextImage();
+        var options = NoScaling();
+        options.EnableDeskew = false;
+        IDocumentPreprocessor preprocessor = new DocumentPreprocessor();
+        var (cloned, expected) = preprocessor.Process(source, options, cloneInput: true);
+        using var expectedImage = cloned;
+        var (processed, result) = preprocessor.Process(source, options);
+
+        Assert.Same(source, processed);
+        Assert.Equal(140u, source.Width);
+        Assert.Equal(120u, source.Height);
+        using (var expectedPixels = expectedImage.GetPixels())
+        using (var actualPixels = source.GetPixels())
+            Assert.Equal(expectedPixels.ToByteArray(PixelMapping.RGB), actualPixels.ToByteArray(PixelMapping.RGB));
+        Assert.Equal(expected.QualityConfidence, result.QualityConfidence);
+        Assert.Equal(expected.Warnings, result.Warnings);
+
+        Assert.Equal(140u, source.Width);
+        using var output = new MagickImage(source);
+        Assert.Equal(120u, output.Height);
+    }
+    #endregion
+
+    #region MagickInputRejectsInvalidValues
+    /// <summary>
+    ///     Invalid direct inputs are rejected without disposing the source image.
+    /// </summary>
+    [Fact]
+    public void MagickInputRejectsInvalidValues()
+    {
+        var preprocessor = new DocumentPreprocessor();
+        Assert.Throws<ArgumentNullException>(() => preprocessor.Process((MagickImage)null!));
+        using var source = CreateTextImage();
+        Assert.Throws<ArgumentOutOfRangeException>(() => preprocessor.Process(source, new PreprocessingOptions { BorderPaddingPixels = -1 }));
+        var invalidRegion = new PreprocessingOptions { RegionOfInterest = new Rect(-1, 0, 10, 10) };
+        Assert.Throws<ArgumentOutOfRangeException>(() => preprocessor.Process(source, invalidRegion));
+        Assert.Throws<ArgumentOutOfRangeException>(() => preprocessor.Process(source, invalidRegion, cloneInput: true));
+        Assert.Equal(100u, source.Width);
     }
     #endregion
 
@@ -73,10 +231,10 @@ public sealed class AdaptiveDocumentPreprocessorTests
             TargetMinWidth = 201,
             EnableShadowRemoval = false
         };
-        var preprocessor = new AdaptiveDocumentPreprocessor();
+        var preprocessor = new DocumentPreprocessor();
         using var stream = new MemoryStream(bytes);
-        var result = await preprocessor.ProcessAsync(stream, options);
-        using var png = Pix.Image.LoadFromMemory(result.ProcessedImageBytes);
+        var (imageBytes, result) = await preprocessor.ProcessAsync(stream, options);
+        using var png = Pix.Image.LoadFromMemory(imageBytes);
         using var direct = preprocessor.ProcessToPix(bytes, options);
 
         Assert.Equal(adaptive, result.DetectedAsLowContrastOrPhoto);
@@ -116,15 +274,15 @@ public sealed class AdaptiveDocumentPreprocessorTests
         var options = NoScaling();
         options.BrightnessThreshold = 1;
         options.EnableShadowRemoval = false;
-        var processor = new AdaptiveDocumentPreprocessor();
-        var result = processor.Process(bytes, options);
+        var processor = new DocumentPreprocessor();
+        var (imageBytes, result) = processor.Process(bytes, options);
         using var direct = processor.ProcessToPix(bytes, options);
         options.OutputBinary = false;
-        var explicitGrayscale = processor.Process(bytes, options);
+        var (explicitGrayscale, _) = processor.Process(bytes, options);
 
         Assert.True(result.DetectedAsLowContrastOrPhoto);
         Assert.Equal(8, direct.Depth);
-        Assert.Equal(explicitGrayscale.ProcessedImageBytes, result.ProcessedImageBytes);
+        Assert.Equal(explicitGrayscale, imageBytes);
     }
     #endregion
 
@@ -137,8 +295,8 @@ public sealed class AdaptiveDocumentPreprocessorTests
     {
         using var source = new MagickImage(MagickColors.Black, 100, 80);
         var bytes = source.ToByteArray(MagickFormat.Png);
-        var processor = new AdaptiveDocumentPreprocessor();
-        var result = processor.Process(bytes, NoScaling());
+        var processor = new DocumentPreprocessor();
+        var (_, result) = processor.Process(bytes, NoScaling());
         using var direct = processor.ProcessToPix(bytes, NoScaling());
 
         Assert.True(result.DetectedAsLowContrastOrPhoto);
@@ -162,8 +320,8 @@ public sealed class AdaptiveDocumentPreprocessorTests
         options.BorderPaddingPixels = 0;
         options.BrightnessThreshold = 0;
         options.ContrastStdDevThreshold = 0;
-        var processor = new AdaptiveDocumentPreprocessor();
-        using var png = Pix.Image.LoadFromMemory(processor.Process(bytes, options).ProcessedImageBytes);
+        var processor = new DocumentPreprocessor();
+        using var png = Pix.Image.LoadFromMemory(processor.Process(bytes, options).ImageBytes);
         using var direct = processor.ProcessToPix(bytes, options);
 
         Assert.Equal(0, BinaryPixel(png, 0, 0));
@@ -182,7 +340,7 @@ public sealed class AdaptiveDocumentPreprocessorTests
     {
         using var source = CreateTextImage();
         new Drawables().FillColor(MagickColors.Gray).Rectangle(80, 20, 85, 55).Draw(source);
-        using var result = new AdaptiveDocumentPreprocessor().ProcessToPix(source.ToByteArray(MagickFormat.Png), NoScaling());
+        using var result = new DocumentPreprocessor().ProcessToPix(source.ToByteArray(MagickFormat.Png), NoScaling());
 
         Assert.Equal(8, result.Depth);
         var data = result.GetData();
@@ -211,9 +369,9 @@ public sealed class AdaptiveDocumentPreprocessorTests
     public void BinaryOutputIsUsedByTesseract(bool direct)
     {
         var bytes = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Data", "PSM_SingleLine.png"));
-        var processor = new AdaptiveDocumentPreprocessor();
+        var processor = new DocumentPreprocessor();
         var options = new PreprocessingOptions { OutputBinary = true };
-        using var input = direct ? processor.ProcessToPix(bytes, options) : Pix.Image.LoadFromMemory(processor.Process(bytes, options).ProcessedImageBytes);
+        using var input = direct ? processor.ProcessToPix(bytes, options) : Pix.Image.LoadFromMemory(processor.Process(bytes, options).ImageBytes);
         using var engine = new Engine(Path.Combine(AppContext.BaseDirectory, "tessdata"), Language.English);
         using var page = engine.Process(input, PageSegMode.SingleLine);
         Assert.Contains("This is a lot of 12 point text to test the", page.Text);
@@ -249,10 +407,14 @@ public sealed class AdaptiveDocumentPreprocessorTests
         using var image = new MagickImage(MagickColors.White, 100, 80);
         var logger = new RecordingLogger();
 
-        var result = new AdaptiveDocumentPreprocessor().Process(image.ToByteArray(MagickFormat.Png), logger: logger);
+        var (_, result) = new DocumentPreprocessor().Process(image.ToByteArray(MagickFormat.Png), logger: logger);
 
+        Assert.Contains(logger.Entries, entry => entry.Level == LogLevel.Information && entry.Message.Contains("Loaded source image"));
+        Assert.Contains(logger.Entries, entry => entry.Level == LogLevel.Information && entry.Message.Contains("Measured source brightness"));
+        Assert.Contains(logger.Entries, entry => entry.Level == LogLevel.Information && entry.Message.Contains("Deskew skipped"));
         Assert.Contains(logger.Entries, entry => entry.Level == LogLevel.Information && entry.Message.Contains("Preprocessed image to"));
-        Assert.Equal(result.Warnings.Count, logger.Entries.Count(entry => entry.Level == LogLevel.Warning));
+        Assert.NotEmpty(result.Warnings);
+        Assert.Equal(result.Warnings.Count, logger.Entries.Count(entry => entry.Level == LogLevel.Warning && entry.Message.Contains("Preprocessing quality warning")));
         Assert.All(result.Warnings, warning =>
             Assert.Contains(logger.Entries, entry => entry.Level == LogLevel.Warning && entry.Message.Contains(warning)));
     }
@@ -272,10 +434,10 @@ public sealed class AdaptiveDocumentPreprocessorTests
         var options = NoScaling();
         options.EnableShadowRemoval = enableShadowRemoval;
 
-        var result = new AdaptiveDocumentPreprocessor().Process(image.ToByteArray(MagickFormat.Png), options);
+        var (imageBytes, result) = new DocumentPreprocessor().Process(image.ToByteArray(MagickFormat.Png), options);
 
         Assert.True(result.DetectedAsLowContrastOrPhoto);
-        using var processed = new MagickImage(result.ProcessedImageBytes);
+        using var processed = new MagickImage(imageBytes);
         Assert.Equal(MagickFormat.Png, processed.Format);
     }
     #endregion
@@ -297,14 +459,14 @@ public sealed class AdaptiveDocumentPreprocessorTests
         options.TargetMinWidth = targetWidth;
         options.MinDpi = minDpi;
         var bytes = image.ToByteArray(MagickFormat.Tiff);
-        var preprocessor = new AdaptiveDocumentPreprocessor();
+        var preprocessor = new DocumentPreprocessor();
         var baselineOptions = NoScaling();
         baselineOptions.BorderPaddingPixels = 0;
-        var baseline = preprocessor.Process(bytes, baselineOptions);
+        var (_, baseline) = preprocessor.Process(bytes, baselineOptions);
         var expectedScale = baseline.OutputWidth < targetWidth && 150 < minDpi
             ? Math.Max(2.0, (double)targetWidth / baseline.OutputWidth)
             : 1.0;
-        var result = preprocessor.Process(bytes, options);
+        var (_, result) = preprocessor.Process(bytes, options);
 
         Assert.Equal(expectedScale, result.AppliedScaleFactor, 5);
         Assert.Equal((int)Math.Round(baseline.OutputWidth * expectedScale, MidpointRounding.AwayFromZero) + 40, result.OutputWidth);
@@ -323,9 +485,15 @@ public sealed class AdaptiveDocumentPreprocessorTests
         image.BackgroundColor = MagickColors.White;
         image.Rotate(8);
 
-        var result = new AdaptiveDocumentPreprocessor().Process(image.ToByteArray(MagickFormat.Png), NoScaling());
+        var (_, result) = new DocumentPreprocessor().Process(image.ToByteArray(MagickFormat.Png), NoScaling());
 
         Assert.True(result.SkewAngleCorrected);
+
+        var disabledOptions = NoScaling();
+        disabledOptions.EnableDeskew = false;
+        var (_, disabledResult) = new DocumentPreprocessor().Process(image.ToByteArray(MagickFormat.Png), disabledOptions);
+
+        Assert.False(disabledResult.SkewAngleCorrected);
     }
     #endregion
 
@@ -338,11 +506,11 @@ public sealed class AdaptiveDocumentPreprocessorTests
     {
         using var image = CreateTextImage();
         using var stream = new MemoryStream(image.ToByteArray(MagickFormat.Png));
-        var result = await new AdaptiveDocumentPreprocessor().ProcessAsync(stream, NoScaling());
+        var (imageBytes, result) = await new DocumentPreprocessor().ProcessAsync(stream, NoScaling());
 
         Assert.False(result.DetectedAsLowContrastOrPhoto);
         Assert.True(stream.CanRead);
-        using var processed = new MagickImage(result.ProcessedImageBytes);
+        using var processed = new MagickImage(imageBytes);
         Assert.Equal(MagickFormat.Png, processed.Format);
     }
     #endregion
@@ -358,7 +526,7 @@ public sealed class AdaptiveDocumentPreprocessorTests
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => new AdaptiveDocumentPreprocessor().ProcessAsync(stream, cancellationToken: cancellation.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => new DocumentPreprocessor().ProcessAsync(stream, cancellationToken: cancellation.Token));
         Assert.Equal(0, stream.Position);
     }
     #endregion
@@ -374,7 +542,7 @@ public sealed class AdaptiveDocumentPreprocessorTests
         services.AddAdaptiveOcrPreprocessor().AddAdaptiveOcrPreprocessor();
         using var provider = services.BuildServiceProvider();
 
-        Assert.IsType<AdaptiveDocumentPreprocessor>(provider.GetRequiredService<IDocumentPreprocessor>());
+        Assert.IsType<DocumentPreprocessor>(provider.GetRequiredService<IDocumentPreprocessor>());
         Assert.Same(provider.GetRequiredService<IDocumentPreprocessor>(), provider.GetRequiredService<IDocumentPreprocessor>());
         Assert.Single(services, s => s.ServiceType == typeof(IDocumentPreprocessor));
     }
@@ -388,7 +556,7 @@ public sealed class AdaptiveDocumentPreprocessorTests
     public void InvalidOptionsAreRejected()
     {
         var options = new PreprocessingOptions { BorderPaddingPixels = -1 };
-        Assert.Throws<ArgumentOutOfRangeException>(() => new AdaptiveDocumentPreprocessor().Process(Array.Empty<byte>(), options));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new DocumentPreprocessor().Process(Array.Empty<byte>(), options));
     }
     #endregion
 
@@ -401,7 +569,7 @@ public sealed class AdaptiveDocumentPreprocessorTests
     {
         using var image = CreateTextImage();
         image.Density = new Density(300);
-        var result = new AdaptiveDocumentPreprocessor().Process(image.ToByteArray(MagickFormat.Png));
+        var (_, result) = new DocumentPreprocessor().Process(image.ToByteArray(MagickFormat.Png));
 
         Assert.InRange(result.QualityConfidence, 0.80, 1.0);
         Assert.True(result.IsRecommendedForOcr);
@@ -418,7 +586,7 @@ public sealed class AdaptiveDocumentPreprocessorTests
     {
         using var image = new MagickImage(MagickColors.White, 200, 200);
         image.Density = new Density(300);
-        var result = new AdaptiveDocumentPreprocessor().Process(image.ToByteArray(MagickFormat.Png));
+        var (_, result) = new DocumentPreprocessor().Process(image.ToByteArray(MagickFormat.Png));
 
         Assert.InRange(result.QualityConfidence, 0.0, 0.49);
         Assert.False(result.IsRecommendedForOcr);
@@ -435,7 +603,7 @@ public sealed class AdaptiveDocumentPreprocessorTests
     {
         using var image = new MagickImage(MagickColors.Black, 200, 200);
         image.Density = new Density(300);
-        var result = new AdaptiveDocumentPreprocessor().Process(image.ToByteArray(MagickFormat.Png), new PreprocessingOptions { BorderPaddingPixels = 0 });
+        var (_, result) = new DocumentPreprocessor().Process(image.ToByteArray(MagickFormat.Png), new PreprocessingOptions { BorderPaddingPixels = 0 });
 
         Assert.InRange(result.QualityConfidence, 0.0, 0.49);
         Assert.False(result.IsRecommendedForOcr);
@@ -459,7 +627,7 @@ public sealed class AdaptiveDocumentPreprocessorTests
             ContrastStdDevThreshold = 0,
             BorderPaddingPixels = 0
         };
-        var result = new AdaptiveDocumentPreprocessor().Process(image.ToByteArray(MagickFormat.Png), options);
+        var (_, result) = new DocumentPreprocessor().Process(image.ToByteArray(MagickFormat.Png), options);
 
         Assert.InRange(result.QualityConfidence, 0.0, 0.50);
         Assert.False(result.IsRecommendedForOcr);
@@ -477,10 +645,10 @@ public sealed class AdaptiveDocumentPreprocessorTests
         using var image = CreateTextImage();
         image.Density = new Density(96);
         var bytes = image.ToByteArray(MagickFormat.Png);
-        var preprocessor = new AdaptiveDocumentPreprocessor();
+        var preprocessor = new DocumentPreprocessor();
         image.Density = new Density(300);
-        var baseline = preprocessor.Process(image.ToByteArray(MagickFormat.Png));
-        var result = preprocessor.Process(bytes, new PreprocessingOptions { TargetResolution = OcrResolution.Dpi96 });
+        var (_, baseline) = preprocessor.Process(image.ToByteArray(MagickFormat.Png));
+        var (_, result) = preprocessor.Process(bytes, new PreprocessingOptions { TargetResolution = OcrResolution.Dpi96 });
 
         Assert.Equal(0.85, result.QualityConfidence);
         Assert.True(result.IsRecommendedForOcr);
@@ -500,7 +668,7 @@ public sealed class AdaptiveDocumentPreprocessorTests
     {
         using var image = new MagickImage(MagickColors.White, 200, 200);
         image.Density = new Density(96);
-        var result = new AdaptiveDocumentPreprocessor().Process(image.ToByteArray(MagickFormat.Png), new PreprocessingOptions { TargetResolution = OcrResolution.Dpi96 });
+        var (_, result) = new DocumentPreprocessor().Process(image.ToByteArray(MagickFormat.Png), new PreprocessingOptions { TargetResolution = OcrResolution.Dpi96 });
 
         Assert.Equal(0.0, result.QualityConfidence);
         Assert.False(result.IsRecommendedForOcr);
@@ -520,7 +688,7 @@ public sealed class AdaptiveDocumentPreprocessorTests
     public void QualityRecommendationUsesExactThreshold(double score, bool expectedRecommendation)
     {
         var warnings = new List<string> { "Test warning" };
-        var result = new PreprocessingResult(Array.Empty<byte>(), false, 1, false, 1, 1, 300, score, warnings);
+        var result = new PreprocessingResult(false, 1, false, 1, 1, 300, score, warnings);
         warnings.Clear();
 
         Assert.Equal(expectedRecommendation, result.IsRecommendedForOcr);
