@@ -38,6 +38,7 @@ internal class UnixLibraryLoaderLogic : ILibraryLoaderLogic
 
     #region Fields
     private static readonly string FileExtension = SystemManager.GetOperatingSystem() == OperatingSystem.MacOSX ? ".dylib" : ".so";
+    private static readonly bool IsMusl = SystemManager.IsMusl();
     #endregion
 
     #region LoadLibrary
@@ -148,10 +149,38 @@ internal class UnixLibraryLoaderLogic : ILibraryLoaderLogic
 
     #region Native methods
     private static readonly bool IsLinux = SystemManager.GetOperatingSystem() == OperatingSystem.Unix;
-    private static IntPtr UnixLoadLibrary(string fileName, int flags) => IsLinux ? LinuxLoadLibrary(fileName, flags) : MacLoadLibrary(fileName, flags);
-    private static int UnixFreeLibrary(IntPtr handle) => IsLinux ? LinuxFreeLibrary(handle) : MacFreeLibrary(handle);
-    private static IntPtr UnixGetProcAddress(IntPtr handle, string symbol) => IsLinux ? LinuxGetProcAddress(handle, symbol) : MacGetProcAddress(handle, symbol);
-    private static IntPtr UnixGetLastError() => IsLinux ? LinuxGetLastError() : MacGetLastError();
+    private static IntPtr UnixLoadLibrary(string fileName, int flags) => IsLinux ? (IsMusl ? MuslLinuxLoadLibrary(fileName, flags) : LinuxLoadLibrary(fileName, flags)) : MacLoadLibrary(fileName, flags);
+    private static int UnixFreeLibrary(IntPtr handle) => IsLinux ? (IsMusl ? MuslLinuxFreeLibrary(handle) : LinuxFreeLibrary(handle)) : MacFreeLibrary(handle);
+    private static IntPtr UnixGetProcAddress(IntPtr handle, string symbol) => IsLinux ? (IsMusl ? MuslLinuxGetProcAddress(handle, symbol) : LinuxGetProcAddress(handle, symbol)) : MacGetProcAddress(handle, symbol);
+    private static IntPtr UnixGetLastError() => IsLinux ? (IsMusl ? MuslLinuxGetLastError() : LinuxGetLastError()) : MacGetLastError();
+
+    private static IntPtr MuslLinuxLoadLibrary(string fileName, int flags) => SystemManager.GetPlatformName() switch
+    {
+        "x64" => MuslX64LoadLibrary(fileName, flags),
+        "arm64" => MuslArm64LoadLibrary(fileName, flags),
+        _ => throw new PlatformNotSupportedException($"Linux architecture '{SystemManager.GetPlatformName()}' is not supported.")
+    };
+
+    private static int MuslLinuxFreeLibrary(IntPtr handle) => SystemManager.GetPlatformName() switch
+    {
+        "x64" => MuslX64FreeLibrary(handle),
+        "arm64" => MuslArm64FreeLibrary(handle),
+        _ => throw new PlatformNotSupportedException($"Linux architecture '{SystemManager.GetPlatformName()}' is not supported.")
+    };
+
+    private static IntPtr MuslLinuxGetProcAddress(IntPtr handle, string symbol) => SystemManager.GetPlatformName() switch
+    {
+        "x64" => MuslX64GetProcAddress(handle, symbol),
+        "arm64" => MuslArm64GetProcAddress(handle, symbol),
+        _ => throw new PlatformNotSupportedException($"Linux architecture '{SystemManager.GetPlatformName()}' is not supported.")
+    };
+
+    private static IntPtr MuslLinuxGetLastError() => SystemManager.GetPlatformName() switch
+    {
+        "x64" => MuslX64GetLastError(),
+        "arm64" => MuslArm64GetLastError(),
+        _ => throw new PlatformNotSupportedException($"Linux architecture '{SystemManager.GetPlatformName()}' is not supported.")
+    };
 
     [DllImport("libdl.so.2", EntryPoint = "dlopen")]
     private static extern IntPtr LinuxLoadLibrary(string fileName, int flags);
@@ -161,6 +190,24 @@ internal class UnixLibraryLoaderLogic : ILibraryLoaderLogic
     private static extern IntPtr LinuxGetProcAddress(IntPtr handle, string symbol);
     [DllImport("libdl.so.2", EntryPoint = "dlerror")]
     private static extern IntPtr LinuxGetLastError();
+
+    [DllImport("/lib/ld-musl-x86_64.so.1", EntryPoint = "dlopen")]
+    private static extern IntPtr MuslX64LoadLibrary(string fileName, int flags);
+    [DllImport("/lib/ld-musl-x86_64.so.1", EntryPoint = "dlclose")]
+    private static extern int MuslX64FreeLibrary(IntPtr handle);
+    [DllImport("/lib/ld-musl-x86_64.so.1", EntryPoint = "dlsym")]
+    private static extern IntPtr MuslX64GetProcAddress(IntPtr handle, string symbol);
+    [DllImport("/lib/ld-musl-x86_64.so.1", EntryPoint = "dlerror")]
+    private static extern IntPtr MuslX64GetLastError();
+
+    [DllImport("/lib/ld-musl-aarch64.so.1", EntryPoint = "dlopen")]
+    private static extern IntPtr MuslArm64LoadLibrary(string fileName, int flags);
+    [DllImport("/lib/ld-musl-aarch64.so.1", EntryPoint = "dlclose")]
+    private static extern int MuslArm64FreeLibrary(IntPtr handle);
+    [DllImport("/lib/ld-musl-aarch64.so.1", EntryPoint = "dlsym")]
+    private static extern IntPtr MuslArm64GetProcAddress(IntPtr handle, string symbol);
+    [DllImport("/lib/ld-musl-aarch64.so.1", EntryPoint = "dlerror")]
+    private static extern IntPtr MuslArm64GetLastError();
 
     [DllImport("libdl", EntryPoint = "dlopen")]
     private static extern IntPtr MacLoadLibrary(string fileName, int flags);

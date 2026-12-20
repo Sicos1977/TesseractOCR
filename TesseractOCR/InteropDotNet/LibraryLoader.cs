@@ -152,6 +152,9 @@ public class LibraryLoader
             if (dllHandle == IntPtr.Zero)
                 dllHandle = CheckCustomSearchPath(fileName, platformName);
 
+            if (dllHandle == IntPtr.Zero && SystemManager.IsMusl())
+                dllHandle = _logic.LoadLibrary(fileName);
+
             if (dllHandle != IntPtr.Zero)
                 _loadedAssemblies[fileName] = dllHandle;
             else
@@ -264,7 +267,8 @@ public class LibraryLoader
             if (platformName != "x64" && platformName != "arm64")
                 throw new PlatformNotSupportedException($"Linux architecture '{platformName}' is not supported.");
 
-            var nativeDirectory = Path.Combine(baseDirectory, "runtimes", "linux-" + platformName, "native");
+            var runtimeIdentifier = SystemManager.IsMusl() ? "linux-musl-" + platformName : "linux-" + platformName;
+            var nativeDirectory = Path.Combine(baseDirectory, "runtimes", runtimeIdentifier, "native");
             var runtimePath = Path.Combine(nativeDirectory, fileName);
             if (File.Exists(runtimePath))
                 return _logic.LoadLibrary(runtimePath);

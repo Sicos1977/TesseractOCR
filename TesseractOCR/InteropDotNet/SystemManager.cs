@@ -25,6 +25,7 @@
 //
 
 using System;
+using System.IO;
 using System.Runtime.InteropServices;
 
 namespace TesseractOCR.InteropDotNet;
@@ -60,6 +61,26 @@ internal static class SystemManager
                     throw new PlatformNotSupportedException($"Linux architecture '{RuntimeInformation.ProcessArchitecture}' is not supported.");
                 return IntPtr.Size == sizeof(int) ? "x86" : "x64";
         }
+    }
+    #endregion
+
+    #region IsMusl
+    /// <summary>
+    ///     Returns whether the current Linux runtime uses the musl C library.
+    /// </summary>
+    internal static bool IsMusl()
+    {
+        if (GetOperatingSystem() != OperatingSystem.Unix)
+            return false;
+
+        var dynamicLinker = RuntimeInformation.ProcessArchitecture switch
+        {
+            Architecture.X64 => "/lib/ld-musl-x86_64.so.1",
+            Architecture.Arm64 => "/lib/ld-musl-aarch64.so.1",
+            _ => null
+        };
+
+        return dynamicLinker != null && File.Exists(dynamicLinker);
     }
     #endregion
 

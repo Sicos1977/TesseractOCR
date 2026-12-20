@@ -4,7 +4,7 @@
 What is TesseractOCR
 ====================
 
-TesseractOCR is a .NET wrapper for Tesseract OCR. The native API bindings target **Tesseract 5.5.5**, and the bundled native image-processing library is **Leptonica 1.87.0**. The Windows native binaries are named `tesseract55.dll` and `leptonica-1.87.0.dll` (the Tesseract DLL name identifies the 5.5 series).
+TesseractOCR is a .NET wrapper for Tesseract OCR. The native API bindings target Tesseract 5. The bundled Windows, Linux and macOS runtimes include Tesseract 5.5.5 and Leptonica 1.87.0, including Alpine/musl binaries for x64 and ARM64. The Windows native binaries are named `tesseract55.dll` and `leptonica-1.87.0.dll` (the Tesseract DLL name identifies the 5.5 series).
 
 For concurrent OCR with reusable engines, see [Recognize images in parallel with EnginePool](#recognize-images-in-parallel-with-enginepool).
 
@@ -15,7 +15,7 @@ Documentation can be found [here](https://sicos1977.github.io/TesseractOCR/)
 
 Commercial .NET OCR vendors love writing blog posts claiming open-source Tesseract is too hard or risky to use—while selling that exact same engine under the hood for thousands of dollars. *(No doubt they'll soon publish another SEO article trying to debunk this one too.)*
 
-With **TesseractOCR**, you get the latest **Tesseract 5.5.5** and **Leptonica 1.87.0** engines completely free under the **Apache 2.0 license**—including NuGet-managed language packs (`TesseractOCR.Languages.*`), native image preprocessing, optional PDF support, and thread-safe concurrency via `EnginePool`.
+With **TesseractOCR**, you get the **Tesseract 5** engine and Leptonica native image processing completely free under their open-source licenses—including NuGet-managed language packs (`TesseractOCR.Languages.*`), optional PDF support, and thread-safe concurrency via `EnginePool`. Native versions vary by platform; see the platform details below.
 
 👉 **[Read the full comparison and myth-busting guide on the Wiki](https://github.com/Sicos1977/TesseractOCR/wiki/Why-Choose-TesseractOCR-Over-Commercial-Wrappers)**
 
@@ -123,9 +123,19 @@ Windows native binaries are included for x86, x64 and arm64 under the NuGet runt
 
 ## Linux native libraries
 
-The package includes glibc-based `linux-x64` and `linux-arm64` Tesseract 5.5.5 and Leptonica 1.87.0 libraries from [conda-forge](https://conda-forge.org/). Their other native dependencies are **not included**. In particular, they require recent conda-forge builds of the C++ runtime, libarchive, curl, and image codecs; standard distribution packages may not satisfy these requirements. These binaries do not support musl-based distributions such as Alpine.
+The package includes glibc-based `linux-x64` and `linux-arm64` Tesseract 5.5.5 and Leptonica 1.87.0 libraries from [conda-forge](https://conda-forge.org/). Their other native dependencies are **not included**. In particular, they require recent conda-forge builds of the C++ runtime, libarchive, curl, and image codecs; standard distribution packages may not satisfy these requirements. These bundled glibc binaries are not compatible with musl-based distributions such as Alpine.
 
-One way to provide the matching dependencies is to create a conda-forge environment and start the application with its library directory on the dynamic linker search path:
+### Alpine Linux (musl)
+
+The package includes musl-native Tesseract 5.5.5 and Leptonica 1.87.0 libraries for x64 and ARM64 under `runtimes/linux-musl-x64/native` and `runtimes/linux-musl-arm64/native`. These are from the Alpine edge community packages for [Tesseract x64](https://pkgs.alpinelinux.org/package/edge/community/x86_64/tesseract-ocr), [Tesseract ARM64](https://pkgs.alpinelinux.org/package/edge/community/aarch64/tesseract-ocr), [Leptonica x64](https://pkgs.alpinelinux.org/package/edge/community/x86_64/leptonica) and [Leptonica ARM64](https://pkgs.alpinelinux.org/package/edge/community/aarch64/leptonica). The loader detects musl and selects these libraries instead of the glibc builds. They provide the compatible `libtesseract.so.5` and `libleptonica.so.6` ABIs. Their other native dependencies (including the C++ runtime, OpenMP runtime and Leptonica image codecs) are not bundled. Install Alpine's `tesseract-ocr` package or the matching shared-library dependencies with `apk`. Language data must still be installed separately.
+
+```sh
+apk add tesseract-ocr
+```
+
+The musl libraries are sourced from Alpine edge community packages. If you provide alternative musl-native builds, place them in the matching runtime directory or application/custom search directory.
+
+One way to provide the matching glibc dependencies is to create a conda-forge environment and start the application with its library directory on the dynamic linker search path:
 
 ```bash
 conda create -n tesseract-native -c conda-forge tesseract=5.5.5 leptonica=1.87.0
