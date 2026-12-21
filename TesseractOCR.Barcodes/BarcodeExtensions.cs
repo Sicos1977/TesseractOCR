@@ -60,8 +60,7 @@ public static class BarcodeExtensions
     /// <returns>The decoded barcodes and their estimated bounds.</returns>
     /// <exception cref="ArgumentNullException">The image or options parameter is null.</exception>
     /// <remarks>ZXing's rotation retries may return bounds in rotated coordinates. Pure symbols may have no bounds; see the package README.</remarks>
-    public static IReadOnlyList<BarcodeResult> ReadBarcodes<TOptions>(this Image image, TOptions options,
-        IEnumerable<BarcodeFormat>? formats, ILogger? logger = null) where TOptions : BarcodeReadOptions
+    public static IReadOnlyList<BarcodeResult> ReadBarcodes<TOptions>(this Image image, TOptions options, IEnumerable<BarcodeFormat>? formats, ILogger? logger = null) where TOptions : BarcodeReadOptions
     {
         if (image == null)
             throw new ArgumentNullException(nameof(image));
@@ -70,6 +69,7 @@ public static class BarcodeExtensions
             throw new ArgumentNullException(nameof(options));
 
         logger?.LogDebug("Starting barcode decoding for a '{Width}'x'{Height}' image.", image.Width, image.Height);
+        
         try
         {
             var decodingOptions = new DecodingOptions
@@ -83,12 +83,14 @@ public static class BarcodeExtensions
                 AssumeGS1 = options.AssumeGS1,
                 AssumeMSICheckDigit = options.AssumeMSICheckDigit
             };
+
             if (formats != null)
                 decodingOptions.PossibleFormats = [.. formats.Distinct()];
 
             var reader = new BarcodeReaderGeneric { Options = decodingOptions, AutoRotate = options.AutoRotate };
             var luminanceSource = new PixLuminanceSource(image);
             var decoded = reader.DecodeMultiple(luminanceSource);
+
             if (decoded == null || decoded.Length == 0)
             {
                 logger?.LogDebug("No barcodes were found.");
@@ -101,7 +103,9 @@ public static class BarcodeExtensions
                     result.BarcodeFormat,
                     GetBounds(result.ResultPoints, luminanceSource)))
                 .ToArray();
+
             logger?.LogInformation("Detected '{BarcodeCount}' barcode(s).", results.Length);
+
             return results;
         }
         catch (Exception exception)

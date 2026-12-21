@@ -21,7 +21,6 @@
 using System;
 using TesseractOCR.Pix;
 using ZXing;
-using ZXing.Common;
 
 namespace TesseractOCR.Barcodes;
 
@@ -31,7 +30,7 @@ namespace TesseractOCR.Barcodes;
 /// <remarks>
 ///     Converts the image to grayscale as needed, removing alpha and colormap data.
 /// </remarks>
-public sealed class PixLuminanceSource : BaseLuminanceSource
+internal sealed class PixLuminanceSource : BaseLuminanceSource
 {
     #region Constructors
     /// <summary>
