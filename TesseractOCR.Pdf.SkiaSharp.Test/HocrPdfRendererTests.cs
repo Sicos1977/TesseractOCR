@@ -31,9 +31,8 @@ using TesseractOCR;
 using TesseractOCR.Barcodes;
 using TesseractOCR.Enums;
 using TesseractOCR.Pix;
-using ZXing;
-using ZXing.Common;
-using ZXing.Rendering;
+using Image = TesseractOCR.Pix.Image;
+using ZXingCpp;
 
 namespace TesseractOCR.Pdf.SkiaSharp.Test;
 
@@ -47,7 +46,7 @@ public sealed class HocrPdfRendererTests
         var originalBytes = CreateInvoiceImage();
         using var image = Image.LoadFromMemory(originalBytes);
         using var engine = new Engine(System.IO.Path.Combine(System.AppContext.BaseDirectory, "tessdata"), Language.English);
-        var processed = engine.ProcessWithBarcodes(image, new[] { BarcodeFormat.CODE_128 }, tryHarder: true);
+        var processed = engine.ProcessWithBarcodes(image, new[] { BarcodeFormat.Code128 }, tryHarder: true);
 
         Assert.AreEqual("BC-123456", processed.Barcodes.Single().Text);
         Assert.IsTrue(processed.Hocr.Contains("INVOICE"), processed.Hocr);
@@ -187,18 +186,17 @@ public sealed class HocrPdfRendererTests
             using var font = new SKFont(SKTypeface.Default, 72, 1, 0);
             canvas.DrawText("INVOICE", 50, 105, SKTextAlign.Left, font, textPaint);
 
-            var writer = new BarcodeWriterPixelData
+            using var creatorOptions = new ZXingCpp.CreatorOptions(BarcodeFormat.Code128, "");
+            using var barcode = new ZXingCpp.Barcode("BC-123456", creatorOptions);
+            using var writerOptions = new ZXingCpp.WriterOptions { Scale = 4, AddQuietZones = true };
+            using var barcodeImage = barcode.ToImage(writerOptions);
+            var barcodePixels = barcodeImage.ToArray();
+            using var barcodeBitmap = new SKBitmap(barcodeImage.Width, barcodeImage.Height, SKColorType.Rgba8888, SKAlphaType.Unpremul);
+            for (var y = 0; y < barcodeImage.Height; y++)
             {
-                Format = BarcodeFormat.CODE_128,
-                Options = new EncodingOptions { Width = 500, Height = 120, Margin = 8 }
-            };
-            var barcode = writer.Write("BC-123456");
-            using var barcodeBitmap = new SKBitmap(barcode.Width, barcode.Height, SKColorType.Rgba8888, SKAlphaType.Unpremul);
-            for (var y = 0; y < barcode.Height; y++)
-            {
-                for (var x = 0; x < barcode.Width; x++)
+                for (var x = 0; x < barcodeImage.Width; x++)
                 {
-                    var luminance = barcode.Pixels[(y * barcode.Width + x) * 4];
+                    var luminance = barcodePixels[y * barcodeImage.Width + x];
                     barcodeBitmap.SetPixel(x, y, new SKColor(luminance, luminance, luminance, 255));
                 }
             }

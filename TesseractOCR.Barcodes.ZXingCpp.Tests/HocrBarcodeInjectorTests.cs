@@ -21,10 +21,10 @@
 using System.Linq;
 using System.Xml.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using TesseractOCR.Barcodes;
-using ZXing;
+using TesseractOCR.Barcodes.ZXingCpp;
+using ZXingBarcodeFormat = ZXingCpp.BarcodeFormat;
 
-namespace TesseractOCR.Barcodes.Tests;
+namespace TesseractOCR.Barcodes.ZXingCpp.Tests;
 
 [TestClass]
 public sealed class HocrBarcodeInjectorTests
@@ -34,7 +34,7 @@ public sealed class HocrBarcodeInjectorTests
     public void InjectPreservesXhtmlNamespaceAndAddsBarcodeHierarchyAndBounds()
     {
         const string input = "<?xml version=\"1.0\"?><!DOCTYPE html><html xmlns=\"http://www.w3.org/1999/xhtml\"><body><div class=\"ocr_page\" title=\"bbox 0 0 200 100\"><span class=\"ocrx_word\" title=\"bbox 4 5 30 20; x_wconf 95\">Text</span></div></body></html>";
-        var barcode = new BarcodeResult("QR<&>42", BarcodeFormat.QR_CODE, new TesseractOCR.Rect(21, 31, 47, 19));
+        var barcode = new BarcodeResult("QR<&>42", ZXingBarcodeFormat.QRCode, new TesseractOCR.Rect(21, 31, 47, 19));
 
         var result = new HocrBarcodeInjector().Inject(input, new[] { barcode });
         var document = XDocument.Parse(result);
@@ -45,7 +45,7 @@ public sealed class HocrBarcodeInjectorTests
         Assert.AreEqual("bbox 21 31 68 50", (string?)block.Attribute("title"));
         Assert.AreEqual("bbox 21 31 68 50; x_wconf 100", (string?)word.Attribute("title"));
         Assert.AreEqual("QR<&>42", word.Value);
-        Assert.AreEqual("QR_CODE", (string?)word.Attribute("data-barcode-format"));
+        Assert.AreEqual("QR Code", (string?)word.Attribute("data-barcode-format"));
         Assert.AreEqual("ocr_page", (string?)block.Parent?.Attribute("class"));
     }
     #endregion

@@ -20,48 +20,39 @@
 
 using System;
 using TesseractOCR.Pix;
-using ZXing;
 
 namespace TesseractOCR.Barcodes;
 
 /// <summary>
-///     Provides an 8-bit grayscale luminance source for barcode decoding.
+///     Provides an 8-bit grayscale luminance buffer for ZXingCpp barcode decoding.
 /// </summary>
-/// <remarks>
-///     Converts the image to grayscale as needed, removing alpha and colormap data.
-/// </remarks>
-internal sealed class PixLuminanceSource : BaseLuminanceSource
+internal sealed class PixLuminanceSource
 {
-    #region Constructors
+    #region Constructor
     /// <summary>
     ///     Initializes a new instance of the <see cref="PixLuminanceSource"/> class from an image.
     /// </summary>
     /// <param name="image">The image containing the pixel values.</param>
-    public PixLuminanceSource(Image image) : this(image, ReadLuminances(image))
+    public PixLuminanceSource(Image image)
     {
-    }
+        if (image == null)
+            throw new ArgumentNullException(nameof(image));
 
-    private PixLuminanceSource(Image image, byte[] luminances) : base(luminances, image.Width, image.Height)
-    {
-    }
-
-    private PixLuminanceSource(byte[] luminances, int width, int height) : base(luminances, width, height)
-    {
+        Width = image.Width;
+        Height = image.Height;
+        Matrix = ReadLuminances(image);
     }
     #endregion
 
-    #region CreateLuminanceSource
-    /// <summary>
-    ///     Creates a luminance source from the specified luminance data.
-    /// </summary>
-    /// <param name="newLuminances">The luminance values for the image pixels.</param>
-    /// <param name="width">The image width in pixels.</param>
-    /// <param name="height">The image height in pixels.</param>
-    /// <returns>A luminance source containing the specified image data.</returns>
-    protected override LuminanceSource CreateLuminanceSource(byte[] newLuminances, int width, int height)
-    {
-        return new PixLuminanceSource(newLuminances, width, height);
-    }
+    #region Properties
+    /// <summary>Gets the image width.</summary>
+    public int Width { get; }
+
+    /// <summary>Gets the image height.</summary>
+    public int Height { get; }
+
+    /// <summary>Gets the row-major grayscale pixel buffer.</summary>
+    public byte[] Matrix { get; }
     #endregion
 
     #region ReadLuminances

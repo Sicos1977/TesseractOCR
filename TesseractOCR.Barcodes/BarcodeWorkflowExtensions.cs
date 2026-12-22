@@ -28,7 +28,7 @@ using System.Collections.Generic;
 using Microsoft.Extensions.Logging;
 using TesseractOCR.Enums;
 using TesseractOCR.Pix;
-using ZXing;
+using BarcodeFormat = ZXingCpp.BarcodeFormat;
 
 namespace TesseractOCR.Barcodes;
 
@@ -128,7 +128,7 @@ public static class BarcodeWorkflowExtensions
     /// <param name="image">The image to process.</param>
     /// <param name="barcodes">Receives the detected barcodes.</param>
     /// <param name="options">The barcode decoding options.</param>
-    /// <param name="formats">The formats to detect, or null for ZXing's defaults.</param>
+    /// <param name="formats">The formats to detect, or null for ZXingCpp's defaults.</param>
     /// <param name="pageSegMode">The OCR page segmentation mode.</param>
     /// <param name="logger">The optional logger.</param>
     /// <returns>The enhanced hOCR.</returns>

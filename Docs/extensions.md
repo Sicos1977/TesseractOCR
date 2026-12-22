@@ -1,6 +1,6 @@
 # Optional extension packages
 
-This page documents the extension methods provided by the optional Drawing, ImageMagick, SkiaSharp, barcode, checkbox and PDF packages. They are separate from the `TesseractOCR` core package: add only the packages needed by your application. The barcode reader uses managed ZXing.Net; it does not add native barcode binaries.
+This page documents the extension methods provided by the optional Drawing, ImageMagick, SkiaSharp, barcode, checkbox and PDF packages. They are separate from the `TesseractOCR` core package: add only the packages needed by your application. The barcode package uses ZXingCpp and includes native barcode runtimes.
 
 ## ImageMagick and SkiaSharp image bridges
 
@@ -33,7 +33,7 @@ Install `TesseractOCR.CheckBoxes` to detect checked and unchecked boxes with the
 
 ## Barcode extensions
 
-Install `TesseractOCR.Barcodes` and import `TesseractOCR.Barcodes`, `TesseractOCR.Pix`, and `ZXing`:
+Install `TesseractOCR.Barcodes` and import `TesseractOCR.Barcodes`, `TesseractOCR.Pix`, and `ZXingCpp`:
 
 ```powershell
 dotnet add package TesseractOCR.Barcodes
@@ -43,11 +43,11 @@ dotnet add package TesseractOCR.Barcodes
 
 ```csharp
 IReadOnlyList<BarcodeResult> barcodes = image.ReadBarcodes(
-	formats: new[] { BarcodeFormat.QR_CODE, BarcodeFormat.CODE_128, BarcodeFormat.EAN_13 },
+	formats: new[] { BarcodeFormat.QRCode, BarcodeFormat.Code128, BarcodeFormat.EAN13 },
 	tryHarder: true);
 ```
 
-`ReadBarcodes` returns an empty collection when no symbols are found. `formats` is optional; when supplied, only those ZXing formats are attempted. `tryHarder` asks ZXing to spend more effort on difficult images. For additional decoding options, use the overload shared by all three barcode APIs:
+`ReadBarcodes` returns an empty collection when no symbols are found. `formats` is optional; when supplied, only those ZXingCpp formats are attempted. `tryHarder` asks ZXingCpp to spend more effort on difficult images. For additional decoding options, use the overload shared by all three barcode APIs:
 
 ```csharp
 var options = new BarcodeReadOptions
@@ -61,13 +61,13 @@ var barcodes = image.ReadBarcodes(options, formats: null);
 var result = engine.ProcessWithBarcodes(image, options, formats: null);
 ```
 
-These settings reproduce DocumentServices; all remaining options default to false. The default options instead retain the original API's automatic rotation and ZXing's extended and relaxed Code 39 modes. See the [barcode package guide](https://github.com/Sicos1977/TesseractOCR/tree/master/TesseractOCR.Barcodes) for all options and important limitations of pure symbols, MSI and rotated result coordinates. Each `BarcodeResult` contains:
+The default options retain automatic rotation. Code 39/Codabar-specific options remain for source compatibility, but ZXingCpp applies native format handling. See the [barcode package guide](https://github.com/Sicos1977/TesseractOCR/tree/master/TesseractOCR.Barcodes) for all options, native runtime requirements, and limitations of pure symbols. Each `BarcodeResult` contains:
 
 - `Text`: the decoded value.
-- `Format`: the ZXing `BarcodeFormat`.
+- `Format`: the ZXingCpp `BarcodeFormat`.
 - `BoundingBox`: a `TesseractOCR.Rect` in pixels of the original image, with `X1`, `Y1`, `X2`, and `Y2` coordinates.
 
-The reader consumes pixels directly from Leptonica's in-memory Pix buffer; it does not encode or save an intermediate image. It respects Leptonica's word-aligned row stride. Eight-bit grayscale is read directly; other depths and colormapped images are converted to temporary grayscale Pix images, which are disposed after decoding. For 32-bit images, alpha is first composited against white.
+The reader consumes pixels directly from Leptonica's in-memory Pix buffer; it does not encode or save an intermediate image. It respects Leptonica's word-aligned row stride. Eight-bit grayscale is read directly; other depths and colormapped images are converted to temporary grayscale Pix images, which are disposed after decoding. For 32-bit images, alpha is first removed against white. ZXingCpp's `BarcodeFormat` enum is used for format filters and results.
 
 ### MaskBarcodes
 
@@ -87,7 +87,7 @@ The end-to-end workflow reads the unmodified source first, masks the detected re
 ```csharp
 BarcodeProcessingResult result = engine.ProcessWithBarcodes(
 	image,
-	formats: new[] { BarcodeFormat.QR_CODE, BarcodeFormat.CODE_128 },
+	formats: new[] { BarcodeFormat.QRCode, BarcodeFormat.Code128 },
 	tryHarder: true);
 
 string enrichedHocr = result.Hocr;
@@ -141,14 +141,14 @@ using TesseractOCR.Barcodes;
 using TesseractOCR.Enums;
 using TesseractOCR.Pix;
 using TesseractOCR.Pdf.SkiaSharp;
-using ZXing;
+using ZXingCpp;
 
 var dataPath = Path.Combine(AppContext.BaseDirectory, "tessdata");
 var originalBytes = File.ReadAllBytes("invoice.png");
 using var image = Image.LoadFromMemory(originalBytes);
 using var engine = new Engine(dataPath, Language.English);
 var processed = engine.ProcessWithBarcodes(image,
-	formats: new[] { BarcodeFormat.QR_CODE, BarcodeFormat.CODE_128 },
+	formats: new[] { BarcodeFormat.QRCode, BarcodeFormat.Code128 },
 	tryHarder: true);
 
 using var pdf = File.Create("invoice-searchable.pdf");

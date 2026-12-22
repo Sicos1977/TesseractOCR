@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net48;netstandard20;netstandard21</TargetFrameworks>
+    <LangVersion>13.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+    <PackageId>TesseractOCR.Barcodes.ZXingCpp</PackageId>
+    <Version>1.1.0</Version>
+    <Authors>Kees van Spelde</Authors>
+    <Description>Barcode reading and hOCR integration for TesseractOCR using ZXingCpp.</Description>
+    <PackageReleaseNotes>Uses the ZXingCpp native barcode reader instead of ZXing.Net while preserving barcode-aware OCR workflows and hOCR integration.</PackageReleaseNotes>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/Sicos1977/TesseractOCR</PackageProjectUrl>
+    <PackageIcon>ocr.png</PackageIcon>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <RepositoryUrl>https://github.com/Sicos1977/TesseractOCR</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\TesseractOCR\TesseractOCR.csproj" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1" />
+    <PackageReference Include="ZXingCpp" Version="0.5.6" />
+    <InternalsVisibleTo Include="TesseractOCR.Barcodes.ZXingCpp.Tests" />
+    <None Include="..\TesseractOCR\ocr.png" Pack="true" PackagePath="\" />
+    <None Include="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+</Project>

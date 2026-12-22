@@ -7,10 +7,10 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
     <PackageId>TesseractOCR.Barcodes</PackageId>
-    <Version>1.1.0</Version>
+    <Version>2.0.0</Version>
     <Authors>Kees van Spelde</Authors>
-    <Description>Barcode reading and hOCR integration for TesseractOCR using ZXing.Net.</Description>
-    <PackageReleaseNotes>Added BarcodeReadOptions to ReadBarcodes and barcode-aware OCR workflows, including pure barcode, Code 39, Codabar, GS1, MSI check digit, and automatic rotation settings. Existing overloads and defaults remain unchanged. The package README documents ZXing limitations and a DocumentServices configuration example.</PackageReleaseNotes>
+    <Description>Barcode reading and hOCR integration for TesseractOCR using ZXingCpp.</Description>
+    <PackageReleaseNotes>Breaking change: replaces ZXing.Net with ZXingCpp, and BarcodeResult.Format and format filters now use ZXingCpp.BarcodeFormat. Update format names to ZXingCpp's enum values and add the native runtime assets supplied by ZXingCpp. Barcode-aware OCR workflows and hOCR integration remain available; Code 39 and Codabar options now follow ZXingCpp's native behavior.</PackageReleaseNotes>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/Sicos1977/TesseractOCR</PackageProjectUrl>
     <PackageIcon>ocr.png</PackageIcon>
@@ -21,7 +21,7 @@
   <ItemGroup>
     <ProjectReference Include="..\TesseractOCR\TesseractOCR.csproj" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1" />
-    <PackageReference Include="ZXing.Net" Version="0.16.11" />
+    <PackageReference Include="ZXingCpp" Version="0.5.6" />
     <InternalsVisibleTo Include="TesseractOCR.Barcodes.Tests" />
     <None Include="..\TesseractOCR\ocr.png" Pack="true" PackagePath="\" />
     <None Include="README.md" Pack="true" PackagePath="\" />

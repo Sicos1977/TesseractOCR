@@ -40,10 +40,10 @@ public class BarcodeReadOptions
     /// <summary>Treat the image as a pure monochrome barcode. Defaults to false.</summary>
     public bool PureBarcode { get; set; }
 
-    /// <summary>Decode Code 39 using the extended ASCII character set. Defaults to true, as in ZXing.Net.</summary>
+    /// <summary>Requests Code 39 extended decoding; ZXingCpp applies native Code 39 handling instead.</summary>
     public bool UseCode39ExtendedMode { get; set; } = true;
 
-    /// <summary>Return raw Code 39 text when extended decoding fails. Defaults to true, as in ZXing.Net.</summary>
+    /// <summary>Requests relaxed Code 39 handling; ZXingCpp applies native Code 39 handling instead.</summary>
     public bool UseCode39RelaxedExtendedMode { get; set; } = true;
 
     /// <summary>Validate and remove the Code 39 check digit. Defaults to false.</summary>
@@ -52,15 +52,15 @@ public class BarcodeReadOptions
     /// <summary>Include Codabar start and end characters in the result. Defaults to false.</summary>
     public bool ReturnCodabarStartEnd { get; set; }
 
-    /// <summary>Apply ZXing's GS1 handling, including Code 128 FNC1 handling. Defaults to false.</summary>
+    /// <summary>Request human-readable GS1 text handling. Defaults to false.</summary>
     public bool AssumeGS1 { get; set; }
 
     /// <summary>Validate the MSI check digit. MSI must be included in the format filter. Defaults to false.</summary>
-    /// <remarks>ZXing.Net retains the validated check digit in the returned text.</remarks>
+    /// <remarks>ZXingCpp native optional-checksum behavior may differ from ZXing.Net.</remarks>
     public bool AssumeMSICheckDigit { get; set; }
 
     /// <summary>Retry decoding with rotated images. Defaults to true, matching the existing API.</summary>
-    /// <remarks>ZXing may also rotate 1D decoding when TryHarder is enabled, even if this is false.</remarks>
+    /// <remarks>ZXingCpp may also retry rotations when TryHarder is enabled.</remarks>
     public bool AutoRotate { get; set; } = true;
     #endregion
 }

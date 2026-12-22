@@ -23,8 +23,12 @@ using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Extensions.Logging;
 using TesseractOCR.Pix;
-using ZXing;
-using ZXing.Common;
+using BarcodeFormat = ZXingCpp.BarcodeFormat;
+using BarcodeFormats = ZXingCpp.BarcodeFormats;
+using BarcodeReader = ZXingCpp.BarcodeReader;
+using ImageFormat = ZXingCpp.ImageFormat;
+using Position = ZXingCpp.Position;
+using TextMode = ZXingCpp.TextMode;
 
 namespace TesseractOCR.Barcodes;
 
@@ -42,7 +46,7 @@ public static class BarcodeExtensions
     /// <param name="tryHarder">Whether barcode detection should use the more thorough detection strategy.</param>
     /// <param name="logger">The optional logger used to report decoding progress and errors.</param>
     /// <returns>The decoded barcodes and their estimated bounds.</returns>
-    /// <remarks>ZXing's rotation retries may return bounds in rotated coordinates; see the package README.</remarks>
+    /// <remarks>ZXingCpp rotation retries may return bounds in rotated coordinates; see the package README.</remarks>
     /// <exception cref="ArgumentNullException">The <paramref name="image"/> parameter is null.</exception>
     public static IReadOnlyList<BarcodeResult> ReadBarcodes(this Image image, IEnumerable<BarcodeFormat>? formats = null, bool tryHarder = false, ILogger? logger = null)
     {
@@ -55,11 +59,11 @@ public static class BarcodeExtensions
     /// <typeparam name="TOptions">The barcode options type, inferred from the options argument.</typeparam>
     /// <param name="image">The image to scan.</param>
     /// <param name="options">The decoding options; cannot be null.</param>
-    /// <param name="formats">The formats to detect, or null for ZXing's default formats.</param>
+    /// <param name="formats">The formats to detect, or null for ZXingCpp's default formats.</param>
     /// <param name="logger">The optional logger used to report decoding progress and errors.</param>
     /// <returns>The decoded barcodes and their estimated bounds.</returns>
     /// <exception cref="ArgumentNullException">The image or options parameter is null.</exception>
-    /// <remarks>ZXing's rotation retries may return bounds in rotated coordinates. Pure symbols may have no bounds; see the package README.</remarks>
+    /// <remarks>ZXingCpp rotation retries may return bounds in rotated coordinates. Pure symbols have no bounds; see the package README.</remarks>
     public static IReadOnlyList<BarcodeResult> ReadBarcodes<TOptions>(this Image image, TOptions options, IEnumerable<BarcodeFormat>? formats, ILogger? logger = null) where TOptions : BarcodeReadOptions
     {
         if (image == null)
@@ -72,45 +76,50 @@ public static class BarcodeExtensions
         
         try
         {
-            var decodingOptions = new DecodingOptions
+            var luminanceSource = new PixLuminanceSource(image);
+            using var reader = new BarcodeReader
             {
                 TryHarder = options.TryHarder,
-                PureBarcode = options.PureBarcode,
-                UseCode39ExtendedMode = options.UseCode39ExtendedMode,
-                UseCode39RelaxedExtendedMode = options.UseCode39RelaxedExtendedMode,
-                AssumeCode39CheckDigit = options.AssumeCode39CheckDigit,
-                ReturnCodabarStartEnd = options.ReturnCodabarStartEnd,
-                AssumeGS1 = options.AssumeGS1,
-                AssumeMSICheckDigit = options.AssumeMSICheckDigit
+                TryRotate = options.AutoRotate,
+                TryInvert = false,
+                TryDownscale = options.TryHarder,
+                IsPure = options.PureBarcode,
+                ValidateOptionalChecksum = options.AssumeMSICheckDigit,
+                TextMode = options.AssumeGS1 ? TextMode.HRI : TextMode.Plain,
+                Formats = formats == null
+                    ? BarcodeFormat.AllReadable
+                    : new BarcodeFormats(formats.Distinct().ToArray())
             };
-
-            if (formats != null)
-                decodingOptions.PossibleFormats = [.. formats.Distinct()];
-
-            var reader = new BarcodeReaderGeneric { Options = decodingOptions, AutoRotate = options.AutoRotate };
-            var luminanceSource = new PixLuminanceSource(image);
-            var decoded = reader.DecodeMultiple(luminanceSource);
+            var decoded = reader.Read(luminanceSource.Matrix,
+                luminanceSource.Width,
+                luminanceSource.Height,
+                ImageFormat.Lum,
+                luminanceSource.Width,
+                1);
 
             if (decoded == null || decoded.Length == 0)
             {
-                var single = new BarcodeReaderGeneric { Options = decodingOptions, AutoRotate = options.AutoRotate }.Decode(new PixLuminanceSource(image));
-                if (single == null)
-                {
-                    logger?.LogDebug("No barcodes were found.");
-                    return [];
-                }
-
-                decoded = [single];
+                logger?.LogDebug("No barcodes were found.");
+                return [];
             }
 
-            var results = decoded
-                .Where(result => !string.IsNullOrEmpty(result.Text))
-                .Select(result => new BarcodeResult(result.Text!,
-                    result.BarcodeFormat,
-                    GetBounds(result.ResultPoints, luminanceSource)))
-                .ToArray();
+            var results = new List<BarcodeResult>();
+            foreach (var result in decoded)
+            {
+                try
+                {
+                    if (!string.IsNullOrEmpty(result.Text))
+                        results.Add(new BarcodeResult(result.Text,
+                            result.Format,
+                            options.PureBarcode ? Rect.Empty : GetBounds(result.Position, luminanceSource)));
+                }
+                finally
+                {
+                    result.Dispose();
+                }
+            }
 
-            logger?.LogInformation("Detected '{BarcodeCount}' barcode(s).", results.Length);
+            logger?.LogInformation("Detected '{BarcodeCount}' barcode(s).", results.Count);
 
             return results;
         }
@@ -172,27 +181,28 @@ public static class BarcodeExtensions
     /// <summary>
     ///     Gets the rectangular bounds of the specified result points.
     /// </summary>
-    /// <param name="points">The result points used to calculate the bounds, or <c>null</c>.</param>
+    /// <param name="position">The ZXingCpp barcode position used to calculate the bounds.</param>
     /// <param name="source">The luminance source used to refine the vertical bounds.</param>
     /// <returns>The rectangle enclosing the points, or <see cref="Rect.Empty"/> if no points are specified.</returns>
-    private static Rect GetBounds(ResultPoint[]? points, PixLuminanceSource source)
+    private static Rect GetBounds(Position position, PixLuminanceSource source)
     {
-        if (points == null || points.Length == 0)
+        var points = new[] { position.TopLeft, position.TopRight, position.BottomRight, position.BottomLeft };
+        if (points.All(point => point.X == 0 && point.Y == 0))
             return Rect.Empty;
 
         var minX = points.Min(point => point.X);
         var minY = points.Min(point => point.Y);
         var maxX = points.Max(point => point.X);
         var maxY = points.Max(point => point.Y);
-        var x1 = (int)Math.Floor(minX);
-        var y1 = (int)Math.Floor(minY);
-        var x2 = Math.Max(x1 + 1, (int)Math.Ceiling(maxX) + 1);
-        var y2 = Math.Max(y1 + 1, (int)Math.Ceiling(maxY) + 1);
+        var x1 = minX;
+        var y1 = minY;
+        var x2 = Math.Max(x1 + 1, maxX + 1);
+        var y2 = Math.Max(y1 + 1, maxY + 1);
 
         if (y2 - y1 > 2 || !TryGetVerticalBounds(source,
                 x1,
                 x2,
-                (int)Math.Round((minY + maxY) / 2),
+                (int)Math.Round(((double)minY + maxY) / 2),
                 out var barcodeY1,
                 out var barcodeY2)) return Rect.FromCoords(x1, y1, x2, y2);
         y1 = barcodeY1;

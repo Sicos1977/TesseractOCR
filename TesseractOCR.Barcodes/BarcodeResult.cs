@@ -18,7 +18,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-using ZXing;
+using BarcodeFormat = ZXingCpp.BarcodeFormat;
 
 namespace TesseractOCR.Barcodes;
 
@@ -34,7 +34,7 @@ public sealed class BarcodeResult
     public string Text { get; }
 
     /// <summary>
-    ///     The ZXing barcode format.
+    ///     The ZXingCpp barcode format.
     /// </summary>
     public BarcodeFormat Format { get; }
 
