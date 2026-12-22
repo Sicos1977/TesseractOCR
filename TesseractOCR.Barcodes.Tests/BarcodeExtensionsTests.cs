@@ -56,6 +56,19 @@ public sealed class BarcodeExtensionsTests
     }
 
     [TestMethod]
+    public void ReadBarcodesDecodesProvidedDataMatrixImage()
+    {
+        using var image = Image.LoadFromFile(Path.Combine(AppContext.BaseDirectory, "Data", "2d_matrix.jpg"));
+        using var binarized = image.Binarize(80);
+        using var enlarged = binarized.Scale(2, 2);
+
+        var result = enlarged.ReadBarcodes(new BarcodeReadOptions { TryHarder = true }, new[] { BarcodeFormat.DATA_MATRIX }).Single();
+
+        Assert.AreEqual("0203910001537446000434000100910", result.Text);
+        Assert.AreEqual(BarcodeFormat.DATA_MATRIX, result.Format);
+    }
+
+    [TestMethod]
     public void ReadBarcodesLogsDetectedCountWithoutBarcodeContents()
     {
         const string text = "private barcode value";

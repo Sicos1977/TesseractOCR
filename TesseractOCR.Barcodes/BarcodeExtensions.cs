@@ -93,8 +93,14 @@ public static class BarcodeExtensions
 
             if (decoded == null || decoded.Length == 0)
             {
-                logger?.LogDebug("No barcodes were found.");
-                return [];
+                var single = new BarcodeReaderGeneric { Options = decodingOptions, AutoRotate = options.AutoRotate }.Decode(new PixLuminanceSource(image));
+                if (single == null)
+                {
+                    logger?.LogDebug("No barcodes were found.");
+                    return [];
+                }
+
+                decoded = [single];
             }
 
             var results = decoded
