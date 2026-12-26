@@ -125,23 +125,24 @@ internal class UnixLibraryLoaderLogic : ILibraryLoaderLogic
         if (string.IsNullOrEmpty(fileName)) return fileName;
 
         var operatingSystem = SystemManager.GetOperatingSystem();
-        if (operatingSystem == OperatingSystem.Unix)
+        
+        switch (operatingSystem)
         {
-            if (fileName == TesseractOCR.Interop.Constants.TesseractDllName) return "libtesseract.so.5";
-            if (fileName == TesseractOCR.Interop.Constants.LeptonicaDllName) return "libleptonica.so.6";
-        }
-
-        if (operatingSystem == OperatingSystem.MacOSX)
-        {
-            if (fileName == TesseractOCR.Interop.Constants.TesseractDllName) return "libtesseract.5.dylib";
-            if (fileName == TesseractOCR.Interop.Constants.LeptonicaDllName) return "libleptonica.6.dylib";
+            case OperatingSystem.Unix when fileName == Interop.Constants.TesseractDllName:
+                return "libtesseract.so.5";
+            case OperatingSystem.Unix when fileName == Interop.Constants.LeptonicaDllName:
+                return "libleptonica.so.6";
+            case OperatingSystem.MacOSX when fileName == Interop.Constants.TesseractDllName:
+                return "libtesseract.5.dylib";
+            case OperatingSystem.MacOSX when fileName == Interop.Constants.LeptonicaDllName:
+                return "libleptonica.6.dylib";
         }
 
         if (!fileName.EndsWith(FileExtension, StringComparison.OrdinalIgnoreCase))
             fileName += FileExtension;
 
         if (!fileName.StartsWith("lib", StringComparison.OrdinalIgnoreCase))
-            fileName = "lib" + fileName;
+            fileName = $"lib{fileName}";
 
         return fileName;
     }
