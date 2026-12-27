@@ -8,18 +8,16 @@
     <Nullable>enable</Nullable>
     <PackageId>TesseractOCR.AdaptivePreprocessor</PackageId>
     <RootNamespace>TesseractOCR.AdaptivePreprocessor</RootNamespace>
-    <Version>1.0.7</Version>
+    <Version>1.0.8</Version>
     <Description>Optional image preprocessing for OCR pipelines with Magick.NET.</Description>
-    <PackageReleaseNotes>BREAKING CHANGES:
-- AdaptiveDocumentPreprocessor has been renamed to DocumentPreprocessor.
-- Process and ProcessAsync now return image bytes and diagnostics as a tuple. PreprocessingResult.ProcessedImageBytes has been removed and the PreprocessingResult constructor has changed.
-- MagickImageExtensions moved to the TesseractOCR.ImageMagick namespace; update imports and fully qualified references.
+    <PackageReleaseNotes>Fixes and safeguards:
+- Corrected adaptive thresholding that could turn mostly white pages with sparse text dark.
+- Replaced adaptive normalization with unclipped contrast stretching to better preserve text in shadows.
+- Added a cleanup safeguard that restores the grayscale input and warns when severe darkening or near-total contrast loss is detected.
+- Added a warning when the requested binary threshold removes nearly all contrast.
+- Clarified that the dark-image warning is based on average brightness, not a separate background measurement.
 
-New features:
-- Process a MagickImage directly, modifying it in place by default or cloning it with cloneInput. The caller must dispose the returned clone.
-- Select the encoded output format with the outputFormat method parameter; PNG remains the default.
-- Skip fixed paper sizing with PaperFormat.Default and optionally disable deskew with EnableDeskew.
-- View preprocessing progress and quality warnings through the optional logger.</PackageReleaseNotes>
+The safeguards are heuristic and do not guarantee improved OCR; compare results with the original.</PackageReleaseNotes>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
     <Authors>Kees van Spelde</Authors>

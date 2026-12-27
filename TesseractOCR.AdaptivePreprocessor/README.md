@@ -159,7 +159,7 @@ var (processedBytes, result) = await preprocessor.ProcessAsync(stream);
 
 ## Processing pipeline
 
-The preprocessor first crops `RegionOfInterest` when set, then converts the remaining image to grayscale and measures brightness and contrast. When an `ILogger` is supplied, it reports source dimensions/DPI, ROI cropping, brightness and contrast measurements, cleanup and deskew decisions, resolution/canvas changes, padding and binary conversion. Low-contrast or dark images take the adaptive cleanup path: optional background-based shadow removal, despeckling, normalization and adaptive thresholding. Other images are normalized without binarization to retain anti-aliased text. Deskew runs by default before any resizing or canvas positioning and can be disabled with `EnableDeskew = false`. Completely uniform sources skip adaptive cleanup and deskew, which cannot recover content from zero contrast and could introduce artificial edges. Temporary Magick.NET images, including the shadow-removal background copy, are disposed after processing.
+The preprocessor first crops `RegionOfInterest` when set, then converts the remaining image to grayscale and measures brightness and contrast. When an `ILogger` is supplied, it reports source dimensions/DPI, ROI cropping, brightness and contrast measurements, cleanup and deskew decisions, resolution/canvas changes, padding and binary conversion. Low-contrast or dark images take the adaptive cleanup path: optional background-based shadow removal, despeckling, unclipped contrast stretching and adaptive thresholding. A mostly white page with sparse dark text can also have a low global standard deviation and enter this path. Shadow removal divides the image by a blurred background estimate; contrast stretching avoids percentile clipping that can merge sparse dark text with shadows. The adaptive threshold uses a negative bias to keep uniform backgrounds white while preserving darker local detail. Adaptive cleanup itself produces black-and-white pixels even when `OutputBinary` is false; deskew and resizing can introduce gray levels. Other images are normalized without binarization to retain anti-aliased text. Deskew runs by default before any resizing or canvas positioning and can be disabled with `EnableDeskew = false`. Completely uniform sources skip adaptive cleanup and deskew, which cannot recover content from zero contrast and could introduce artificial edges. Temporary Magick.NET images, including the shadow-removal background copy, are disposed after processing.
 
 By default, the output resolution is 300 DPI. Without a fixed paper format, images with valid horizontal resolution metadata are resized by `targetDpi / sourceDpi`, allowing both enlargement and reduction. Differences of at most 5% update the metadata without resampling. Pixels-per-centimeter metadata is converted to DPI before calculating the factor; unspecified density units count as missing metadata.
 
@@ -217,12 +217,16 @@ The `Process` tuple contains the encoded `ImageBytes` (or `Image` for MagickImag
 - `OutputWidth` and `OutputHeight`: final image dimensions, including any canvas or border padding.
 - `OutputDpi`: requested output DPI, or rounded source DPI in legacy mode; `0` indicates missing source resolution in legacy mode.
 - `QualityConfidence`: a heuristic output-quality score from 0.0 to 1.0, rounded to two decimal places.
-- `Warnings`: a read-only list of diagnostic warnings; empty when no quality penalties were detected.
+- `Warnings`: a read-only list of diagnostic warnings, including any cleanup fallback or binary contrast-loss warning.
 - `IsRecommendedForOcr`: true when `QualityConfidence >= 0.60`.
 
 Null inputs, invalid option values, unsupported or corrupt images, and ImageMagick failures are reported as exceptions; they are not converted into successful-looking empty results. Native image operations may require substantial memory for large or high-resolution images.
 
 ## Quality diagnostics and fallback
+
+Before deskew and resizing, a safety check compares the grayscale image immediately before and after cleanup. If source mean brightness exceeds 0.85 and cleanup drops it below 0.60 by more than 0.30, or if source contrast standard deviation exceeds 0.03 and cleanup drops it below 0.005, cleanup is reverted to the grayscale input and a warning is returned and logged. The requested deskew, resizing, padding and binary conversion still run. The decision flag `DetectedAsLowContrastOrPhoto` describes the selected route even when cleanup was reverted. This guard uses an additional image copy and detects only severe global changes; it cannot guarantee that all text survives or that OCR improves.
+
+When `OutputBinary` is enabled, the requested fixed 50% conversion is still applied. If contrast standard deviation drops from above 0.01 to below 0.005 during that conversion, a warning suggests retrying without binary output. The result remains binary; compare it with the original. These safeguard warnings do not themselves alter the quality score, so inspect `Warnings` even when `IsRecommendedForOcr` is true.
 
 Quality is evaluated on the processed image, including its canvas and borders, before any output encoding. Starting from 1.0, the following penalties are applied and the rounded score is limited to 0.0-1.0:
 
@@ -233,7 +237,7 @@ Quality is evaluated on the processed image, including its canvas and borders, b
 | Edge standard deviation below 0.08 after resizing a copy to 25% and applying an edge filter | 0.25 |
 | Output resolution below 200 DPI, including unknown resolution reported as 0 | 0.15 |
 
-Each detected problem adds a concrete warning in English. Contrast/brightness, sharpness and resolution penalties can accumulate. Use the recommendation and warnings to decide whether to retry with different settings, request review or try OCR on the original image:
+Each detected problem adds a warning in English. The low-brightness warning measures the average over the entire processed image, not the background separately; dark content can also cause it. Contrast/brightness, sharpness and resolution penalties can accumulate. Use the recommendation and warnings to decide whether to retry with different settings, request review or try OCR on the original image:
 
 ```csharp
 var (processedBytes, result) = preprocessor.Process(sourceBytes);
@@ -246,7 +250,7 @@ using var image = Image.LoadFromMemory(bytesForOcr);
 using var page = engine.Process(image);
 ```
 
-Fallback is an application decision, not an automatic library action. The score is **not an OCR accuracy probability**, a guarantee that preprocessing succeeded, or proof that the original is better. A low score can also describe a genuinely blank page or a sparse document on a large white canvas. A high score cannot establish that text survived preprocessing. Validate the heuristic on representative documents and compare actual OCR results when accuracy matters.
+The cleanup safeguard described above is automatic; choosing the original encoded image instead of the processed result remains an application decision. The score is **not an OCR accuracy probability**, a guarantee that preprocessing succeeded, or proof that the original is better. A low score can also describe a genuinely blank page or a sparse document on a large white canvas. A high score cannot establish that text survived preprocessing. Validate the heuristic on representative documents and compare actual OCR results when accuracy matters.
 
 ## Realistic expectations
 

@@ -126,6 +126,7 @@ public sealed class DocumentPreprocessor : IDocumentPreprocessor
                 CropRegion(image, region);
                 logger?.LogInformation("Cropped source image to zone X={X}, Y={Y}, Width={Width}, Height={Height}.", region.X1, region.Y1, region.Width, region.Height);
             }
+
             image.ColorSpace = ColorSpace.Gray;
 
             var stats = image.Statistics().Composite();
@@ -133,6 +134,7 @@ public sealed class DocumentPreprocessor : IDocumentPreprocessor
             var contrastStdDev = stats.StandardDeviation / Quantum.Max;
             var lowContrastOrPhoto = meanBrightness < options.BrightnessThreshold ||
                                      contrastStdDev < options.ContrastStdDevThreshold;
+            using var beforeCleanup = image.Clone();
 
             logger?.LogInformation("Measured source brightness '{Brightness}' and contrast '{Contrast}'. Adaptive cleanup: '{Enabled}'.", Math.Round(meanBrightness, 4), Math.Round(contrastStdDev, 4), lowContrastOrPhoto);
 
@@ -147,10 +149,11 @@ public sealed class DocumentPreprocessor : IDocumentPreprocessor
                     image.Composite(background, CompositeOperator.DivideSrc);
                 }
 
-                logger?.LogInformation("Applying adaptive cleanup: despeckle, normalize and 31x31 adaptive threshold.");
+                logger?.LogInformation("Applying adaptive cleanup: despeckle, unclipped contrast stretch and 31x31 adaptive threshold.");
                 image.Despeckle();
-                image.Normalize();
-                image.AdaptiveThreshold(31, 31, new Percentage(12));
+                image.ContrastStretch(new Percentage(0), new Percentage(0));
+                // A negative bias keeps uniform backgrounds white while retaining darker local detail.
+                image.AdaptiveThreshold(31, 31, -0.12 * Quantum.Max);
             }
             else
             {
@@ -158,8 +161,18 @@ public sealed class DocumentPreprocessor : IDocumentPreprocessor
                 image.Normalize();
             }
 
+            var cleanupStats = image.Statistics().Composite();
+            var cleanupMean = cleanupStats.Mean / Quantum.Max;
+            var cleanupContrast = cleanupStats.StandardDeviation / Quantum.Max;
+            var cleanupRejected = (meanBrightness > 0.85 && cleanupMean < 0.60 && meanBrightness - cleanupMean > 0.30) ||
+                                  (contrastStdDev > 0.03 && cleanupContrast < 0.005);
+            if (cleanupRejected)
+                image.Composite(beforeCleanup, 0, 0, CompositeOperator.Copy);
+
             image.BackgroundColor = MagickColors.White;
+
             var angle = 0.0;
+
             if (options.EnableDeskew && contrastStdDev > 0)
             {
                 angle = image.Deskew(new Percentage(options.DeskewThresholdPercentage));
@@ -167,13 +180,14 @@ public sealed class DocumentPreprocessor : IDocumentPreprocessor
                     options.DeskewThresholdPercentage, angle);
             }
             else
-            {
                 logger?.LogInformation("Deskew skipped: '{Enabled}' enabled, contrast '{Contrast}'.", options.EnableDeskew, Math.Round(contrastStdDev, 4));
-            }
+            
             image.ResetPage();
+
             var scaleFactor = NormalizeResolution(image, options, sourceDpi, logger);
 
             image.BorderColor = MagickColors.White;
+
             if (options.TargetPaperFormat is null or PaperFormat.Default && options.BorderPaddingPixels > 0)
             {
                 image.Border((uint)options.BorderPaddingPixels);
@@ -181,27 +195,44 @@ public sealed class DocumentPreprocessor : IDocumentPreprocessor
             }
 
             var binary = options.OutputBinary;
+            var binaryContrastLost = false;
+
             if (binary)
             {
                 logger?.LogInformation("Applying final 50% threshold and 1-bit output conversion.");
                 image.Alpha(AlphaAction.Remove);
+                
+                var beforeBinaryContrast = image.Statistics().Composite().StandardDeviation / Quantum.Max;
+                
                 image.Threshold(new Percentage(50));
                 image.ColorType = ColorType.Bilevel;
                 image.Depth = 1;
+
+                var afterBinaryContrast = image.Statistics().Composite().StandardDeviation / Quantum.Max;
+                binaryContrastLost = beforeBinaryContrast > 0.01 && afterBinaryContrast < 0.005;
             }
 
             var outputDpi = options.TargetResolution.HasValue ? (int)options.TargetResolution.Value : (int)Math.Round(sourceDpi);
             var quality = EvaluateOutputQuality(image, outputDpi);
+            var warnings = new List<string>(quality.Warnings);
+
+            if (cleanupRejected)
+                warnings.Insert(0, "Cleanup was reverted because it greatly darkened a bright image or removed nearly all contrast; inspect the result and compare it with the original.");
+
+            if (binaryContrastLost)
+                warnings.Add("The final binary threshold removed nearly all contrast; try OutputBinary = false and compare the result with the original.");
 
             logger?.LogInformation("Preprocessed image to '{Width}'x'{Height}' at '{Dpi}' DPI with quality confidence '{QualityConfidence}'.",
                 checked((int)image.Width), checked((int)image.Height), outputDpi, quality.Score);
 
-            foreach (var warning in quality.Warnings)
+            foreach (var warning in warnings)
                 logger?.LogWarning("Preprocessing quality warning: '{Warning}'", warning);
 
-            var result = createResult(image, lowContrastOrPhoto, scaleFactor, angle != 0, outputDpi, quality.Score, quality.Warnings, binary);
+            var result = createResult(image, lowContrastOrPhoto, scaleFactor, angle != 0, outputDpi, quality.Score, warnings, binary);
+            
             if (transferImageOwnership)
                 image = null;
+            
             return result;
         }
         catch (Exception exception)
@@ -290,7 +321,7 @@ public sealed class DocumentPreprocessor : IDocumentPreprocessor
         else if (mean < 0.35)
         {
             score -= 0.50;
-            warnings.Add("The background is very dark; shadows or background color may not have been sufficiently removed.");
+            warnings.Add("The processed image has low average brightness; this may indicate a dark background, shadows, or predominantly dark content.");
         }
 
         using var edgeCheck = processedImage.Clone();

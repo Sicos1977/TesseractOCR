@@ -279,10 +279,16 @@ public sealed class AdaptiveDocumentPreprocessorTests
         using var direct = processor.ProcessToPix(bytes, options);
         options.OutputBinary = false;
         var (explicitGrayscale, _) = processor.Process(bytes, options);
+        using var defaultImage = new MagickImage(imageBytes);
+        using var explicitImage = new MagickImage(explicitGrayscale);
+        using var defaultPixels = defaultImage.GetPixels();
+        using var explicitPixels = explicitImage.GetPixels();
 
         Assert.True(result.DetectedAsLowContrastOrPhoto);
         Assert.Equal(8, direct.Depth);
-        Assert.Equal(explicitGrayscale, imageBytes);
+        Assert.Equal(defaultImage.Width, explicitImage.Width);
+        Assert.Equal(defaultImage.Height, explicitImage.Height);
+        Assert.Equal(defaultPixels.ToByteArray(PixelMapping.RGB), explicitPixels.ToByteArray(PixelMapping.RGB));
     }
     #endregion
 
@@ -417,6 +423,209 @@ public sealed class AdaptiveDocumentPreprocessorTests
         Assert.Equal(result.Warnings.Count, logger.Entries.Count(entry => entry.Level == LogLevel.Warning && entry.Message.Contains("Preprocessing quality warning")));
         Assert.All(result.Warnings, warning =>
             Assert.Contains(logger.Entries, entry => entry.Level == LogLevel.Warning && entry.Message.Contains(warning)));
+    }
+    #endregion
+
+    #region SparseShadowedAndDarkPagesRetainText
+    /// <summary>
+    ///     Adaptive cleanup preserves dark strokes and brightens backgrounds on both input paths.
+    /// </summary>
+    [Theory]
+    [InlineData(0, false, false)]
+    [InlineData(0, false, true)]
+    [InlineData(0, true, false)]
+    [InlineData(0, true, true)]
+    [InlineData(1, false, false)]
+    [InlineData(1, false, true)]
+    [InlineData(1, true, false)]
+    [InlineData(1, true, true)]
+    [InlineData(2, false, false)]
+    [InlineData(2, false, true)]
+    [InlineData(2, true, false)]
+    [InlineData(2, true, true)]
+    public void SparseShadowedAndDarkPagesRetainText(int page, bool binary, bool shadowRemoval)
+    {
+        using var source = new MagickImage(new MagickColor(page == 2 ? "#646464" : "#ffffff"), 400, 300);
+        var drawing = new Drawables();
+        if (page == 1)
+            drawing.FillColor(new MagickColor("#808080")).Rectangle(0, 0, 199, 299);
+        drawing.FillColor(new MagickColor(page == 2 ? "#101010" : "#000000"))
+            .Rectangle(70, 110, 80, 140).Rectangle(270, 110, 280, 140).Draw(source);
+        var bytes = source.ToByteArray(MagickFormat.Png);
+        var options = NoScaling();
+        options.BorderPaddingPixels = 0;
+        options.EnableDeskew = false;
+        options.OutputBinary = binary;
+        options.EnableShadowRemoval = shadowRemoval;
+        var processor = new DocumentPreprocessor();
+
+        var (encoded, encodedResult) = processor.Process(bytes, options);
+        var (direct, directResult) = processor.Process(source, options, cloneInput: true);
+        using var directImage = direct;
+        using var encodedImage = new MagickImage(encoded);
+        using var encodedPixels = encodedImage.GetPixels();
+        using var directPixels = directImage.GetPixels();
+        Assert.True(encodedResult.DetectedAsLowContrastOrPhoto);
+        Assert.DoesNotContain(encodedResult.Warnings, warning => warning.StartsWith("Cleanup was reverted"));
+        Assert.Equal(encodedResult.DetectedAsLowContrastOrPhoto, directResult.DetectedAsLowContrastOrPhoto);
+        Assert.Equal(encodedPixels.ToByteArray(PixelMapping.RGB), directPixels.ToByteArray(PixelMapping.RGB));
+        Assert.InRange(encodedImage.Statistics().Composite().Mean / Quantum.Max, 0.90, 1.0);
+        Assert.InRange(encodedPixels.GetPixel(20, 20).ToColor()!.R, (byte)230, byte.MaxValue);
+        Assert.InRange(encodedPixels.GetPixel(380, 20).ToColor()!.R, (byte)230, byte.MaxValue);
+        foreach (var x in new[] { 75, 275 })
+        for (var y = 115; y <= 135; y++)
+            Assert.InRange(encodedPixels.GetPixel(x, y).ToColor()!.R, (byte)0, (byte)40);
+        if (binary)
+            Assert.All(encodedPixels.ToByteArray(PixelMapping.RGB)!, value => Assert.True(value is 0 or 255));
+    }
+    #endregion
+
+    #region GradientShadowRetainsDarkText
+    /// <summary>
+    ///     Smooth illumination changes are removed without erasing text on either side of the page.
+    /// </summary>
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void GradientShadowRetainsDarkText(bool binary, bool shadowRemoval)
+    {
+        using var source = new MagickImage(MagickColors.White, 400, 300);
+        var drawing = new Drawables();
+        for (var x = 0; x < 400; x++)
+        {
+            var shade = (byte)(100 + x * 130 / 399);
+            drawing.FillColor(new MagickColor(shade, shade, shade)).Rectangle(x, 0, x, 299);
+        }
+        drawing.FillColor(new MagickColor("#101010"))
+            .Rectangle(70, 110, 80, 140).Rectangle(270, 110, 280, 140).Draw(source);
+        var options = NoScaling();
+        options.BrightnessThreshold = 1;
+        options.BorderPaddingPixels = 0;
+        options.EnableDeskew = false;
+        options.EnableShadowRemoval = shadowRemoval;
+        options.OutputBinary = binary;
+
+        var (encoded, result) = new DocumentPreprocessor().Process(source.ToByteArray(MagickFormat.Png), options);
+        using var output = new MagickImage(encoded);
+        using var pixels = output.GetPixels();
+        Assert.DoesNotContain(result.Warnings, warning => warning.StartsWith("Cleanup was reverted"));
+        Assert.InRange(output.Statistics().Composite().Mean / Quantum.Max, 0.90, 1.0);
+        Assert.InRange(pixels.GetPixel(20, 20).ToColor()!.R, (byte)230, byte.MaxValue);
+        Assert.InRange(pixels.GetPixel(380, 20).ToColor()!.R, (byte)230, byte.MaxValue);
+        foreach (var x in new[] { 75, 275 })
+        for (var y = 115; y <= 135; y++)
+            Assert.InRange(pixels.GetPixel(x, y).ToColor()!.R, (byte)0, (byte)40);
+    }
+    #endregion
+
+    #region ExcessiveDarkeningRevertsCleanup
+    /// <summary>
+    ///     A cleanup that greatly darkens a bright page is reverted and reported on both input paths.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ExcessiveDarkeningRevertsCleanup(bool binary)
+    {
+        using var original = new MagickImage(new MagickColor("#dddddd"), 400, 300);
+        new Drawables().FillColor(MagickColors.White).Rectangle(360, 0, 399, 299)
+            .FillColor(MagickColors.Black).Rectangle(70, 110, 80, 140).Draw(original);
+        var bytes = original.ToByteArray(MagickFormat.Png);
+        using var expected = new MagickImage(bytes);
+        expected.ColorSpace = ColorSpace.Gray;
+        if (binary)
+        {
+            expected.Alpha(AlphaAction.Remove);
+            expected.Threshold(new Percentage(50));
+        }
+        using var source = new MagickImage(bytes);
+        var options = NoScaling();
+        options.BrightnessThreshold = 0;
+        options.ContrastStdDevThreshold = 0;
+        options.EnableDeskew = false;
+        options.BorderPaddingPixels = 0;
+        options.OutputBinary = binary;
+        var logger = new RecordingLogger();
+        var processor = new DocumentPreprocessor();
+
+        var (encoded, encodedResult) = processor.Process(bytes, options, logger);
+        var (direct, directResult) = processor.Process(source, options);
+        using var output = new MagickImage(encoded);
+        using var expectedPixels = expected.GetPixels();
+        using var outputPixels = output.GetPixels();
+        using var directPixels = direct.GetPixels();
+        Assert.Same(source, direct);
+        Assert.False(encodedResult.DetectedAsLowContrastOrPhoto);
+        Assert.Equal(expectedPixels.ToByteArray(PixelMapping.RGB), outputPixels.ToByteArray(PixelMapping.RGB));
+        Assert.Equal(outputPixels.ToByteArray(PixelMapping.RGB), directPixels.ToByteArray(PixelMapping.RGB));
+        Assert.InRange(outputPixels.GetPixel(20, 20).ToColor()!.R, (byte)220, byte.MaxValue);
+        Assert.InRange(outputPixels.GetPixel(75, 125).ToColor()!.R, (byte)0, (byte)40);
+        Assert.Contains(encodedResult.Warnings, warning => warning.StartsWith("Cleanup was reverted"));
+        Assert.Equal(encodedResult.Warnings, directResult.Warnings);
+        Assert.Contains(logger.Entries, entry => entry.Level == LogLevel.Warning && entry.Message.Contains("Cleanup was reverted"));
+    }
+    #endregion
+
+    #region LostContrastRevertsCleanup
+    /// <summary>
+    ///     Cleanup that removes essentially all source contrast restores the original grayscale pixels.
+    /// </summary>
+    [Fact]
+    public void LostContrastRevertsCleanup()
+    {
+        using var original = new MagickImage(MagickColors.White, 3, 3);
+        new Drawables().FillColor(MagickColors.Black).Point(0, 0).Point(0, 2).Point(2, 0).Point(2, 2).Draw(original);
+        var bytes = original.ToByteArray(MagickFormat.Png);
+        using var expected = new MagickImage(bytes);
+        expected.ColorSpace = ColorSpace.Gray;
+        using var source = new MagickImage(bytes);
+        var options = NoScaling();
+        options.BrightnessThreshold = 1;
+        options.EnableShadowRemoval = false;
+        options.EnableDeskew = false;
+        options.BorderPaddingPixels = 0;
+        var processor = new DocumentPreprocessor();
+
+        var (encoded, encodedResult) = processor.Process(bytes, options);
+        var (direct, directResult) = processor.Process(source, options, cloneInput: true);
+        using var output = new MagickImage(encoded);
+        using var directImage = direct;
+        using var expectedPixels = expected.GetPixels();
+        using var outputPixels = output.GetPixels();
+        using var directPixels = directImage.GetPixels();
+        Assert.True(encodedResult.DetectedAsLowContrastOrPhoto);
+        Assert.Equal(expectedPixels.ToByteArray(PixelMapping.RGB), outputPixels.ToByteArray(PixelMapping.RGB));
+        Assert.Equal(outputPixels.ToByteArray(PixelMapping.RGB), directPixels.ToByteArray(PixelMapping.RGB));
+        Assert.Contains(encodedResult.Warnings, warning => warning.StartsWith("Cleanup was reverted"));
+        Assert.Equal(encodedResult.Warnings, directResult.Warnings);
+    }
+    #endregion
+
+    #region BinaryContrastLossIsReported
+    /// <summary>
+    ///     Binary output remains binary but warns if its fixed threshold removes the remaining contrast.
+    /// </summary>
+    [Fact]
+    public void BinaryContrastLossIsReported()
+    {
+        using var original = new MagickImage(new MagickColor("#dddddd"), 400, 300);
+        new Drawables().FillColor(MagickColors.White).Rectangle(360, 0, 399, 299)
+            .FillColor(new MagickColor("#aaaaaa")).Rectangle(70, 110, 80, 140).Draw(original);
+        var options = NoScaling();
+        options.BrightnessThreshold = 0;
+        options.ContrastStdDevThreshold = 0;
+        options.EnableDeskew = false;
+        options.BorderPaddingPixels = 0;
+        options.OutputBinary = true;
+        var logger = new RecordingLogger();
+
+        var (encoded, result) = new DocumentPreprocessor().Process(original.ToByteArray(MagickFormat.Png), options, logger);
+        using var output = new MagickImage(encoded);
+        Assert.InRange(output.Statistics().Composite().StandardDeviation / Quantum.Max, 0, 0.005);
+        Assert.Contains(result.Warnings, warning => warning.StartsWith("The final binary threshold removed nearly all contrast"));
+        Assert.Contains(logger.Entries, entry => entry.Level == LogLevel.Warning && entry.Message.Contains("The final binary threshold removed nearly all contrast"));
     }
     #endregion
 
@@ -631,7 +840,7 @@ public sealed class AdaptiveDocumentPreprocessorTests
 
         Assert.InRange(result.QualityConfidence, 0.0, 0.50);
         Assert.False(result.IsRecommendedForOcr);
-        Assert.Contains("The background is very dark; shadows or background color may not have been sufficiently removed.", result.Warnings);
+        Assert.Contains("The processed image has low average brightness; this may indicate a dark background, shadows, or predominantly dark content.", result.Warnings);
     }
     #endregion
 
