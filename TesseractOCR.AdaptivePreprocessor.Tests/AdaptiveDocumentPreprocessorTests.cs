@@ -26,6 +26,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using TesseractOCR.AdaptivePreprocessor;
 using TesseractOCR.Enums;
+using TesseractOCR.ImageMagick;
 
 namespace TesseractOCR.AdaptivePreprocessor.Tests;
 
@@ -34,6 +35,164 @@ namespace TesseractOCR.AdaptivePreprocessor.Tests;
 /// </summary>
 public sealed class AdaptiveDocumentPreprocessorTests
 {
+    #region ReadyImageIsPreservedAcrossPaths
+    /// <summary>
+    ///     A clean high-resolution page is passed through without modifying pixels or metadata.
+    /// </summary>
+    [Fact]
+    public async Task ReadyImageIsPreservedAcrossPaths()
+    {
+        using var source = CreateReadyImage();
+        var bytes = source.ToByteArray(MagickFormat.Png);
+        using var decoded = new MagickImage(bytes);
+        using var pixels = decoded.GetPixels();
+        var expectedPixels = pixels.ToByteArray(PixelMapping.RGB);
+        var logger = new RecordingLogger();
+        var processor = new DocumentPreprocessor();
+        var (encoded, result) = processor.Process(bytes, logger: logger);
+        using var stream = new MemoryStream(bytes);
+        var (asyncBytes, asyncResult) = await processor.ProcessAsync(stream);
+        var (inPlace, inPlaceResult) = processor.Process(decoded);
+        var (cloned, cloneResult) = processor.Process(decoded, cloneInput: true);
+        using var clone = cloned;
+        using var actualPixels = decoded.GetPixels();
+        using var clonePixels = clone.GetPixels();
+        using var pix = processor.ProcessToPix(bytes, logger: logger);
+        using var pixImage = pix.ToMagickImage();
+        using var pixPixels = pixImage.GetPixels();
+        var (tiffBytes, tiffResult) = processor.Process(bytes, outputFormat: MagickFormat.Tiff);
+        using var tiff = new MagickImage(tiffBytes);
+        using var tiffPixels = tiff.GetPixels();
+
+        Assert.True(result.ProcessingSkipped);
+        Assert.True(asyncResult.ProcessingSkipped);
+        Assert.True(inPlaceResult.ProcessingSkipped);
+        Assert.True(cloneResult.ProcessingSkipped);
+        Assert.True(tiffResult.ProcessingSkipped);
+        Assert.Equal(bytes, encoded);
+        Assert.NotSame(bytes, encoded);
+        Assert.Equal(bytes, asyncBytes);
+        Assert.Same(decoded, inPlace);
+        Assert.NotSame(decoded, clone);
+        Assert.Equal(expectedPixels, actualPixels.ToByteArray(PixelMapping.RGB));
+        Assert.Equal(expectedPixels, clonePixels.ToByteArray(PixelMapping.RGB));
+        Assert.Equal(expectedPixels, pixPixels.ToByteArray(PixelMapping.RGB));
+        Assert.Equal(expectedPixels, tiffPixels.ToByteArray(PixelMapping.RGB));
+        Assert.Equal(MagickFormat.Tiff, tiff.Format);
+        Assert.Equal(source.Width, decoded.Width);
+        Assert.Equal(source.Height, decoded.Height);
+        Assert.Equal((int)source.Width, pix.Width);
+        Assert.Equal((int)source.Height, pix.Height);
+        Assert.Equal(1.0, result.AppliedScaleFactor);
+        Assert.False(result.SkewAngleCorrected);
+        Assert.Equal(300, result.OutputDpi);
+        Assert.Contains(logger.Entries, entry => entry.Level == LogLevel.Information && entry.Message.Contains("preprocessing was skipped"));
+    }
+    #endregion
+
+    #region ReadyTextRemainsRecognizable
+    /// <summary>
+    ///     Skipping a clean text image preserves its pixels and its Tesseract recognition result.
+    /// </summary>
+    [Fact]
+    public void ReadyTextRemainsRecognizable()
+    {
+        using var source = new MagickImage(Path.Combine(AppContext.BaseDirectory, "Data", "PSM_SingleLine.png"));
+        source.Extent(605, 400, Gravity.Center, MagickColors.White);
+        source.Density = new Density(300);
+        var bytes = source.ToByteArray(MagickFormat.Png);
+        var processor = new DocumentPreprocessor();
+        var (output, result) = processor.Process(bytes);
+        using var input = Pix.Image.LoadFromMemory(output);
+        using var engine = new Engine(Path.Combine(AppContext.BaseDirectory, "tessdata"), Language.English);
+        using var page = engine.Process(input, PageSegMode.SingleLine);
+
+        Assert.True(result.ProcessingSkipped);
+        Assert.Equal(bytes, output);
+        Assert.Contains("This is a lot of 12 point text to test the", page.Text);
+    }
+    #endregion
+
+    #region ForceProcessingAndRequestedOperationsAreHonored
+    /// <summary>
+    ///     The override and explicit transformations bypass the readiness shortcut.
+    /// </summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(5)]
+    [InlineData(6)]
+    public void ForceProcessingAndRequestedOperationsAreHonored(int mode)
+    {
+        using var source = CreateReadyImage();
+        var options = new PreprocessingOptions { EnableDeskew = false };
+        if (mode == 0) options.ForceProcessing = true;
+        if (mode == 1) options.OutputBinary = true;
+        if (mode == 2) options.RegionOfInterest = new Rect(0, 0, 400, 400);
+        if (mode == 3) options.TargetPaperFormat = PaperFormat.A4;
+        if (mode == 4) options.TargetResolution = OcrResolution.Dpi150;
+        if (mode == 5) options.BorderPaddingPixels = 30;
+        if (mode == 6) { options.TargetResolution = null; options.MinDpi = 400; }
+
+        var (encoded, result) = new DocumentPreprocessor().Process(source.ToByteArray(MagickFormat.Png), options);
+        using var output = new MagickImage(encoded);
+        Assert.False(result.ProcessingSkipped);
+        if (mode == 0) Assert.Equal(source.Width + 40, output.Width);
+        if (mode == 1) Assert.Equal(1u, output.Depth);
+        if (mode == 2) Assert.Equal(440u, output.Width);
+        if (mode == 3) Assert.Equal(2480u, output.Width);
+        if (mode == 4) Assert.Equal(150, result.OutputDpi);
+        if (mode == 5) Assert.Equal(source.Width + 60, output.Width);
+        if (mode == 6) Assert.True(result.AppliedScaleFactor > 1);
+    }
+    #endregion
+
+    #region ImperfectInputsAreNotSkipped
+    /// <summary>
+    ///     Blank, colored, blurred, skewed and low-resolution images are not considered ready.
+    /// </summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(5)]
+    [InlineData(6)]
+    public void ImperfectInputsAreNotSkipped(int mode)
+    {
+        using var source = CreateReadyImage();
+        if (mode == 0) source.Density = new Density(150);
+        if (mode == 1) source.Blur(0, 2);
+        if (mode == 2) { source.BackgroundColor = MagickColors.White; source.Rotate(5); }
+        if (mode == 3) new Drawables().FillColor(MagickColors.Red).Rectangle(10, 10, 30, 30).Draw(source);
+        if (mode == 4) { source.Read(MagickColors.White, 800, 600); source.Density = new Density(300); }
+        if (mode == 5) { source.BackgroundColor = MagickColors.White; source.Rotate(5); source.Threshold(new Percentage(50)); }
+        if (mode == 6) source.Density = new Density(300, 150);
+        var (_, result) = new DocumentPreprocessor().Process(source.ToByteArray(MagickFormat.Png));
+        Assert.False(result.ProcessingSkipped);
+    }
+    #endregion
+
+    #region CreateReadyImage
+    /// <summary>
+    ///     Creates an opaque high-resolution page with straight black text-like strokes.
+    /// </summary>
+    private static MagickImage CreateReadyImage()
+    {
+        var image = new MagickImage(MagickColors.White, 800, 600) { Density = new Density(300) };
+        var drawing = new Drawables().FillColor(MagickColors.Black);
+        for (var y = 100; y < 500; y += 50)
+        for (var x = 80; x < 700; x += 22)
+            drawing.Rectangle(x, y, x + 7, y + 22);
+        drawing.Draw(image);
+        return image;
+    }
+    #endregion
+
     #region CleanScanProducesPngWithoutLowContrastBranch
     /// <summary>
     ///     A white image with black vector lettering retains the clean-scan path.
@@ -423,6 +582,88 @@ public sealed class AdaptiveDocumentPreprocessorTests
         Assert.Equal(result.Warnings.Count, logger.Entries.Count(entry => entry.Level == LogLevel.Warning && entry.Message.Contains("Preprocessing quality warning")));
         Assert.All(result.Warnings, warning =>
             Assert.Contains(logger.Entries, entry => entry.Level == LogLevel.Warning && entry.Message.Contains(warning)));
+    }
+    #endregion
+
+    #region ProblemBasedCleanupPreservesTextAndGrayscale
+    /// <summary>
+    ///     Independent cleanup retains dark text and gray output on encoded and direct paths.
+    /// </summary>
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    [InlineData(false, true)]
+    public async Task ProblemBasedCleanupPreservesTextAndGrayscale(bool shadowRemoval, bool binary)
+    {
+        using var source = new MagickImage(MagickColors.White, 400, 300);
+        var drawing = new Drawables();
+        for (var x = 0; x < 400; x++)
+        {
+            var shade = (byte)(100 + x * 130 / 399);
+            drawing.FillColor(new MagickColor(shade, shade, shade)).Rectangle(x, 0, x, 299);
+        }
+        drawing.FillColor(MagickColors.Black).Rectangle(70, 110, 80, 140).Rectangle(270, 110, 280, 140).Draw(source);
+        var bytes = source.ToByteArray(MagickFormat.Png);
+        var options = NoScaling();
+        options.UseProblemBasedCleanup = true;
+        options.EnableShadowRemoval = shadowRemoval;
+        options.EnableDeskew = false;
+        options.BorderPaddingPixels = 0;
+        options.OutputBinary = binary;
+        var logger = new RecordingLogger();
+        var processor = new DocumentPreprocessor();
+        using var decoded = new MagickImage(bytes);
+        var (encoded, result) = processor.Process(bytes, options, logger);
+        var (direct, directResult) = processor.Process(decoded, options, cloneInput: true);
+        using var directImage = direct;
+        using var output = new MagickImage(encoded);
+        using var pixels = output.GetPixels();
+        using var directPixels = directImage.GetPixels();
+        using var stream = new MemoryStream(bytes);
+        var (streamBytes, streamResult) = await processor.ProcessAsync(stream, options);
+        using var streamImage = new MagickImage(streamBytes);
+        using var streamPixels = streamImage.GetPixels();
+        using var pix = processor.ProcessToPix(bytes, options);
+        using var pixImage = pix.ToMagickImage();
+        using var pixPixels = pixImage.GetPixels();
+
+        Assert.Equal(pixels.ToByteArray(PixelMapping.RGB), directPixels.ToByteArray(PixelMapping.RGB));
+        Assert.Equal(pixels.ToByteArray(PixelMapping.RGB), streamPixels.ToByteArray(PixelMapping.RGB));
+        Assert.Equal(pixels.ToByteArray(PixelMapping.RGB), pixPixels.ToByteArray(PixelMapping.RGB));
+        Assert.Equal(result.CleanupDecisions.Select(decision => decision.ToString()), streamResult.CleanupDecisions.Select(decision => decision.ToString()));
+        Assert.Equal(result.CleanupDecisions.Select(decision => decision.ToString()), directResult.CleanupDecisions.Select(decision => decision.ToString()));
+        Assert.Contains(result.CleanupDecisions, decision => decision.Step == "Shadow removal" && decision.Outcome == (shadowRemoval ? CleanupOutcome.Applied : CleanupOutcome.Skipped));
+        Assert.Contains(result.CleanupDecisions, decision => decision.Details.Contains("grayscale retained"));
+        Assert.Contains(logger.Entries, entry => entry.Message.Contains("Shadow removal"));
+        Assert.InRange(pixels.GetPixel(75, 125).ToColor()!.R, (byte)0, (byte)40);
+        Assert.InRange(pixels.GetPixel(275, 125).ToColor()!.R, (byte)0, (byte)40);
+        if (binary)
+            Assert.All(pixels.ToByteArray(PixelMapping.RGB)!, value => Assert.True(value is 0 or 255));
+        else
+            Assert.Contains(pixels.ToByteArray(PixelMapping.RGB)!, value => value is > 0 and < 255);
+    }
+    #endregion
+
+    #region ProblemBasedCleanupRejectsLocalDarkLoss
+    /// <summary>
+    ///     A candidate that erases a dark region is rejected before it modifies the image.
+    /// </summary>
+    [Fact]
+    public void ProblemBasedCleanupRejectsLocalDarkLoss()
+    {
+        using var source = new MagickImage(MagickColors.White, 400, 300);
+        new Drawables().FillColor(new MagickColor("#505050")).Rectangle(0, 0, 190, 299).Draw(source);
+        var options = NoScaling();
+        options.UseProblemBasedCleanup = true;
+        options.EnableDeskew = false;
+        options.BorderPaddingPixels = 0;
+        var (encoded, result) = new DocumentPreprocessor().Process(source.ToByteArray(MagickFormat.Png), options);
+        using var output = new MagickImage(encoded);
+        using var pixels = output.GetPixels();
+        Assert.Contains(result.CleanupDecisions, decision => decision.Step == "Shadow removal" && decision.Outcome == CleanupOutcome.Rejected);
+        Assert.Contains(result.Warnings, warning => warning.Contains("cleanup step was rejected"));
+        Assert.InRange(pixels.GetPixel(50, 150).ToColor()!.R, (byte)75, (byte)85);
     }
     #endregion
 

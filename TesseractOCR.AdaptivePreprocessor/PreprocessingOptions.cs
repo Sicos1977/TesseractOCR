@@ -39,6 +39,17 @@ public sealed class PreprocessingOptions
     public Rect? RegionOfInterest { get; set; }
 
     /// <summary>
+    ///     Gets or sets whether to run preprocessing even when the input passes the conservative ready-for-OCR check.
+    /// </summary>
+    public bool ForceProcessing { get; set; }
+
+    /// <summary>
+    ///     Gets or sets whether to use problem-based cleanup instead of the default cleanup route.
+    /// </summary>
+    /// <remarks>Defaults to false. Validate OCR results on representative documents before enabling.</remarks>
+    public bool UseProblemBasedCleanup { get; set; }
+
+    /// <summary>
     ///     Gets or sets the output resolution; null preserves legacy width-based scaling.
     /// </summary>
     public OcrResolution? TargetResolution { get; set; } = OcrResolution.Dpi300;

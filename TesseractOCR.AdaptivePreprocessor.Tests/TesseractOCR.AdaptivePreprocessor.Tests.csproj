@@ -33,6 +33,8 @@
     <ProjectReference Include="..\TesseractOCR.SkiaSharp\TesseractOCR.SkiaSharp.csproj" />
     <None Include="..\TesseractOCR.Tests\tessdata\eng.traineddata" Link="tessdata\eng.traineddata" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\TesseractOCR.Tests\Data\Ocr\PSM_SingleLine.png" Link="Data\PSM_SingleLine.png" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\TesseractOCR.Tests\Data\Ocr\PSM_SingleBlock.png" Link="Data\PSM_SingleBlock.png" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\TesseractOCR.Tests\Data\Ocr\phototest.tif" Link="Data\phototest.tif" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

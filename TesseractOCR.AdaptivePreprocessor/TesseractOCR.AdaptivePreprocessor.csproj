@@ -8,16 +8,15 @@
     <Nullable>enable</Nullable>
     <PackageId>TesseractOCR.AdaptivePreprocessor</PackageId>
     <RootNamespace>TesseractOCR.AdaptivePreprocessor</RootNamespace>
-    <Version>1.0.8</Version>
+    <Version>1.1.0</Version>
     <Description>Optional image preprocessing for OCR pipelines with Magick.NET.</Description>
-    <PackageReleaseNotes>Fixes and safeguards:
-- Corrected adaptive thresholding that could turn mostly white pages with sparse text dark.
-- Replaced adaptive normalization with unclipped contrast stretching to better preserve text in shadows.
-- Added a cleanup safeguard that restores the grayscale input and warns when severe darkening or near-total contrast loss is detected.
-- Added a warning when the requested binary threshold removes nearly all contrast.
-- Clarified that the dark-image warning is based on average brightness, not a separate background measurement.
+    <PackageReleaseNotes>Image analysis and cleanup:
+- Added a conservative readiness check that skips processing for certain clean black-and-white pages. Use ForceProcessing to override it and ProcessingSkipped to inspect the result.
+- Added optional problem-based grayscale cleanup that assesses shadow removal and contrast stretching separately and reports cleanup decisions and measurements.
+- Added safeguards that reject cleanup candidates that turn dark pixels nearly white and report rejected or reverted operations.
+- Preserved the existing cleanup route as the default. Explicit binary output still applies a final threshold.
 
-The safeguards are heuristic and do not guarantee improved OCR; compare results with the original.</PackageReleaseNotes>
+These checks are heuristic and do not guarantee improved OCR. Retain the original and compare recognition results on representative documents.</PackageReleaseNotes>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
     <Authors>Kees van Spelde</Authors>

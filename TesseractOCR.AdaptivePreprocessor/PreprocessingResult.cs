@@ -28,9 +28,20 @@ public sealed class PreprocessingResult
 {
     #region Properties
     /// <summary>
-    ///     Gets whether the adaptive low-quality branch was selected.
+    ///     Gets whether the brightness or contrast met the legacy low-quality classification thresholds.
     /// </summary>
+    /// <remarks>This classification does not select the problem-based cleanup operations.</remarks>
     public bool DetectedAsLowContrastOrPhoto { get; }
+
+    /// <summary>
+    ///     Gets whether preprocessing was skipped because the source passed the conservative readiness check.
+    /// </summary>
+    public bool ProcessingSkipped { get; internal set; }
+
+    /// <summary>
+    ///     Gets the problem-based cleanup decisions and measurements, when enabled.
+    /// </summary>
+    public IReadOnlyList<CleanupDecision> CleanupDecisions { get; internal set; } = Array.Empty<CleanupDecision>();
 
     /// <summary>
     ///     Gets the resize factor after deskew and optional trimming, excluding canvas and border padding.

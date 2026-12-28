@@ -120,15 +120,28 @@ var preprocessor = provider.GetRequiredService<IDocumentPreprocessor>();
 
 ## Processing pipeline
 
-The processing steps are:
+Before modifying the source, a conservative readiness check can skip preprocessing for opaque, straight, black-and-white Gray, RGB or sRGB pages with known horizontal and vertical resolution within 1 DPI of each other and at least 250 DPI. It requires dimensions of at least 300 by 300 pixels, 0.1% to 25% black pixels, target resolution within 1 DPI when set, and a deskew estimate below 0.01 degrees using a 40% threshold. It logs the decision and sets `ProcessingSkipped`. Set `ForceProcessing = true` to run the full pipeline, including default padding. ROI, fixed paper format, margin trimming, nondefault positive border, required legacy enlargement and binary output bypass the shortcut. The check cannot guarantee OCR accuracy or detect every defect, and many good grayscale or anti-aliased images still go through processing. If the requested encoding differs, skipped images are re-encoded; direct Pix conversion also still occurs. Otherwise matching encoded input is returned byte-for-byte, and direct MagickImage input stays unchanged.
+
+For images not skipped, the processing steps are:
 
 1. Crop the original source to `RegionOfInterest` when set, then convert to grayscale and measure normalized image brightness and contrast within that zone.
-2. For images below the configured brightness or contrast thresholds, optionally estimate and divide out a blurred background, then despeckle, normalize and apply adaptive thresholding. Other images are normalized without binarization to retain anti-aliased text.
+2. In the default route, for images below the configured brightness or contrast thresholds, optionally estimate and divide out a blurred background, then despeckle, stretch contrast without clipping and apply adaptive thresholding. Other images are normalized without binarization to retain anti-aliased text. The `UseProblemBasedCleanup` route assesses shadow and contrast separately and preserves grayscale unless binary output is requested.
 3. Deskew before resizing or positioning when `EnableDeskew` is `true` (the default). Set it to `false` to skip deskew. Completely uniform images skip adaptive cleanup and deskew because there is no image detail to recover; processing them could invent edges.
 4. Normalize resolution or fit the image proportionally onto a paper canvas.
 5. Add a white border when no fixed paper canvas is selected, evaluate the output quality, and produce the requested output.
 
 Temporary Magick.NET images, including the shadow-removal background copy and the reduced edge-analysis copy, are disposed during processing.
+
+### Problem-based cleanup
+
+```csharp
+var options = new PreprocessingOptions { UseProblemBasedCleanup = true };
+var (processedBytes, result) = preprocessor.Process(sourceBytes, options);
+foreach (var decision in result.CleanupDecisions)
+    Console.WriteLine($"{decision.Step}: {decision.Outcome}; {decision.Details}");
+```
+
+This opt-in retains the default pipeline unless enabled. It tests shadow removal and contrast stretching separately, rejects candidates that turn a dark Q8 pixel (<96) nearly white (>192), and skips despeckle and adaptive thresholding. Outcomes include skipped, applied, rejected and subsequently reverted operations. This is a conservative pixel heuristic, not OCR validation: it can miss faint-detail loss or reject useful corrections, and needs two full RGB arrays in addition to image copies. Readiness skipping still applies unless overridden with `ForceProcessing`. Deskew, resizing, paper fitting and explicit binary output continue to use existing behavior and are not protected by this candidate check. Scaling does not assess character size. Compare OCR on representative scans and retain the original. See the [package guide](../TesseractOCR.AdaptivePreprocessor/README.md#problem-based-cleanup) for thresholds and limitations.
 
 ## Resolution normalization
 
@@ -167,6 +180,8 @@ Pass `PreprocessingOptions` to `Process` or `ProcessAsync`, or omit it to use th
 | Option | Default | Description |
 | --- | ---: | --- |
 | `RegionOfInterest` | `null` | Optional `Rect(x, y, width, height)` in original source pixels; cropped before preprocessing. Must lie entirely inside the source. |
+| `ForceProcessing` | `false` | Force the full pipeline even when the readiness check passes. |
+| `UseProblemBasedCleanup` | `false` | Use independently assessed grayscale cleanup. |
 | `TargetResolution` | `Dpi300` | Target DPI and output density metadata. `null` disables DPI normalization and reduction. |
 | `TargetPaperFormat` | `null` | Optional exact output paper canvas; `Default` preserves incoming dimensions. Fixed formats require a target resolution. |
 | `Orientation` | `Portrait` | Portrait or landscape paper canvas. |
@@ -198,7 +213,7 @@ Pass `PreprocessingOptions` to `Process` or `ProcessAsync`, or omit it to use th
 
 Applicable penalties accumulate; the final score is clamped to 0.0–1.0. Each detected condition adds a specific warning in English to `Warnings`. The read-only list is empty when no penalties are detected. `IsRecommendedForOcr` is `true` when `QualityConfidence >= 0.60`; it is a threshold-based recommendation, not an OCR accuracy probability.
 
-Applications can use the recommendation to choose a fallback, but the library never substitutes the original image automatically:
+Applications can use the recommendation to choose the original encoded input as a fallback. The readiness check and cleanup safeguard described in the [package guide](../TesseractOCR.AdaptivePreprocessor/README.md#quality-diagnostics-and-fallback) also operate automatically:
 
 ```csharp
 var (processedBytes, result) = preprocessor.Process(sourceBytes);
@@ -218,7 +233,9 @@ A low score may describe a genuinely blank page or sparse content on a large whi
 
 The `Process` tuple contains the encoded `ImageBytes` (or `Image` for MagickImage input) and a `Result` with diagnostics. `PreprocessingResult` contains:
 
-- `DetectedAsLowContrastOrPhoto`: whether the brightness or contrast thresholds selected the adaptive cleanup path. This is not a document/photo classifier.
+- `DetectedAsLowContrastOrPhoto`: whether the legacy brightness or contrast thresholds were met; false when processing was skipped. It does not select problem-based cleanup operations and is not a document/photo classifier.
+- `ProcessingSkipped`: whether the readiness check skipped image preprocessing.
+- `CleanupDecisions`: read-only problem-based cleanup decisions and measurements; empty in default mode or when processing is skipped.
 - `AppliedScaleFactor`: the factor used to resize after deskew and optional trimming. Canvas expansion and border padding do not affect it; pixel rounding can make output dimensions differ slightly from a raw multiplication.
 - `SkewAngleCorrected`: whether ImageMagick returned a nonzero deskew correction.
 - `OutputWidth` and `OutputHeight`: processed image dimensions, including paper canvas or border padding.

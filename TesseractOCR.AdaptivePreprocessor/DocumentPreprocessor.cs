@@ -41,9 +41,10 @@ public sealed class DocumentPreprocessor : IDocumentPreprocessor
     public (byte[] ImageBytes, PreprocessingResult Result) Process(byte[] imageBytes, PreprocessingOptions? options = null, ILogger? logger = null, MagickFormat outputFormat = MagickFormat.Png)
     {
         ValidateOutputFormat(outputFormat);
-        return ProcessCore(imageBytes, options, logger, (image, lowContrast, scale, angle, dpi, score, warnings, _) =>
-            (image.ToByteArray(outputFormat), new PreprocessingResult(lowContrast, scale, angle,
-                checked((int)image.Width), checked((int)image.Height), dpi, score, warnings)));
+        return ProcessCore(imageBytes, options, logger, (image, lowContrast, scale, angle, dpi, score, warnings, _, skipped, decisions) =>
+            (skipped && image.Format == outputFormat ? (byte[])imageBytes.Clone() : image.ToByteArray(outputFormat),
+                new PreprocessingResult(lowContrast, scale, angle,
+                    checked((int)image.Width), checked((int)image.Height), dpi, score, warnings) { ProcessingSkipped = skipped, CleanupDecisions = decisions }));
     }
 
     /// <summary>
@@ -63,9 +64,9 @@ public sealed class DocumentPreprocessor : IDocumentPreprocessor
         if (image == null)
             throw new ArgumentNullException(nameof(image));
 
-        return ProcessCore(() => cloneInput ? new MagickImage(image) : image, options, logger, (processed, lowContrast, scale, angle, dpi, score, warnings, _) =>
+        return ProcessCore(() => cloneInput ? new MagickImage(image) : image, options, logger, (processed, lowContrast, scale, angle, dpi, score, warnings, _, skipped, decisions) =>
             (processed, new PreprocessingResult(lowContrast, scale, angle,
-                checked((int)processed.Width), checked((int)processed.Height), dpi, score, warnings)),
+                checked((int)processed.Width), checked((int)processed.Height), dpi, score, warnings) { ProcessingSkipped = skipped, CleanupDecisions = decisions }),
             transferImageOwnership: cloneInput, disposeImage: cloneInput);
     }
     #endregion
@@ -77,7 +78,7 @@ public sealed class DocumentPreprocessor : IDocumentPreprocessor
     /// <remarks>Quality warnings are reported through the optional logger.</remarks>
     public Pix.Image ProcessToPix(byte[] imageBytes, PreprocessingOptions? options = null, ILogger? logger = null)
     {
-        return ProcessCore(imageBytes, options, logger, (image, _, _, _, _, _, _, binary) =>
+        return ProcessCore(imageBytes, options, logger, (image, _, _, _, _, _, _, binary, _, _) =>
         {
             var pix = image.ToPix();
 
@@ -95,7 +96,7 @@ public sealed class DocumentPreprocessor : IDocumentPreprocessor
     ///     Runs the shared preprocessing pipeline and converts the resulting image.
     /// </summary>
     private static T ProcessCore<T>(byte[] imageBytes, PreprocessingOptions? options, ILogger? logger,
-        Func<MagickImage, bool, double, bool, int, double, IReadOnlyList<string>, bool, T> createResult)
+        Func<MagickImage, bool, double, bool, int, double, IReadOnlyList<string>, bool, bool, IReadOnlyList<CleanupDecision>, T> createResult)
     {
         if (imageBytes == null)
             throw new ArgumentNullException(nameof(imageBytes));
@@ -108,18 +109,37 @@ public sealed class DocumentPreprocessor : IDocumentPreprocessor
     ///     Runs the shared pipeline on an image supplied for the current request.
     /// </summary>
     private static T ProcessCore<T>(Func<MagickImage> createImage, PreprocessingOptions? options, ILogger? logger,
-        Func<MagickImage, bool, double, bool, int, double, IReadOnlyList<string>, bool, T> createResult,
+        Func<MagickImage, bool, double, bool, int, double, IReadOnlyList<string>, bool, bool, IReadOnlyList<CleanupDecision>, T> createResult,
         bool transferImageOwnership = false, bool disposeImage = true)
     {
         options ??= new PreprocessingOptions();
         ValidateOptions(options);
 
         MagickImage? image = null;
+
         try
         {
             image = createImage();
+
             var sourceDpi = GetDpi(image);
+
             logger?.LogInformation("Loaded source image '{Width}'x'{Height}' with '{Dpi}' DPI.", image.Width, image.Height, sourceDpi > 0 ? sourceDpi : 0);
+
+            if (IsReadyForOcr(image, options, sourceDpi))
+            {
+                using var qualityImage = image.Clone();
+                qualityImage.ColorSpace = ColorSpace.Gray;
+                var dpi = (int)Math.Round(sourceDpi);
+                var sourceQuality = EvaluateOutputQuality(qualityImage, dpi);
+                logger?.LogInformation("Input passed the conservative OCR readiness check; image preprocessing was skipped.");
+                foreach (var warning in sourceQuality.Warnings)
+                    logger?.LogWarning("Preprocessing quality warning: '{Warning}'", warning);
+
+                var skippedResult = createResult(image, false, 1.0, false, dpi, sourceQuality.Score, sourceQuality.Warnings, false, true, Array.Empty<CleanupDecision>());
+                if (transferImageOwnership)
+                    image = null;
+                return skippedResult;
+            }
 
             if (options.RegionOfInterest is { } region)
             {
@@ -136,10 +156,14 @@ public sealed class DocumentPreprocessor : IDocumentPreprocessor
                                      contrastStdDev < options.ContrastStdDevThreshold;
             using var beforeCleanup = image.Clone();
 
-            logger?.LogInformation("Measured source brightness '{Brightness}' and contrast '{Contrast}'. Adaptive cleanup: '{Enabled}'.", Math.Round(meanBrightness, 4), Math.Round(contrastStdDev, 4), lowContrastOrPhoto);
+            logger?.LogInformation("Measured source brightness '{Brightness}' and contrast '{Contrast}'. Legacy low-contrast or photo classification: '{Classification}'; problem-based cleanup: '{ProblemBasedCleanup}'.", Math.Round(meanBrightness, 4), Math.Round(contrastStdDev, 4), lowContrastOrPhoto, options.UseProblemBasedCleanup);
 
+            var cleanupDecisions = new List<CleanupDecision>();
+            var problemCleanupRejected = false;
+            if (options.UseProblemBasedCleanup)
+                problemCleanupRejected = ApplyProblemBasedCleanup(image, options, cleanupDecisions, logger);
             // Thresholding a uniform source can invent contrast instead of recovering document content.
-            if (lowContrastOrPhoto && contrastStdDev > 0)
+            else if (lowContrastOrPhoto && contrastStdDev > 0)
             {
                 if (options.EnableShadowRemoval)
                 {
@@ -167,7 +191,16 @@ public sealed class DocumentPreprocessor : IDocumentPreprocessor
             var cleanupRejected = (meanBrightness > 0.85 && cleanupMean < 0.60 && meanBrightness - cleanupMean > 0.30) ||
                                   (contrastStdDev > 0.03 && cleanupContrast < 0.005);
             if (cleanupRejected)
+            {
                 image.Composite(beforeCleanup, 0, 0, CompositeOperator.Copy);
+                for (var index = 0; index < cleanupDecisions.Count; index++)
+                {
+                    var decision = cleanupDecisions[index];
+                    if (decision.Outcome != CleanupOutcome.Applied) continue;
+                    cleanupDecisions[index] = new CleanupDecision(decision.Step, CleanupOutcome.Reverted, $"{decision.Details}; overall cleanup safeguard reverted the operation");
+                    logger?.LogInformation("{CleanupDecision}", cleanupDecisions[index]);
+                }
+            }
 
             image.BackgroundColor = MagickColors.White;
 
@@ -219,6 +252,9 @@ public sealed class DocumentPreprocessor : IDocumentPreprocessor
             if (cleanupRejected)
                 warnings.Insert(0, "Cleanup was reverted because it greatly darkened a bright image or removed nearly all contrast; inspect the result and compare it with the original.");
 
+            if (problemCleanupRejected)
+                warnings.Insert(0, "A cleanup step was rejected because it substantially altered dark details; inspect the result and compare it with the original.");
+
             if (binaryContrastLost)
                 warnings.Add("The final binary threshold removed nearly all contrast; try OutputBinary = false and compare the result with the original.");
 
@@ -228,8 +264,8 @@ public sealed class DocumentPreprocessor : IDocumentPreprocessor
             foreach (var warning in warnings)
                 logger?.LogWarning("Preprocessing quality warning: '{Warning}'", warning);
 
-            var result = createResult(image, lowContrastOrPhoto, scaleFactor, angle != 0, outputDpi, quality.Score, warnings, binary);
-            
+            var result = createResult(image, lowContrastOrPhoto, scaleFactor, angle != 0, outputDpi, quality.Score, warnings, binary, false, cleanupDecisions.AsReadOnly());
+
             if (transferImageOwnership)
                 image = null;
             
@@ -245,6 +281,133 @@ public sealed class DocumentPreprocessor : IDocumentPreprocessor
             if (disposeImage)
                 image?.Dispose();
         }
+    }
+    #endregion
+
+    #region ApplyProblemBasedCleanup
+    /// <summary>
+    ///     Applies individually assessed grayscale cleanup operations on temporary candidates.
+    /// </summary>
+    private static bool ApplyProblemBasedCleanup(MagickImage image, PreprocessingOptions options, List<CleanupDecision> decisions, ILogger? logger)
+    {
+        var rejected = false;
+        if (options.EnableShadowRemoval)
+        {
+            using var background = image.Clone();
+            background.Blur(0, 30);
+            var backgroundVariation = background.Statistics().Composite().StandardDeviation / Quantum.Max;
+            if (backgroundVariation >= 0.08)
+            {
+                using var candidate = image.Clone();
+                candidate.Composite(background, CompositeOperator.DivideSrc);
+                rejected |= !TryAcceptCleanupCandidate(image, candidate, "Shadow removal", $"blurred-background standard deviation {backgroundVariation:F4}", decisions, logger);
+            }
+            else
+            {
+                var decision = new CleanupDecision("Shadow removal", CleanupOutcome.Skipped, $"background variation {backgroundVariation:F4} below 0.08");
+                decisions.Add(decision);
+                logger?.LogInformation("{CleanupDecision}", decision);
+            }
+        }
+        else
+        {
+            var decision = new CleanupDecision("Shadow removal", CleanupOutcome.Skipped, "disabled");
+            decisions.Add(decision);
+            logger?.LogInformation("{CleanupDecision}", decision);
+        }
+
+        var stats = image.Statistics().Composite();
+        var range = (stats.Maximum - stats.Minimum) / Quantum.Max;
+        var contrast = stats.StandardDeviation / Quantum.Max;
+        if (range < 0.5 && contrast >= 0.02)
+        {
+            using var candidate = image.Clone();
+            candidate.ContrastStretch(new Percentage(0), new Percentage(0));
+            rejected |= !TryAcceptCleanupCandidate(image, candidate, "Contrast stretch", $"range {range:F4}, standard deviation {contrast:F4}", decisions, logger);
+        }
+        else
+        {
+            var decision = new CleanupDecision("Contrast stretch", CleanupOutcome.Skipped, $"range {range:F4}, standard deviation {contrast:F4}");
+            decisions.Add(decision);
+            logger?.LogInformation("{CleanupDecision}", decision);
+        }
+
+        foreach (var step in new[] { "Despeckle", "Adaptive threshold" })
+        {
+            var skipped = new CleanupDecision(step, CleanupOutcome.Skipped, "insufficient evidence that this improves OCR; grayscale retained");
+            decisions.Add(skipped);
+            logger?.LogInformation("{CleanupDecision}", skipped);
+        }
+        return rejected;
+    }
+    #endregion
+
+    #region TryAcceptCleanupCandidate
+    /// <summary>
+    ///     Rejects candidates that turn any originally dark pixel almost white.
+    /// </summary>
+    private static bool TryAcceptCleanupCandidate(MagickImage image, IMagickImage<byte> candidate, string step, string measurement, List<CleanupDecision> decisions, ILogger? logger)
+    {
+        using var beforePixels = image.GetPixels();
+        using var afterPixels = candidate.GetPixels();
+        var before = beforePixels.ToByteArray(PixelMapping.RGB) ?? throw new InvalidOperationException("Unable to read cleanup input pixels.");
+        var after = afterPixels.ToByteArray(PixelMapping.RGB) ?? throw new InvalidOperationException("Unable to read cleanup candidate pixels.");
+        var rejected = false;
+        for (var index = 0; index < before.Length; index += 3)
+        {
+            if (before[index] >= 96 || after[index] <= 192) continue;
+            rejected = true;
+            break;
+        }
+
+        var decision = new CleanupDecision(step, rejected ? CleanupOutcome.Rejected : CleanupOutcome.Applied,
+            $"{measurement}; dark-pixel safeguard {(rejected ? "failed" : "passed")}");
+        decisions.Add(decision);
+        logger?.LogInformation("{CleanupDecision}", decision);
+        if (!rejected)
+            image.Composite(candidate, CompositeOperator.Copy);
+        return !rejected;
+    }
+    #endregion
+
+    #region IsReadyForOcr
+    /// <summary>
+    ///     Conservatively identifies opaque, straight, black-on-white pages at the requested resolution.
+    /// </summary>
+    private static bool IsReadyForOcr(MagickImage image, PreprocessingOptions options, double sourceDpi)
+    {
+        if (options.ForceProcessing || options.RegionOfInterest.HasValue || options.OutputBinary ||
+            options.TargetPaperFormat is not (null or PaperFormat.Default) || options.TrimExcessMargins ||
+            (options.BorderPaddingPixels != 0 && options.BorderPaddingPixels != 20) ||
+            image.Width < 300 || image.Height < 300 || !image.IsOpaque ||
+            image.ColorSpace is not (ColorSpace.Gray or ColorSpace.sRGB or ColorSpace.RGB) ||
+            sourceDpi < 250 || image.Density.Units == DensityUnit.Undefined ||
+            Math.Abs(image.Density.ChangeUnits(DensityUnit.PixelsPerInch).Y - sourceDpi) > 1 ||
+            (options.TargetResolution.HasValue && Math.Abs((int)options.TargetResolution.Value - sourceDpi) > 1) ||
+            (!options.TargetResolution.HasValue && image.Width < options.TargetMinWidth && sourceDpi < options.MinDpi) ||
+            image.TotalColors != 2)
+            return false;
+
+        var histogram = image.Histogram();
+        long black = 0;
+        long white = 0;
+        foreach (var entry in histogram)
+        {
+            var color = entry.Key;
+            if (color.R == 0 && color.G == 0 && color.B == 0)
+                black += entry.Value;
+            else if (color.R == Quantum.Max && color.G == Quantum.Max && color.B == Quantum.Max)
+                white += entry.Value;
+            else
+                return false;
+        }
+
+        var blackFraction = (double)black / (black + white);
+        if (blackFraction < 0.001 || blackFraction > 0.25)
+            return false;
+
+        using var deskewCheck = image.Clone();
+        return Math.Abs(deskewCheck.Deskew(new Percentage(40))) < 0.01;
     }
     #endregion
 
