@@ -23,6 +23,7 @@ using System.Collections.Generic;
 using Microsoft.Extensions.Logging;
 using TesseractOCR.Enums;
 using TesseractOCR.Pix;
+// ReSharper disable UnusedMember.Global
 
 namespace TesseractOCR.Handwriting.English;
 
@@ -30,7 +31,9 @@ namespace TesseractOCR.Handwriting.English;
 public static class HandwritingExtensions
 {
     #region ReadHandwriting
-    /// <summary>Reads text lines, using a supplied reusable recognizer or a temporary recognizer.</summary>
+    /// <summary>
+    ///     Reads text lines, using a supplied reusable recognizer or a temporary recognizer.
+    /// </summary>
     public static IReadOnlyList<HandwritingResult> ReadHandwriting(this Image image, HandwritingRecognizer? recognizer = null,
         HandwritingOptions? options = null, ILogger? logger = null)
     {
