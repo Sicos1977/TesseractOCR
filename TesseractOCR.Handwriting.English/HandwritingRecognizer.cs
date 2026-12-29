@@ -225,7 +225,7 @@ public sealed class HandwritingRecognizer : IDisposable
         var width = image.Width;
         var height = image.Height;
         var clipped = zones.Select(zone => Rect.FromCoords(Math.Max(0, zone.X1), Math.Max(0, zone.Y1),
-            Math.Min(width, zone.X2), Math.Min(height, zone.Y2))).Where(zone => zone.Width > 0 && zone.Height > 0).ToList();
+            Math.Min(width, zone.X2), Math.Min(height, zone.Y2))).Where(zone => zone is { Width: > 0, Height: > 0 }).ToList();
 
         var pixels = HandwritingImage.ReadGrayscale(image);
 
@@ -256,7 +256,7 @@ public sealed class HandwritingRecognizer : IDisposable
             .Select(line => Rect.FromCoords(
                 zone.X1 + Math.Max(0, line.X1 - margin), zone.Y1 + Math.Max(0, line.Y1 - margin),
                 zone.X1 + Math.Min(zone.Width, line.X2 - margin), zone.Y1 + Math.Min(zone.Height, line.Y2 - margin)))
-            .Where(line => line.Width > 0 && line.Height > 0)
+            .Where(line => line is { Width: > 0, Height: > 0 })
             .ToList();
 
         if (options.LineMode == HandwritingLineMode.MultipleLines)

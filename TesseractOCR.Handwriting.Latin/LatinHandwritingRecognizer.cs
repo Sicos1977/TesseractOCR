@@ -25,7 +25,9 @@ using TesseractOCR.Handwriting.English;
 
 namespace TesseractOCR.Handwriting.Latin;
 
-/// <summary>Creates recognizers using PaddleOCR's multilingual Latin-script model.</summary>
+/// <summary>
+///     Creates recognizers using PaddleOCR's multilingual Latin-script model.
+/// </summary>
 public static class LatinHandwritingRecognizer
 {
     #region Create

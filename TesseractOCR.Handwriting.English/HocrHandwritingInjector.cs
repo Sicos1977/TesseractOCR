@@ -101,7 +101,7 @@ public sealed class HocrHandwritingInjector
         var words = Load(hocr).Descendants().Where(element => HasClass(element, "ocrx_word"))
             .Where(element => !string.IsNullOrWhiteSpace(element.Value))
             .Select(element => (Box: ReadProperty(element, "bbox", 4), Confidence: ReadProperty(element, "x_wconf", 1)))
-            .Where(word => word.Box != null && word.Confidence != null)
+            .Where(word => word is { Box: not null, Confidence: not null })
             .ToList();
 
         return handwriting.Where(result =>

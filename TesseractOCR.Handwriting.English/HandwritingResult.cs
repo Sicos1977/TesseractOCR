@@ -52,7 +52,7 @@ public sealed class HandwritingResult
     {
         Text = text ?? throw new ArgumentNullException(nameof(text));
 
-        if (!(confidence >= 0 && confidence <= 1))
+        if (!(confidence is >= 0 and <= 1))
             throw new ArgumentOutOfRangeException(nameof(confidence));
 
         Confidence = confidence;

@@ -81,7 +81,7 @@ public sealed class HandwritingOptions
         if (MaxDetectionSide < 32)
             throw new ArgumentOutOfRangeException(nameof(MaxDetectionSide));
 
-        if (PrintedTextConfidenceThreshold is { } threshold && threshold is < 0 or > 1)
+        if (PrintedTextConfidenceThreshold is { } and (< 0 or > 1))
             throw new ArgumentOutOfRangeException(nameof(PrintedTextConfidenceThreshold));
     }
     #endregion
