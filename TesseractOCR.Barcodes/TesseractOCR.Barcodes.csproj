@@ -9,6 +9,7 @@
     <PackageId>TesseractOCR.Barcodes</PackageId>
     <Version>2.0.0</Version>
     <Authors>Kees van Spelde</Authors>
+        <Copyright>Copyright 2026-2027 Kees van Spelde</Copyright>
     <Description>Barcode reading and hOCR integration for TesseractOCR using ZXingCpp.</Description>
     <PackageReleaseNotes>Breaking change: replaces ZXing.Net with ZXingCpp, and BarcodeResult.Format and format filters now use ZXingCpp.BarcodeFormat. Update format names to ZXingCpp's enum values and add the native runtime assets supplied by ZXingCpp. Barcode-aware OCR workflows and hOCR integration remain available; Code 39 and Codabar options now follow ZXingCpp's native behavior.</PackageReleaseNotes>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>

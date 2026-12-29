@@ -9,6 +9,7 @@
     <PackageId>TesseractOCR.Languages.$(PackageName)</PackageId>
     <Version>$(LanguagePackageVersion)</Version>
     <Authors>Tesseract OCR contributors</Authors>
+        <Copyright>Copyright 2026-2027 Kees van Spelde</Copyright>
     <Description>Tesseract tessdata_$(ModelVariant) model $(ModelId) ($(PackageName)) for the LSTM OCR engine.</Description>
     <PackageProjectUrl>https://github.com/Sicos1977/TesseractOCR</PackageProjectUrl>
     <RepositoryUrl>https://github.com/Sicos1977/TesseractOCR</RepositoryUrl>

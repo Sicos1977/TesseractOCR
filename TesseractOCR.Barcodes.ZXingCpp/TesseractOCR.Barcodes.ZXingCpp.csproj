@@ -9,6 +9,7 @@
     <PackageId>TesseractOCR.Barcodes.ZXingCpp</PackageId>
     <Version>1.1.0</Version>
     <Authors>Kees van Spelde</Authors>
+        <Copyright>Copyright 2026-2027 Kees van Spelde</Copyright>
     <Description>Barcode reading and hOCR integration for TesseractOCR using ZXingCpp.</Description>
     <PackageReleaseNotes>Uses the ZXingCpp native barcode reader instead of ZXing.Net while preserving barcode-aware OCR workflows and hOCR integration.</PackageReleaseNotes>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>

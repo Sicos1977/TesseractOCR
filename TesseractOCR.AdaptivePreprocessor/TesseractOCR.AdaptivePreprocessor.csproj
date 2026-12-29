@@ -20,6 +20,8 @@ These checks are heuristic and do not guarantee improved OCR. Retain the origina
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
     <Authors>Kees van Spelde</Authors>
+        <Copyright>Copyright 2026-2027 Kees van Spelde</Copyright>
+        <PackageProjectUrl>https://github.com/Sicos1977/TesseractOCR</PackageProjectUrl>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <RepositoryUrl>https://github.com/Sicos1977/TesseractOCR</RepositoryUrl>
     <PackageIcon>ocr.png</PackageIcon>

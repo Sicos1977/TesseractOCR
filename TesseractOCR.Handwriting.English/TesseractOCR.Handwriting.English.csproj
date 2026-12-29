@@ -9,6 +9,7 @@
     <PackageId>TesseractOCR.Handwriting.English</PackageId>
     <Version>1.0.0</Version>
     <Authors>Kees van Spelde</Authors>
+        <Copyright>Copyright 2026-2027 Kees van Spelde</Copyright>
     <Description>English handwriting recognition and hOCR integration for TesseractOCR using embedded PaddleOCR PP-OCRv5 ONNX models.</Description>
     <PackageReleaseNotes>Initial release with text-line detection, English recognition and hOCR injection.</PackageReleaseNotes>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>

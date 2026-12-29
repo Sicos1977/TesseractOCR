@@ -9,7 +9,7 @@
     <PackageId>TesseractOCR.ImageMagick</PackageId>
     <Version>1.0.5</Version>
     <Authors>Kees van Spelde</Authors>
-    <Copyright>Copyright 2021-2027 Kees van Spelde</Copyright>
+    <Copyright>Copyright 2026-2027 Kees van Spelde</Copyright>
     <Description>Optional bidirectional Magick.NET Q8 and Leptonica Pix image conversion extensions for TesseractOCR, without intermediate files or image encoding.</Description>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/Sicos1977/TesseractOCR</PackageProjectUrl>

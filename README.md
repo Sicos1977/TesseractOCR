@@ -35,6 +35,8 @@ With **TesseractOCR**, you get the **Tesseract 5** engine and Leptonica native i
 | Read and mask barcodes | [TesseractOCR.Barcodes](TesseractOCR.Barcodes/README.md) | `TesseractOCR.Barcodes`: `ReadBarcodes` / `MaskBarcodes` |
 | Detect checkboxes | [TesseractOCR.CheckBoxes](TesseractOCR.CheckBoxes/README.md) | `TesseractOCR.CheckBoxes`: `ReadCheckBoxes`; review model licensing |
 | Read English handwriting and get its zones | [TesseractOCR.Handwriting.English](TesseractOCR.Handwriting.English/README.md) | `TesseractOCR.Handwriting.English`: `ReadHandwriting` / `ProcessWithHandwriting` |
+| Parse Tesseract hOCR into a typed object model | [TesseractOCR.HOCR](TesseractOCR.HOCR/README.md) | `TesseractOCR.HOCR`: `HocrParser` / `GetHocrDocument` |
+
 
 Optional packages bring the core and their backend dependencies transitively; installing the core alone does not activate integrations. Conversion does not require trained language data, but OCR does. Deploy the OCR and chosen image backend's native runtimes for your OS/architecture. See the [image conversion guide](https://sicos1977.github.io/TesseractOCR/image-conversions.html) for pixel formats, resource ownership and platform details.
 
@@ -90,6 +92,12 @@ English handwriting recognition with embedded PaddleOCR ONNX models is available
 
 ```powershell
 dotnet add package TesseractOCR.Handwriting.English
+```
+
+To read words, lines, coordinates and confidences from hOCR, use the optional `TesseractOCR.HOCR` package; see the [package guide](TesseractOCR.HOCR/README.md).
+
+```powershell
+dotnet add package TesseractOCR.HOCR
 ```
 
 For an adaptive Magick.NET image-preprocessing pipeline, install the optional package and see its [usage guide](https://github.com/Sicos1977/TesseractOCR/tree/master/TesseractOCR.AdaptivePreprocessor):

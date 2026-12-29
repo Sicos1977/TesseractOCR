@@ -9,6 +9,7 @@
     <PackageId>TesseractOCR.Pdf.SkiaSharp</PackageId>
     <Version>5.5.6</Version>
     <Authors>Kees van Spelde</Authors>
+        <Copyright>Copyright 2026-2027 Kees van Spelde</Copyright>
     <Description>Optional PDF OCR extensions for TesseractOCR Engine and EnginePool, using PDFium and SkiaSharp.</Description>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/Sicos1977/TesseractOCR</PackageProjectUrl>

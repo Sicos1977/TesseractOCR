@@ -5,7 +5,7 @@
 		<Authors>Kees van Spelde</Authors>
 		<Product>Tesseract</Product>
 		<Description>TesseractOCR is a .NET wrapper for Tesseract 5.5.5 and Leptonica 1.87.0. Recognize text in images using LSTM or legacy OCR, preprocess images, inspect page layout and confidence at block, paragraph, line, word and symbol level, and visualize recognized regions. Export results as text, hOCR, ALTO, TSV and searchable PDF, among other formats. EnginePool supports concurrent recognition with reusable engines. Optional PDF packages add OCR for PDF input. Language data and native dependencies must be installed separately. Includes musl-native Alpine runtimes for x64 and ARM64.</Description>
-		<Copyright>Copyright 2021-2027 Kees van Spelde</Copyright>
+		<Copyright>Copyright 2026-2027 Kees van Spelde</Copyright>
 		<PackageReleaseNotes>Added Alpine Linux musl-native Tesseract 5.5.5 and Leptonica 1.87.0 runtimes for x64 and ARM64. The native loader detects musl and selects the matching binaries. Install Alpine's required native dependencies and language data separately. Existing glibc Linux, Windows and macOS runtimes are unchanged.</PackageReleaseNotes>
 		<PackageProjectUrl>https://github.com/Sicos1977/TesseractOCR</PackageProjectUrl>
 		<RepositoryUrl>https://github.com/Sicos1977/TesseractOCR</RepositoryUrl>

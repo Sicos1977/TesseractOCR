@@ -9,7 +9,7 @@
     <PackageId>TesseractOCR.Drawing</PackageId>
     <Version>1.0.5</Version>
     <Authors>Kees van Spelde</Authors>
-    <Copyright>Copyright 2021-2027 Kees van Spelde</Copyright>
+    <Copyright>Copyright 2026-2027 Kees van Spelde</Copyright>
     <Description>Windows-only System.Drawing.Bitmap extensions for TesseractOCR. Convert Bitmap images to Leptonica Pix images and back without intermediate files or image encoding.</Description>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/Sicos1977/TesseractOCR</PackageProjectUrl>

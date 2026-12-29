@@ -1,6 +1,6 @@
 # Optional extension packages
 
-This page documents the extension methods provided by the optional Drawing, ImageMagick, SkiaSharp, barcode, checkbox, handwriting and PDF packages. They are separate from the `TesseractOCR` core package: add only the packages needed by your application. The barcode package uses ZXingCpp and includes native barcode runtimes.
+This page documents the extension methods provided by the optional Drawing, ImageMagick, SkiaSharp, barcode, checkbox, handwriting, hOCR and PDF packages. They are separate from the `TesseractOCR` core package: add only the packages needed by your application. The barcode package uses ZXingCpp and includes native barcode runtimes.
 
 ## ImageMagick and SkiaSharp image bridges
 
@@ -34,6 +34,10 @@ Install `TesseractOCR.CheckBoxes` to detect checked and unchecked boxes with the
 ## Handwriting extensions
 
 Install `TesseractOCR.Handwriting.English` to read English handwriting with the bundled PaddleOCR ONNX models. `engine.ProcessWithHandwriting(image, recognizer)` returns the handwriting zones and hOCR in which they are marked with `data-handwriting="true"`. The models cannot tell handwriting from print; lines that Tesseract reads confidently are treated as print. See the [package guide](https://github.com/Sicos1977/TesseractOCR/tree/master/TesseractOCR.Handwriting.English) for options and limitations.
+
+## hOCR parser
+
+Install `TesseractOCR.HOCR` to parse Tesseract hOCR into pages, blocks, paragraphs, lines, words and symbols. Use `page.GetHocrDocument()` on a recognized page, or `HocrParser.Parse` / `HocrParser.ParseFile` for existing hOCR. See the [package guide](https://github.com/Sicos1977/TesseractOCR/tree/master/TesseractOCR.HOCR) for the model and limitations.
 
 ## Barcode extensions
 
