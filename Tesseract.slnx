@@ -38,6 +38,8 @@
   <Project Path="TesseractOCR.CheckBoxes.Tests/TesseractOCR.CheckBoxes.Tests.csproj" />
   <Project Path="TesseractOCR.CheckBoxes/TesseractOCR.CheckBoxes.csproj" />
   <Project Path="TesseractOCR.Drawing/TesseractOCR.Drawing.csproj" />
+  <Project Path="TesseractOCR.Handwriting.English.Tests/TesseractOCR.Handwriting.English.Tests.csproj" />
+  <Project Path="TesseractOCR.Handwriting.English/TesseractOCR.Handwriting.English.csproj" />
   <Project Path="TesseractOCR.ImageMagick/TesseractOCR.ImageMagick.csproj" />
   <Project Path="TesseractOCR.Net10Tests/TesseractOCR.Net10Tests.csproj" />
   <Project Path="TesseractOCR.Net4_8Tests/TesseractOCR.Net4_8Tests.csproj" />

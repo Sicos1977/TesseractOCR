@@ -1,6 +1,6 @@
 # Optional extension packages
 
-This page documents the extension methods provided by the optional Drawing, ImageMagick, SkiaSharp, barcode, checkbox and PDF packages. They are separate from the `TesseractOCR` core package: add only the packages needed by your application. The barcode package uses ZXingCpp and includes native barcode runtimes.
+This page documents the extension methods provided by the optional Drawing, ImageMagick, SkiaSharp, barcode, checkbox, handwriting and PDF packages. They are separate from the `TesseractOCR` core package: add only the packages needed by your application. The barcode package uses ZXingCpp and includes native barcode runtimes.
 
 ## ImageMagick and SkiaSharp image bridges
 
@@ -30,6 +30,10 @@ Both methods copy pixels directly without image encoding and return independent,
 ## Checkbox extensions
 
 Install `TesseractOCR.CheckBoxes` to detect checked and unchecked boxes with the bundled ONNX model. Use `image.ReadCheckBoxes(detector)` for detection, or `engine.ProcessWithCheckBoxes(image, detector)` to mask checkboxes for OCR and insert their states into hOCR. Set `CheckBoxOptions.ValueFormat` to `CheckBoxValueFormat.Numeric` for `1`/`0`; the default is `true`/`false`. See the [package guide](https://github.com/Sicos1977/TesseractOCR/tree/master/TesseractOCR.CheckBoxes) for model details, licensing, options, and examples. The bundled model is treated as AGPL-3.0; the core package remains separate.
+
+## Handwriting extensions
+
+Install `TesseractOCR.Handwriting.English` to read English handwriting with the bundled PaddleOCR ONNX models. `engine.ProcessWithHandwriting(image, recognizer)` returns the handwriting zones and hOCR in which they are marked with `data-handwriting="true"`. The models cannot tell handwriting from print; lines that Tesseract reads confidently are treated as print. See the [package guide](https://github.com/Sicos1977/TesseractOCR/tree/master/TesseractOCR.Handwriting.English) for options and limitations.
 
 ## Barcode extensions
 

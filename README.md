@@ -34,6 +34,7 @@ With **TesseractOCR**, you get the **Tesseract 5** engine and Leptonica native i
 | Recognize PDF input using ImageMagick and separately installed Ghostscript | [TesseractOCR.Pdf.ImageMagick](TesseractOCR.Pdf.ImageMagick/README.md) | `TesseractOCR.Pdf.ImageMagick`: `ProcessPdf` |
 | Read and mask barcodes | [TesseractOCR.Barcodes](TesseractOCR.Barcodes/README.md) | `TesseractOCR.Barcodes`: `ReadBarcodes` / `MaskBarcodes` |
 | Detect checkboxes | [TesseractOCR.CheckBoxes](TesseractOCR.CheckBoxes/README.md) | `TesseractOCR.CheckBoxes`: `ReadCheckBoxes`; review model licensing |
+| Read English handwriting and get its zones | [TesseractOCR.Handwriting.English](TesseractOCR.Handwriting.English/README.md) | `TesseractOCR.Handwriting.English`: `ReadHandwriting` / `ProcessWithHandwriting` |
 
 Optional packages bring the core and their backend dependencies transitively; installing the core alone does not activate integrations. Conversion does not require trained language data, but OCR does. Deploy the OCR and chosen image backend's native runtimes for your OS/architecture. See the [image conversion guide](https://sicos1977.github.io/TesseractOCR/image-conversions.html) for pixel formats, resource ownership and platform details.
 
@@ -83,6 +84,12 @@ Checkbox detection is available through the optional `TesseractOCR.CheckBoxes` p
 
 ```powershell
 dotnet add package TesseractOCR.CheckBoxes
+```
+
+English handwriting recognition with embedded PaddleOCR ONNX models is available through the optional `TesseractOCR.Handwriting.English` package. It returns the zone of each line and adds it to hOCR; see the [package guide](TesseractOCR.Handwriting.English/README.md) for usage and limitations.
+
+```powershell
+dotnet add package TesseractOCR.Handwriting.English
 ```
 
 For an adaptive Magick.NET image-preprocessing pipeline, install the optional package and see its [usage guide](https://github.com/Sicos1977/TesseractOCR/tree/master/TesseractOCR.AdaptivePreprocessor):
