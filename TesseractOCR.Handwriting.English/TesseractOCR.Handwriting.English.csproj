@@ -7,11 +7,11 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
     <PackageId>TesseractOCR.Handwriting.English</PackageId>
-    <Version>1.0.0</Version>
+    <Version>1.0.1</Version>
     <Authors>Kees van Spelde</Authors>
         <Copyright>Copyright 2026-2027 Kees van Spelde</Copyright>
     <Description>English handwriting recognition and hOCR integration for TesseractOCR using embedded PaddleOCR PP-OCRv5 ONNX models.</Description>
-    <PackageReleaseNotes>Initial release with text-line detection, English recognition and hOCR injection.</PackageReleaseNotes>
+    <PackageReleaseNotes>Adds parsed hOCR results and supports reuse of the embedded detector with other PaddleOCR recognition models.</PackageReleaseNotes>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/Sicos1977/TesseractOCR</PackageProjectUrl>
     <RepositoryUrl>https://github.com/Sicos1977/TesseractOCR</RepositoryUrl>
@@ -21,6 +21,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\TesseractOCR\TesseractOCR.csproj" />
+    <ProjectReference Include="..\TesseractOCR.HOCR\TesseractOCR.HOCR.csproj" />
     <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.32.0" />
     <EmbeddedResource Include="Models\det.onnx" LogicalName="TesseractOCR.Handwriting.English.det.onnx" />
     <EmbeddedResource Include="Models\rec.onnx" LogicalName="TesseractOCR.Handwriting.English.rec.onnx" />

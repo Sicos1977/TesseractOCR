@@ -35,9 +35,13 @@ Install `TesseractOCR.CheckBoxes` to detect checked and unchecked boxes with the
 
 Install `TesseractOCR.Handwriting.English` to read English handwriting with the bundled PaddleOCR ONNX models. `engine.ProcessWithHandwriting(image, recognizer)` returns the handwriting zones and hOCR in which they are marked with `data-handwriting="true"`. The models cannot tell handwriting from print; lines that Tesseract reads confidently are treated as print. See the [package guide](https://github.com/Sicos1977/TesseractOCR/tree/master/TesseractOCR.Handwriting.English) for options and limitations.
 
+For Dutch and other Latin-script languages, install `TesseractOCR.Handwriting.Latin` and explicitly pass a recognizer from `LatinHandwritingRecognizer.Create()` to the shared handwriting extensions. Without a supplied recognizer those extensions use the English model. See the [Latin package guide](https://github.com/Sicos1977/TesseractOCR/tree/master/TesseractOCR.Handwriting.Latin) for examples and limitations.
+
 ## hOCR parser
 
 Install `TesseractOCR.HOCR` to parse Tesseract hOCR into pages, blocks, paragraphs, lines, words and symbols. Use `page.GetHocrDocument()` on a recognized page, or `HocrParser.Parse` / `HocrParser.ParseFile` for existing hOCR. See the [package guide](https://github.com/Sicos1977/TesseractOCR/tree/master/TesseractOCR.HOCR) for the model and limitations.
+
+The barcode, checkbox and handwriting packages depend on the parser. Their processing results retain `Hocr` as a string and offer `GetHocrDocument()` to parse it without repeating OCR. The corresponding engine methods `GetHocrDocumentWithBarcodes`, `GetHocrDocumentWithCheckBoxes`, and `GetHocrDocumentWithHandwriting` return a parsed document and detected results. Parsing errors are reported as exceptions.
 
 ## Barcode extensions
 

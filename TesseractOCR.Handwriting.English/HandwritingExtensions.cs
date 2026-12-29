@@ -79,7 +79,9 @@ public static class HandwritingExtensions
     #endregion
 
     #region GetHOcrWithHandwriting
-    /// <summary>Runs handwriting-aware OCR and returns hOCR and the handwriting zones.</summary>
+    /// <summary>
+    ///     Runs handwriting-aware OCR and returns hOCR and the handwriting zones.
+    /// </summary>
     public static string GetHOcrWithHandwriting(this Engine engine, Image image, out IReadOnlyList<HandwritingResult> handwriting,
         HandwritingRecognizer? recognizer = null, HandwritingOptions? options = null, PageSegMode? pageSegMode = null, ILogger? logger = null)
     {

@@ -27,6 +27,8 @@ New-Item -ItemType Directory -Path $packageDirectory -Force -WhatIf:$false -Conf
 $packageDirectory = (Resolve-Path -LiteralPath $packageDirectory).Path
 $projects = @(
 	@{ Name = 'TesseractOCR'; Path = (Join-Path $PSScriptRoot '..\TesseractOCR\TesseractOCR.csproj') },
+	@{ Name = 'TesseractOCR.Handwriting.English'; Path = (Join-Path $PSScriptRoot '..\TesseractOCR.Handwriting.English\TesseractOCR.Handwriting.English.csproj') },
+	@{ Name = 'TesseractOCR.Handwriting.Latin'; Path = (Join-Path $PSScriptRoot '..\TesseractOCR.Handwriting.Latin\TesseractOCR.Handwriting.Latin.csproj') },
 	@{ Name = 'TesseractOCR.AdaptivePreprocessor'; Path = (Join-Path $PSScriptRoot '..\TesseractOCR.AdaptivePreprocessor\TesseractOCR.AdaptivePreprocessor.csproj') },
 	@{ Name = 'TesseractOCR.Barcodes'; Path = (Join-Path $PSScriptRoot '..\TesseractOCR.Barcodes\TesseractOCR.Barcodes.csproj') },
 	@{ Name = 'TesseractOCR.CheckBoxes'; Path = (Join-Path $PSScriptRoot '..\TesseractOCR.CheckBoxes\TesseractOCR.CheckBoxes.csproj') },

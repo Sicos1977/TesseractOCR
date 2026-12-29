@@ -25,7 +25,10 @@ foreach (var line in result.Handwriting)
 	Console.WriteLine($"{line.Text} ({line.Confidence:P0}) {line.BoundingBox.X1},{line.BoundingBox.Y1} - {line.BoundingBox.X2},{line.BoundingBox.Y2}");
 
 var hocr = result.Hocr;
+var document = result.GetHocrDocument(); // Parse without repeating OCR.
 ```
+
+The package depends on `TesseractOCR.HOCR`. Alternatively, `engine.GetHocrDocumentWithHandwriting(image, out var lines, recognizer)` runs the workflow and returns an `HocrDocument`. Handwriting attributes and coordinates remain available in the parsed words. The string APIs remain unchanged; parsing invalid hOCR throws `FormatException`.
 
 Injected words have `data-handwriting="true"` and ids starting with `word_hw_`. Tesseract words inside a handwriting zone are replaced. `GetHOcrWithHandwriting` offers the same workflow with an `out` parameter, and `HocrHandwritingInjector.Inject` can be used on its own.
 

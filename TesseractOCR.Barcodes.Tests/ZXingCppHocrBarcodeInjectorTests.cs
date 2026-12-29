@@ -48,4 +48,23 @@ public sealed class ZXingCppHocrBarcodeInjectorTests
         Assert.AreEqual("ocr_page", (string?)block.Parent?.Attribute("class"));
     }
     #endregion
+
+    #region GetHocrDocument
+    /// <summary>Preserves injected barcode data in the parsed result.</summary>
+    [TestMethod]
+    public void GetHocrDocumentParsesInjectedBarcode()
+    {
+        var barcodes = new[] { new BarcodeResult("QR<&>42", BarcodeFormat.QRCode, new Rect(21, 31, 47, 19)) };
+        var hocr = new HocrBarcodeInjector().Inject("<html><body><div class='ocr_page'></div></body></html>", barcodes);
+        var result = new BarcodeProcessingResult(hocr, barcodes);
+        var word = result.GetHocrDocument().Words.Single();
+
+        Assert.AreEqual("QR<&>42", word.Text);
+        Assert.AreEqual("QR Code", word.Attributes["data-barcode-format"]);
+        Assert.AreEqual(21, word.BoundingBox!.Value.X1);
+        Assert.AreEqual(68, word.BoundingBox.Value.X2);
+        Assert.AreEqual(hocr, result.Hocr);
+        Assert.ThrowsExactly<System.FormatException>(() => new BarcodeProcessingResult("invalid", barcodes).GetHocrDocument());
+    }
+    #endregion
 }

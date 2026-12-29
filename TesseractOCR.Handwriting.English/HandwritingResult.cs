@@ -22,7 +22,9 @@ using System;
 
 namespace TesseractOCR.Handwriting.English;
 
-/// <summary>A recognized line of handwriting and its zone on the source image.</summary>
+/// <summary>
+///     A recognized line of handwriting and its zone on the source image.
+/// </summary>
 public sealed class HandwritingResult
 {
     #region Properties

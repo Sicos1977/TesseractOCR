@@ -20,7 +20,9 @@
 
 namespace TesseractOCR.Handwriting.English;
 
-/// <summary>Describes how many text lines a zone, or an image without zones, contains.</summary>
+/// <summary>
+///     Describes how many text lines a zone, or an image without zones, contains.
+/// </summary>
 public enum HandwritingLineMode
 {
     /// <summary>

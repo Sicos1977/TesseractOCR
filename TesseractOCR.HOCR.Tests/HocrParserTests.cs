@@ -66,6 +66,8 @@ public sealed class HocrParserTests
             CollectionAssert.AreEqual(expected, words.Where(word => word.Text.Length > 0).SelectMany(word => word.Text.Split(' ')).ToArray(), file);
             CollectionAssert.AreEqual(words.Select(word => word.Text).ToArray(),
                 HocrParser.Parse(page.HOcrText(false, characterBoxes)).Words.Select(word => word.Text).ToArray(), file);
+            CollectionAssert.AreEqual(words.Select(word => word.Text).ToArray(),
+                page.GetHocrDocument(characterBoxes).Words.Select(word => word.Text).ToArray(), file);
             Assert.AreEqual(image.Width, parsed.Pages.Single().BoundingBox!.Value.Width);
             Assert.IsTrue(words.All(word => word.BoundingBox != null && word.Confidence != null && word.Language != null), file);
             Assert.IsTrue(parsed.Pages[0].Lines.All(line => line.XSize != null && (line.Baseline != null || line.TextAngle != null)), file);

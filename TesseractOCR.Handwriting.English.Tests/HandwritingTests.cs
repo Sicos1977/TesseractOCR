@@ -124,6 +124,11 @@ public sealed class HandwritingTests
 
         Assert.AreEqual(2, result.Handwriting.Count);
         CollectionAssert.AreEqual(result.Handwriting.Select(line => line.Text).ToArray(), words.Select(word => word.Value).ToArray());
+        var parsed = result.GetHocrDocument();
+        CollectionAssert.AreEqual(result.Handwriting.Select(line => line.Text).ToArray(), parsed.Words.Select(word => word.Text).ToArray());
+        Assert.IsTrue(parsed.Words.All(word => word.Attributes["data-handwriting"] == "true" && word.BoundingBox != null));
+        var direct = engine.GetHocrDocumentWithHandwriting(image, out var detected, options: new HandwritingOptions { PrintedTextConfidenceThreshold = null });
+        CollectionAssert.AreEqual(detected.Select(line => line.Text).ToArray(), direct.Words.Select(word => word.Text).ToArray());
     }
     #endregion
 

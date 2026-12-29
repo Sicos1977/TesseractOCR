@@ -189,6 +189,15 @@ public sealed class BarcodeExtensionsTests
         var result = engine.ProcessWithBarcodes(image, options, formats);
         Assert.AreEqual("A12345B", result.Barcodes.Single().Text);
         Assert.IsTrue(result.Hocr.Contains("A12345B"));
+        var parsedWord = result.GetHocrDocument().Words.Single(word => word.Attributes.ContainsKey("data-barcode-format"));
+        Assert.AreEqual("A12345B", parsedWord.Text);
+        Assert.IsNotNull(parsedWord.BoundingBox);
+        var direct = engine.GetHocrDocumentWithBarcodes(image, out var directBarcodes, options, formats);
+        Assert.AreEqual("A12345B", directBarcodes.Single().Text);
+        Assert.AreEqual("A12345B", direct.Words.Single(word => word.Attributes.ContainsKey("data-barcode-format")).Text);
+        var defaultDocument = engine.GetHocrDocumentWithBarcodes(image, out var defaultDocumentBarcodes, formats);
+        Assert.AreEqual("A12345B", defaultDocumentBarcodes.Single().Text);
+        Assert.AreEqual("A12345B", defaultDocument.Words.Single(word => word.Attributes.ContainsKey("data-barcode-format")).Text);
         var hocr = engine.GetHOcrWithBarcodes(image, out var barcodes, options, formats);
         Assert.AreEqual("A12345B", barcodes.Single().Text);
         Assert.IsTrue(hocr.Contains("A12345B"));

@@ -23,7 +23,9 @@ using System.Collections.Generic;
 
 namespace TesseractOCR.Handwriting.English;
 
-/// <summary>Contains recognized handwriting and the enriched hOCR document.</summary>
+/// <summary>
+///     Contains recognized handwriting and the enriched hOCR document.
+/// </summary>
 public sealed class HandwritingProcessingResult
 {
     #region Properties

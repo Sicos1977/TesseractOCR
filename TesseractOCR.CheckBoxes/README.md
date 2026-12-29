@@ -16,7 +16,10 @@ var result = engine.ProcessWithCheckBoxes(image, detector);
 foreach (var box in result.CheckBoxes)
 	System.Console.WriteLine($"{box.IsChecked}: {box.Confidence:P0} at {box.BoundingBox}");
 File.WriteAllText("form.hocr", result.Hocr);
+var document = result.GetHocrDocument(); // Parse without repeating OCR.
 ```
+
+The package depends on `TesseractOCR.HOCR`. Alternatively, `engine.GetHocrDocumentWithCheckBoxes(image, out var boxes, detector)` runs the workflow and returns an `HocrDocument`. Checkbox attributes and coordinates remain available in the parsed words. The string APIs remain unchanged; parsing invalid hOCR throws `FormatException`.
 
 The default hOCR representation is `true` or `false`. Set `new CheckBoxOptions { ValueFormat = CheckBoxValueFormat.Numeric }` to write `1` or `0`. `IsChecked` always remains a Boolean. `image.ReadCheckBoxes(detector, options)` detects without running OCR; `image.MaskCheckBoxes(results)` returns an independent grayscale copy. `HocrCheckBoxInjector.Inject` can enrich existing hOCR, and `GetHOcrWithCheckBoxes` returns the hOCR and detections via an `out` parameter. The engine and original image remain caller-owned. As with other Engine operations, do not use an engine concurrently.
 

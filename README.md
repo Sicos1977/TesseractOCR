@@ -35,6 +35,7 @@ With **TesseractOCR**, you get the **Tesseract 5** engine and Leptonica native i
 | Read and mask barcodes | [TesseractOCR.Barcodes](TesseractOCR.Barcodes/README.md) | `TesseractOCR.Barcodes`: `ReadBarcodes` / `MaskBarcodes` |
 | Detect checkboxes | [TesseractOCR.CheckBoxes](TesseractOCR.CheckBoxes/README.md) | `TesseractOCR.CheckBoxes`: `ReadCheckBoxes`; review model licensing |
 | Read English handwriting and get its zones | [TesseractOCR.Handwriting.English](TesseractOCR.Handwriting.English/README.md) | `TesseractOCR.Handwriting.English`: `ReadHandwriting` / `ProcessWithHandwriting` |
+| Read Latin-script handwriting, including Dutch | [TesseractOCR.Handwriting.Latin](TesseractOCR.Handwriting.Latin/README.md) | `LatinHandwritingRecognizer.Create` with the shared handwriting API |
 | Parse Tesseract hOCR into a typed object model | [TesseractOCR.HOCR](TesseractOCR.HOCR/README.md) | `TesseractOCR.HOCR`: `HocrParser` / `GetHocrDocument` |
 
 
@@ -92,6 +93,12 @@ English handwriting recognition with embedded PaddleOCR ONNX models is available
 
 ```powershell
 dotnet add package TesseractOCR.Handwriting.English
+```
+
+For Dutch and other Latin-script languages, use [TesseractOCR.Handwriting.Latin](TesseractOCR.Handwriting.Latin/README.md) and pass a Latin recognizer to the shared handwriting API. The general-purpose model cannot distinguish print from handwriting.
+
+```powershell
+dotnet add package TesseractOCR.Handwriting.Latin
 ```
 
 To read words, lines, coordinates and confidences from hOCR, use the optional `TesseractOCR.HOCR` package; see the [package guide](TesseractOCR.HOCR/README.md).

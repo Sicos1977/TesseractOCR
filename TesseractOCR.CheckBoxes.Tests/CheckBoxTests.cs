@@ -182,6 +182,14 @@ public sealed class CheckBoxTests
         CollectionAssert.AreEqual(new[] { "1", "0" }, numericWords);
         Assert.AreEqual(2, booleanResult.CheckBoxes.Count);
         Assert.AreEqual(2, numericResult.CheckBoxes.Count);
+        var parsed = numericResult.GetHocrDocument();
+        var parsedBoxes = parsed.Words.Where(word => word.Attributes.ContainsKey("data-checkbox-checked")).ToArray();
+        CollectionAssert.AreEqual(new[] { "1", "0" }, parsedBoxes.Select(word => word.Text).ToArray());
+        CollectionAssert.AreEqual(new[] { "true", "false" }, parsedBoxes.Select(word => word.Attributes["data-checkbox-checked"]).ToArray());
+        Assert.IsTrue(parsedBoxes.All(word => word.BoundingBox != null));
+        var direct = engine.GetHocrDocumentWithCheckBoxes(image, out var detected, detector, new CheckBoxOptions { ValueFormat = CheckBoxValueFormat.Numeric });
+        Assert.AreEqual(2, detected.Count);
+        CollectionAssert.AreEqual(new[] { "1", "0" }, direct.Words.Where(word => word.Attributes.ContainsKey("data-checkbox-checked")).Select(word => word.Text).ToArray());
     }
 
     /// <summary>

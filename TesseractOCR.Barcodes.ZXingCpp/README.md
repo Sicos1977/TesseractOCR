@@ -20,7 +20,10 @@ var barcodes = image.ReadBarcodes(options, formats);
 using var engine = new Engine(".", Language.English);
 var result = engine.ProcessWithBarcodes(image, options, formats);
 var hocr = engine.GetHOcrWithBarcodes(image, out var detected, options, formats);
+var document = result.GetHocrDocument(); // Parse without repeating OCR.
 ```
+
+The package depends on `TesseractOCR.HOCR`. Alternatively, `engine.GetHocrDocumentWithBarcodes(image, out var detected)` runs the workflow and returns an `HocrDocument`. Barcode attributes and coordinates remain available in the parsed words. The string APIs remain unchanged; parsing invalid hOCR throws `FormatException`.
 
 ## Behavior
 

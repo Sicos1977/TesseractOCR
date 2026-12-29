@@ -143,6 +143,25 @@ public sealed class HandwritingRecognizer : IDisposable
     }
     #endregion
 
+    #region CreateWithEmbeddedDetector
+    /// <summary>
+    ///     Creates a recognizer using the embedded detector and the supplied PaddleOCR CTC model and UTF-8 dictionary.
+    /// </summary>
+    /// <param name="recognitionModel">The ONNX recognition model bytes.</param>
+    /// <param name="dictionary">The UTF-8 character dictionary matching the recognition model.</param>
+    /// <param name="logger">The optional logger used for model initialization and recognition.</param>
+    public static HandwritingRecognizer CreateWithEmbeddedDetector(byte[] recognitionModel, byte[] dictionary, ILogger? logger = null)
+    {
+        if (recognitionModel == null)
+            throw new ArgumentNullException(nameof(recognitionModel));
+
+        if (dictionary == null)
+            throw new ArgumentNullException(nameof(dictionary));
+
+        return new HandwritingRecognizer(ReadResource("det.onnx"), recognitionModel, dictionary, logger);
+    }
+    #endregion
+
     #region ReadResource
     /// <summary>
     ///     Reads an embedded model resource.

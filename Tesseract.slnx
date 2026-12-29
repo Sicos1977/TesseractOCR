@@ -40,6 +40,7 @@
   <Project Path="TesseractOCR.Drawing/TesseractOCR.Drawing.csproj" />
   <Project Path="TesseractOCR.Handwriting.English.Tests/TesseractOCR.Handwriting.English.Tests.csproj" />
   <Project Path="TesseractOCR.Handwriting.English/TesseractOCR.Handwriting.English.csproj" />
+  <Project Path="TesseractOCR.Handwriting.Latin/TesseractOCR.Handwriting.Latin.csproj" />
   <Project Path="TesseractOCR.HOCR.Tests/TesseractOCR.HOCR.Tests.csproj" />
   <Project Path="TesseractOCR.HOCR/TesseractOCR.HOCR.csproj" />
   <Project Path="TesseractOCR.ImageMagick/TesseractOCR.ImageMagick.csproj" />

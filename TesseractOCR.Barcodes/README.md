@@ -26,7 +26,10 @@ var result = engine.ProcessWithBarcodes(image, options, formats);
 var hocr = engine.GetHOcrWithBarcodes(image, out var detected, options, formats);
 
 File.WriteAllText("scan.hocr", result.Hocr);
+var document = result.GetHocrDocument(); // Parse without repeating OCR.
 ```
+
+The package depends on `TesseractOCR.HOCR`. Alternatively, `engine.GetHocrDocumentWithBarcodes(image, out var barcodes)` runs the workflow and returns an `HocrDocument`. Barcode attributes and coordinates remain available in the parsed words. The existing string APIs remain unchanged; parsing invalid hOCR throws `FormatException`.
 
 The default options preserve the original API's `TryHarder = false` and automatic rotation. `UseCode39ExtendedMode`, `UseCode39RelaxedExtendedMode`, `AssumeCode39CheckDigit`, and `ReturnCodabarStartEnd` are retained for source compatibility, but ZXingCpp applies native Code 39/Codabar behavior rather than these ZXing.Net-specific settings. `AssumeGS1` requests ZXingCpp's human-readable GS1 text mode, and `AssumeMSICheckDigit` forwards optional checksum validation.
 

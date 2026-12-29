@@ -11,7 +11,10 @@
     <PackageReference Include="MSTest.TestAdapter" Version="4.5.3" />
     <PackageReference Include="MSTest.TestFramework" Version="4.5.3" />
     <ProjectReference Include="..\TesseractOCR.Handwriting.English\TesseractOCR.Handwriting.English.csproj" />
+    <ProjectReference Include="..\TesseractOCR.Handwriting.Latin\TesseractOCR.Handwriting.Latin.csproj" />
     <None Include="..\TesseractOCR.Tests\tessdata\eng.traineddata" Link="tessdata\eng.traineddata" CopyToOutputDirectory="PreserveNewest" />
     <None Include="TestData\handwriting.png" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="TestData\latin-handwriting.png" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="TestData\latin-accents.png" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

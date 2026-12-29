@@ -28,7 +28,9 @@ using System.Xml.Linq;
 
 namespace TesseractOCR.Handwriting.English;
 
-/// <summary>Injects handwriting zones into a Tesseract hOCR document.</summary>
+/// <summary>
+///     Injects handwriting zones into a Tesseract hOCR document.
+/// </summary>
 public sealed class HocrHandwritingInjector
 {
     #region Fields

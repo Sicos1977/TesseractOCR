@@ -22,7 +22,9 @@ using System;
 
 namespace TesseractOCR.Handwriting.English;
 
-/// <summary>Settings for handwriting detection and recognition.</summary>
+/// <summary>
+///     Settings for handwriting detection and recognition.
+/// </summary>
 public sealed class HandwritingOptions
 {
     #region Properties

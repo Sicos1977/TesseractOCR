@@ -23,6 +23,7 @@ using System.Collections.Generic;
 using Microsoft.Extensions.Logging;
 using TesseractOCR.Enums;
 using TesseractOCR.Pix;
+// ReSharper disable UnusedMember.Global
 
 namespace TesseractOCR.CheckBoxes;
 
@@ -45,9 +46,12 @@ public static class CheckBoxExtensions
     {
         if (image == null)
             throw new ArgumentNullException(nameof(image));
+
         if (detector != null)
             return detector.Detect(image, options, logger);
+        
         using var temporary = new CheckBoxDetector(logger);
+        
         return temporary.Detect(image, options);
     }
     #endregion
@@ -58,9 +62,10 @@ public static class CheckBoxExtensions
     {
         if (image == null)
             throw new ArgumentNullException(nameof(image));
-        if (checkBoxes == null)
-            throw new ArgumentNullException(nameof(checkBoxes));
-        return CheckBoxImage.Mask(image, checkBoxes);
+
+        return checkBoxes == null 
+            ? throw new ArgumentNullException(nameof(checkBoxes)) 
+            : CheckBoxImage.Mask(image, checkBoxes);
     }
     #endregion
 
@@ -84,14 +89,18 @@ public static class CheckBoxExtensions
     {
         if (engine == null)
             throw new ArgumentNullException(nameof(engine));
+
         if (image == null)
             throw new ArgumentNullException(nameof(image));
+
         options ??= new CheckBoxOptions();
         options.Validate();
+
         var checkBoxes = image.ReadCheckBoxes(detector, options, logger);
         using var masked = image.MaskCheckBoxes(checkBoxes);
         using var page = engine.Process(masked, pageSegMode);
         var hocr = new HocrCheckBoxInjector().Inject(page.HOcrText(true), checkBoxes, options.ValueFormat);
+
         return new CheckBoxProcessingResult(hocr, checkBoxes);
     }
     #endregion

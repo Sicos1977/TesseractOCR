@@ -88,6 +88,29 @@ public sealed class ZXingCppBarcodeExtensionsTests
     }
     #endregion
 
+    #region GetHocrDocumentWithBarcodes
+    /// <summary>Returns the same barcode information in parsed hOCR through both workflow overloads.</summary>
+    [TestMethod]
+    public void GetHocrDocumentWithBarcodesReturnsDecodedData()
+    {
+        using var image = CreateBarcode("QR value", BarcodeFormat.QRCode);
+        using var engine = new Engine(Path.Combine(AppContext.BaseDirectory, "tessdata"), Enums.Language.English);
+        var formats = new[] { BarcodeFormat.QRCode };
+        var first = engine.GetHocrDocumentWithBarcodes(image, out var barcodes, formats);
+        var second = engine.GetHocrDocumentWithBarcodes(image, out var otherBarcodes, new BarcodeReadOptions { TryHarder = true }, formats);
+
+        Assert.AreEqual("QR value", barcodes.Single().Text);
+        Assert.AreEqual("QR value", otherBarcodes.Single().Text);
+        foreach (var document in new[] { first, second })
+        {
+            var word = document.Words.Single(item => item.Attributes.ContainsKey("data-barcode-format"));
+            Assert.AreEqual("QR value", word.Text);
+            Assert.AreEqual("QR Code", word.Attributes["data-barcode-format"]);
+            Assert.IsNotNull(word.BoundingBox);
+        }
+    }
+    #endregion
+
     #region MaskBarcodes
     [TestMethod]
     public unsafe void MaskBarcodesReturnsIndependentWhiteMaskedCopy()

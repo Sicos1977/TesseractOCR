@@ -287,17 +287,22 @@ public sealed class Page : DisposableBase
     public unsafe Pix.Image GetHOcrImage(PageIteratorLevel level, bool showConfidence, int labelHeight)
     {
         VerifyNotDisposed();
-        if (level < PageIteratorLevel.Block || level > PageIteratorLevel.Symbol)
+
+        if (level is < PageIteratorLevel.Block or > PageIteratorLevel.Symbol)
             throw new ArgumentOutOfRangeException(nameof(level));
-        if (labelHeight < 8 || labelHeight > 128)
+
+        if (labelHeight is < 8 or > 128)
             throw new ArgumentOutOfRangeException(nameof(labelHeight));
+
         if (Image.IsDisposed)
             throw new ObjectDisposedException(nameof(Image));
 
         Recognize();
+        
         var imageHandle = Image.Depth == 32
             ? LeptonicaApi.Native.pixCopy(IntPtr.Zero, Image.Handle)
             : LeptonicaApi.Native.pixConvertTo32(Image.Handle);
+        
         if (imageHandle == IntPtr.Zero)
             throw new LeptonicaException("Failed to create image for OCR visualization");
 

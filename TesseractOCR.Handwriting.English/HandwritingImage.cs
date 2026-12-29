@@ -23,7 +23,9 @@ using TesseractOCR.Pix;
 
 namespace TesseractOCR.Handwriting.English;
 
-/// <summary>Converts and samples images used by handwriting recognition.</summary>
+/// <summary>
+///     Converts and samples images used by handwriting recognition.
+/// </summary>
 internal static class HandwritingImage
 {
     #region ReadGrayscale
