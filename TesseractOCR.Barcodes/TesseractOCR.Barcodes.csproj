@@ -21,7 +21,7 @@
   <ItemGroup>
     <ProjectReference Include="..\TesseractOCR\TesseractOCR.csproj" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1" />
-    <PackageReference Include="ZXingCpp" Version="0.5.6" />
+    <PackageReference Include="ZXingCpp" Version="0.5.7" />
     <InternalsVisibleTo Include="TesseractOCR.Barcodes.Tests" />
     <None Include="..\TesseractOCR\ocr.png" Pack="true" PackagePath="\" />
     <None Include="README.md" Pack="true" PackagePath="\" />

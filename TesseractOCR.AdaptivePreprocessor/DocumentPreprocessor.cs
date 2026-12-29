@@ -70,6 +70,46 @@ public sealed class DocumentPreprocessor : IDocumentPreprocessor
             transferImageOwnership: cloneInput, disposeImage: cloneInput);
     }
     #endregion
+    
+    #region ProcessAsync
+    /// <summary>
+    ///     Asynchronously reads an image stream before preprocessing it.
+    /// </summary>
+    /// <remarks>
+    ///     Cancellation applies to reading and before processing; native image operations cannot be interrupted.
+    /// </remarks>
+    /// <param name="imageStream">The source image stream.</param>
+    /// <param name="options">Optional preprocessing settings.</param>
+    /// <param name="cancellationToken">A token used to cancel stream reading.</param>
+    /// <param name="logger">The optional logger used to report preprocessing progress and diagnostics.</param>
+    /// <param name="outputFormat">The writable output format; PNG by default.</param>
+    public async Task<(byte[] ImageBytes, PreprocessingResult Result)> ProcessAsync(Stream imageStream, PreprocessingOptions? options = null, CancellationToken cancellationToken = default, ILogger? logger = null, MagickFormat outputFormat = MagickFormat.Png)
+    {
+        if (imageStream == null)
+            throw new ArgumentNullException(nameof(imageStream));
+
+        ValidateOutputFormat(outputFormat);
+        logger?.LogInformation("Reading image stream for preprocessing.");
+        
+        cancellationToken.ThrowIfCancellationRequested();
+        
+        using var buffer = new MemoryStream();
+
+        try
+        {
+            await imageStream.CopyToAsync(buffer, 81920, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            logger?.LogError(exception, "Failed to read the image stream for preprocessing.");
+            throw;
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+
+        return Process(buffer.ToArray(), options, logger, outputFormat);
+    }
+    #endregion
 
     #region ProcessToPix
     /// <summary>
@@ -389,12 +429,14 @@ public sealed class DocumentPreprocessor : IDocumentPreprocessor
             return false;
 
         var histogram = image.Histogram();
+        
         long black = 0;
         long white = 0;
+
         foreach (var entry in histogram)
         {
             var color = entry.Key;
-            if (color.R == 0 && color.G == 0 && color.B == 0)
+            if (color.R == 0 && color is { G: 0, B: 0 })
                 black += entry.Value;
             else if (color.R == Quantum.Max && color.G == Quantum.Max && color.B == Quantum.Max)
                 white += entry.Value;
@@ -403,7 +445,7 @@ public sealed class DocumentPreprocessor : IDocumentPreprocessor
         }
 
         var blackFraction = (double)black / (black + white);
-        if (blackFraction < 0.001 || blackFraction > 0.25)
+        if (blackFraction is < 0.001 or > 0.25)
             return false;
 
         using var deskewCheck = image.Clone();
@@ -425,42 +467,6 @@ public sealed class DocumentPreprocessor : IDocumentPreprocessor
         image.ResetPage();
         image.Crop(new MagickGeometry(region.X1, region.Y1, (uint)region.Width, (uint)region.Height));
         image.ResetPage();
-    }
-    #endregion
-
-    #region ProcessAsync
-    /// <summary>
-    ///     Asynchronously reads an image stream before preprocessing it.
-    /// </summary>
-    /// <remarks>
-    ///     Cancellation applies to reading and before processing; native image operations cannot be interrupted.
-    /// </remarks>
-    /// <param name="imageStream">The source image stream.</param>
-    /// <param name="options">Optional preprocessing settings.</param>
-    /// <param name="cancellationToken">A token used to cancel stream reading.</param>
-    /// <param name="logger">The optional logger used to report preprocessing progress and diagnostics.</param>
-    /// <param name="outputFormat">The writable output format; PNG by default.</param>
-    public async Task<(byte[] ImageBytes, PreprocessingResult Result)> ProcessAsync(Stream imageStream, PreprocessingOptions? options = null, CancellationToken cancellationToken = default, ILogger? logger = null, MagickFormat outputFormat = MagickFormat.Png)
-    {
-        if (imageStream == null)
-            throw new ArgumentNullException(nameof(imageStream));
-
-        ValidateOutputFormat(outputFormat);
-        logger?.LogInformation("Reading image stream for preprocessing.");
-        cancellationToken.ThrowIfCancellationRequested();
-        using var buffer = new MemoryStream();
-        try
-        {
-            await imageStream.CopyToAsync(buffer, 81920, cancellationToken).ConfigureAwait(false);
-        }
-        catch (Exception exception) when (exception is not OperationCanceledException)
-        {
-            logger?.LogError(exception, "Failed to read the image stream for preprocessing.");
-            throw;
-        }
-
-        cancellationToken.ThrowIfCancellationRequested();
-        return Process(buffer.ToArray(), options, logger, outputFormat);
     }
     #endregion
 
