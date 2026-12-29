@@ -24,7 +24,9 @@ using System.Text;
 
 namespace TesseractOCR.Handwriting.English;
 
-/// <summary>Turns PaddleOCR model output into regions and text.</summary>
+/// <summary>
+///     Turns PaddleOCR model output into regions and text.
+/// </summary>
 internal static class HandwritingDecoder
 {
     #region Fields

@@ -27,7 +27,9 @@ using TesseractOCR.Pix;
 
 namespace TesseractOCR.Handwriting.English;
 
-/// <summary>Provides handwriting recognition and hOCR workflow extensions.</summary>
+/// <summary>
+///     Provides handwriting recognition and hOCR workflow extensions.
+/// </summary>
 public static class HandwritingExtensions
 {
     #region ReadHandwriting
