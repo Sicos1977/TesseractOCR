@@ -19,7 +19,6 @@
     <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\TesseractOCR.Handwriting.English\TesseractOCR.Handwriting.English.csproj" />
     <PackageReference Include="Sdcb.SimdPaddleOCR.Models.LatinV5" Version="1.0.1" />
     <None Include="..\TesseractOCR\ocr.png" Pack="true" PackagePath="\" />
     <None Include="README.md" Pack="true" PackagePath="\" />

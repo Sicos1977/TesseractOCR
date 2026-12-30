@@ -1,0 +1,16 @@
+<Project>
+  <ItemGroup>
+	<Content Include="$(MSBuildThisFileDirectory)..\models\v5\*">
+	  <Link>models\v5\%(Filename)%(Extension)</Link>
+	  <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		<CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+		<Visible>false</Visible>
+	</Content>
+	<Content Include="$(MSBuildThisFileDirectory)..\models\v6\*">
+		<Link>models\v6\%(Filename)%(Extension)</Link>
+		<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		<CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+		<Visible>false</Visible>
+	</Content>
+	</ItemGroup>
+</Project>

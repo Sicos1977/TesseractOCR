@@ -33,12 +33,6 @@ public static class HocrExtensions
     /// </summary>
     /// <param name="page">The OCR page.</param>
     /// <param name="characterBoxes">True to include the position of every character.</param>
-    public static HocrDocument GetHocrDocument(this Page page, bool characterBoxes = false)
-    {
-        if (page == null)
-            throw new ArgumentNullException(nameof(page));
-
-        return HocrParser.Parse(page.HOcrText(true, characterBoxes));
-    }
+    public static HocrDocument GetHocrDocument(this Page page, bool characterBoxes = false) => page == null ? throw new ArgumentNullException(nameof(page)) : HocrParser.Parse(page.HOcrText(true, characterBoxes));
     #endregion
 }

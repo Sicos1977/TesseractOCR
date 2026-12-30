@@ -1,6 +1,6 @@
 # Optional extension packages
 
-This page documents the extension methods provided by the optional Drawing, ImageMagick, SkiaSharp, barcode, checkbox, handwriting, hOCR and PDF packages. They are separate from the `TesseractOCR` core package: add only the packages needed by your application. The barcode package uses ZXingCpp and includes native barcode runtimes.
+This page documents the extension methods provided by the optional Drawing, ImageMagick, SkiaSharp, barcode, checkbox, PaddleOCR, hOCR and PDF packages. They are separate from the `TesseractOCR` core package: add only the packages needed by your application. The barcode package uses ZXingCpp and includes native barcode runtimes.
 
 ## ImageMagick and SkiaSharp image bridges
 
@@ -31,17 +31,15 @@ Both methods copy pixels directly without image encoding and return independent,
 
 Install `TesseractOCR.CheckBoxes` to detect checked and unchecked boxes with the bundled ONNX model. Use `image.ReadCheckBoxes(detector)` for detection, or `engine.ProcessWithCheckBoxes(image, detector)` to mask checkboxes for OCR and insert their states into hOCR. Set `CheckBoxOptions.ValueFormat` to `CheckBoxValueFormat.Numeric` for `1`/`0`; the default is `true`/`false`. See the [package guide](https://github.com/Sicos1977/TesseractOCR/tree/master/TesseractOCR.CheckBoxes) for model details, licensing, options, and examples. The bundled model is treated as AGPL-3.0; the core package remains separate.
 
-## Handwriting extensions
+## PaddleOCR
 
-Install `TesseractOCR.Handwriting.English` to read English handwriting with the bundled PaddleOCR ONNX models. `engine.ProcessWithHandwriting(image, recognizer)` returns the handwriting zones and hOCR in which they are marked with `data-handwriting="true"`. The models cannot tell handwriting from print; lines that Tesseract reads confidently are treated as print. See the [package guide](https://github.com/Sicos1977/TesseractOCR/tree/master/TesseractOCR.Handwriting.English) for options and limitations.
-
-For Dutch and other Latin-script languages, install `TesseractOCR.Handwriting.Latin` and explicitly pass a recognizer from `LatinHandwritingRecognizer.Create()` to the shared handwriting extensions. Without a supplied recognizer those extensions use the English model. See the [Latin package guide](https://github.com/Sicos1977/TesseractOCR/tree/master/TesseractOCR.Handwriting.Latin) for examples and limitations.
+`TesseractOCR.PaddleOCR` replaces the English and Latin handwriting projects. It recognizes printed and handwritten text using PaddleOCR ONNX models; the models cannot distinguish handwriting from print. Enable word boxes when recognizing text to convert the result to hOCR with `ToHocr` or `GetHocrDocument`. See the [package guide](https://github.com/Sicos1977/TesseractOCR/tree/master/TesseractOCR.PaddleOCR) for setup, model choices and migration details.
 
 ## hOCR parser
 
 Install `TesseractOCR.HOCR` to parse Tesseract hOCR into pages, blocks, paragraphs, lines, words and symbols. Use `page.GetHocrDocument()` on a recognized page, or `HocrParser.Parse` / `HocrParser.ParseFile` for existing hOCR. See the [package guide](https://github.com/Sicos1977/TesseractOCR/tree/master/TesseractOCR.HOCR) for the model and limitations.
 
-The barcode, checkbox and handwriting packages depend on the parser. Their processing results retain `Hocr` as a string and offer `GetHocrDocument()` to parse it without repeating OCR. The corresponding engine methods `GetHocrDocumentWithBarcodes`, `GetHocrDocumentWithCheckBoxes`, and `GetHocrDocumentWithHandwriting` return a parsed document and detected results. Parsing errors are reported as exceptions.
+The barcode and checkbox packages depend on the parser. Their processing results retain `Hocr` as a string and offer `GetHocrDocument()` to parse it without repeating OCR. The corresponding engine methods `GetHocrDocumentWithBarcodes` and `GetHocrDocumentWithCheckBoxes` return a parsed document and detected results. PaddleOCR results also support conversion to parsed hOCR. Parsing errors are reported as exceptions.
 
 ## Barcode extensions
 

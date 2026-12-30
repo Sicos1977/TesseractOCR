@@ -1,0 +1,20 @@
+TesseractOCR.PaddleOCR uses the RapidOcrNet OCR pipeline with bundled
+PP-OCRv5 Latin and PP-OCRv6 tiny, small and medium detectors, recognizers and
+dictionaries. The v5 orientation classifier is shared. The models originate from PaddleOCR.
+See NOTICE.txt and LICENSE.txt.
+
+The library targets .NET 10, like the source version of RapidOcrNet. The default
+models and preset model sets are resolved under models/v5 or models/v6 relative
+to AppContext.BaseDirectory, not the current working directory. Applications
+may instead provide explicit paths to InitModels; those are not rewritten.
+
+PP-OCRv5 Latin is the default. Select the bundled v6 tiny, small or medium set
+with RapidOcrModelSet.PpocRv6Tiny, PpocRv6Small or PpocRv6Medium and use
+RapidOcrOptions.PpocRv6 for detection. Custom model sets are also supported.
+V6 uses the v5 classifier. Model files must be deployed alongside the application,
+including when using single-file publish.
+
+Typical usage:
+  using var ocr = new TesseractOCR.PaddleOCR.RapidOcr();
+  ocr.InitModels();
+  var result = ocr.Detect("image.png", TesseractOCR.PaddleOCR.RapidOcrOptions.Default);

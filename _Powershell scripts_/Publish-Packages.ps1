@@ -1,15 +1,16 @@
 <#
 .SYNOPSIS
-Builds and publishes all TesseractOCR packages to nuget.org.
+Builds and publishes the solution's TesseractOCR library packages to nuget.org.
 .DESCRIPTION
-Packs all packages in Release mode before publishing any package. Each run
+Packs all library packages in Release mode before publishing any package. Each run
 uses a separate output directory so older packages cannot be published by mistake.
-The core package is published first. Use -SkipDuplicate when retrying a partial
-upload. -WhatIf builds the packages but does not publish them.
+Packages are published in dependency order. Language packages are handled separately
+by Publish-LanguagePackages.ps1. Existing package versions are skipped by default;
+use -SkipDuplicate:$false to stop on duplicates. -WhatIf builds but does not publish.
 .EXAMPLE
-& '.\_Powershell scripts_\Publish-Packages.ps1'
+& '.\_Powershell scripts_\Publish-Packages.ps1' -ApiKey $apiKey
 .EXAMPLE
-& '.\_Powershell scripts_\Publish-Packages.ps1' -ApiKey $apiKey -SkipDuplicate
+& '.\_Powershell scripts_\Publish-Packages.ps1' -ApiKey $apiKey -SkipDuplicate:$false
 .EXAMPLE
 & '.\_Powershell scripts_\Publish-Packages.ps1' -ApiKey $apiKey -WhatIf
 #>
@@ -18,7 +19,7 @@ param(
 	[Parameter(Mandatory = $true)]
 	[ValidateNotNullOrEmpty()]
 	[string] $ApiKey,
-	[switch] $SkipDuplicate
+	[switch] $SkipDuplicate = $true
 )
 
 $ErrorActionPreference = 'Stop'
@@ -27,11 +28,15 @@ New-Item -ItemType Directory -Path $packageDirectory -Force -WhatIf:$false -Conf
 $packageDirectory = (Resolve-Path -LiteralPath $packageDirectory).Path
 $projects = @(
 	@{ Name = 'TesseractOCR'; Path = (Join-Path $PSScriptRoot '..\TesseractOCR\TesseractOCR.csproj') },
-	@{ Name = 'TesseractOCR.Handwriting.English'; Path = (Join-Path $PSScriptRoot '..\TesseractOCR.Handwriting.English\TesseractOCR.Handwriting.English.csproj') },
-	@{ Name = 'TesseractOCR.Handwriting.Latin'; Path = (Join-Path $PSScriptRoot '..\TesseractOCR.Handwriting.Latin\TesseractOCR.Handwriting.Latin.csproj') },
+	@{ Name = 'TesseractOCR.HOCR'; Path = (Join-Path $PSScriptRoot '..\TesseractOCR.HOCR\TesseractOCR.HOCR.csproj') },
+	@{ Name = 'TesseractOCR.Drawing'; Path = (Join-Path $PSScriptRoot '..\TesseractOCR.Drawing\TesseractOCR.Drawing.csproj') },
+	@{ Name = 'TesseractOCR.ImageMagick'; Path = (Join-Path $PSScriptRoot '..\TesseractOCR.ImageMagick\TesseractOCR.ImageMagick.csproj') },
+	@{ Name = 'TesseractOCR.SkiaSharp'; Path = (Join-Path $PSScriptRoot '..\TesseractOCR.SkiaSharp\TesseractOCR.SkiaSharp.csproj') },
+	@{ Name = 'TesseractOCR.ImageMagick.SkiaSharp'; Path = (Join-Path $PSScriptRoot '..\TesseractOCR.ImageMagick.SkiaSharp\TesseractOCR.ImageMagick.SkiaSharp.csproj') },
 	@{ Name = 'TesseractOCR.AdaptivePreprocessor'; Path = (Join-Path $PSScriptRoot '..\TesseractOCR.AdaptivePreprocessor\TesseractOCR.AdaptivePreprocessor.csproj') },
 	@{ Name = 'TesseractOCR.Barcodes'; Path = (Join-Path $PSScriptRoot '..\TesseractOCR.Barcodes\TesseractOCR.Barcodes.csproj') },
 	@{ Name = 'TesseractOCR.CheckBoxes'; Path = (Join-Path $PSScriptRoot '..\TesseractOCR.CheckBoxes\TesseractOCR.CheckBoxes.csproj') },
+	@{ Name = 'TesseractOCR.PaddleOCR'; Path = (Join-Path $PSScriptRoot '..\TesseractOCR.PaddleOCR\TesseractOCR.PaddleOCR.csproj') },
 	@{ Name = 'TesseractOCR.Pdf.SkiaSharp'; Path = (Join-Path $PSScriptRoot '..\TesseractOCR.Pdf.SkiaSharp\TesseractOCR.Pdf.SkiaSharp.csproj') },
 	@{ Name = 'TesseractOCR.Pdf.ImageMagick'; Path = (Join-Path $PSScriptRoot '..\TesseractOCR.Pdf.ImageMagick\TesseractOCR.Pdf.ImageMagick.csproj') }
 )

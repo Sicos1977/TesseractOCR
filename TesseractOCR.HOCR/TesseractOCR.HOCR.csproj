@@ -10,6 +10,7 @@
     <Authors>Kees van Spelde</Authors>
         <Copyright>Copyright 2026-2027 Kees van Spelde</Copyright>
     <Description>Parses Tesseract hOCR output into a typed object model with pages, blocks, paragraphs, lines, words and characters.</Description>
+    <PackageTags>Tesseract OCR hOCR parser document text</PackageTags>
     <PackageReleaseNotes>Initial release.</PackageReleaseNotes>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/Sicos1977/TesseractOCR</PackageProjectUrl>

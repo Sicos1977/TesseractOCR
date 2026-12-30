@@ -2,6 +2,24 @@
 
 Barcode recognition and hOCR integration as an optional companion to `TesseractOCR`. The core package remains free of barcode dependencies; this package uses ZXingCpp and its native barcode decoder.
 
+### Dependency injection
+
+Register `services.AddBarcodeReader()` and inject `IBarcodeReader`. Registration uses `TryAddSingleton`, so repeated calls do not replace an existing registration. The container owns and disposes the singleton it creates; do not dispose a resolved instance manually. Instances supplied by the caller remain caller-owned.
+
+```csharp
+using Microsoft.Extensions.DependencyInjection;
+using TesseractOCR.Barcodes;
+
+var services = new ServiceCollection();
+services.AddBarcodeReader();
+using var provider = services.BuildServiceProvider();
+var reader = provider.GetRequiredService<IBarcodeReader>();
+using var image = TesseractOCR.Pix.Image.LoadFromFile("scan.png");
+var barcodes = reader.ReadBarcodes(image);
+```
+
+The singleton serializes calls and reuses a lazily created native reader only for calls with default settings and no format filter. Other calls use isolated readers, so changes to options or formats cannot leak between calls. Do not mutate or dispose an image, options object, or format collection during a call. Callbacks such as loggers and format enumerators must not recursively read or dispose the service; these attempts throw `InvalidOperationException`. ZXingCpp does not use an ONNX model and offers no model warming; registration does not load or warm a model. Native loading and decoding failures propagate to the caller.
+
 ```csharp
 using System.IO;
 using TesseractOCR;

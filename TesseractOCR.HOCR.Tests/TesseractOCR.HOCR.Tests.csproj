@@ -10,9 +10,13 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageReference Include="MSTest.TestAdapter" Version="4.5.3" />
     <PackageReference Include="MSTest.TestFramework" Version="4.5.3" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
     <ProjectReference Include="..\TesseractOCR.HOCR\TesseractOCR.HOCR.csproj" />
+    <ProjectReference Include="..\TesseractOCR.PaddleOCR\TesseractOCR.PaddleOCR.csproj" />
+    <ProjectReference Include="..\TesseractOCR.ImageMagick.SkiaSharp\TesseractOCR.ImageMagick.SkiaSharp.csproj" />
     <None Include="..\TesseractOCR.Tests\tessdata\eng.traineddata" Link="tessdata\eng.traineddata" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\TesseractOCR.Tests\Data\Ocr\*.*" Link="Data\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\TesseractOCR.Tests\Data\processing\table.png" Link="Data\table.png" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="handwriting.png;latin-handwriting.png;latin-accents.png" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

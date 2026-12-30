@@ -333,6 +333,7 @@ public sealed class Page : DisposableBase
                     var confidence = TessApi.Native.ResultIteratorGetConfidence(iterator, level);
                     var color = confidence < 50 ? 0xbb2828ffu : confidence < 80 ? 0xc36a00ffu : 0x23804fffu;
                     boxes.Add((left, top, right, bottom, confidence, color));
+
                 } while (TessApi.Native.ResultIteratorNext(iterator, level) != Constants.False);
 
                 if (showConfidence)
@@ -340,6 +341,7 @@ public sealed class Page : DisposableBase
                         ConfidenceLabel.Draw(result, data, box.left, box.top, box.bottom, box.confidence, box.color, labelHeight);
 
                 var pixels = (uint*)data.PixData;
+
                 foreach (var box in boxes)
                 {
                     for (var x = box.left; x < box.right; x++)
@@ -348,6 +350,7 @@ public sealed class Page : DisposableBase
                         pixels[box.top * data.WordsPerLine + x] = box.color;
                         pixels[(box.bottom - 1) * data.WordsPerLine + x] = box.color;
                     }
+
                     for (var y = box.top + 1; y < box.bottom - 1; y++)
                     {
                         if (pixels == null) continue;

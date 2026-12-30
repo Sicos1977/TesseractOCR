@@ -66,30 +66,25 @@ public static class BarcodeExtensions
     /// <remarks>ZXingCpp rotation retries may return bounds in rotated coordinates. Pure symbols have no bounds; see the package README.</remarks>
     public static IReadOnlyList<BarcodeResult> ReadBarcodes<TOptions>(this Image image, TOptions options, IEnumerable<BarcodeFormat>? formats, ILogger? logger = null) where TOptions : BarcodeReadOptions
     {
+        return ReadBarcodesCore(image, options, formats, logger, null);
+    }
+
+    /// <summary>Decodes using an optional caller-owned reader.</summary>
+    internal static IReadOnlyList<BarcodeResult> ReadBarcodesCore(Image image, BarcodeReadOptions options, IEnumerable<BarcodeFormat>? formats, ILogger? logger, BarcodeReader? sharedReader)
+    {
         if (image == null)
             throw new ArgumentNullException(nameof(image));
-        
+
         if (options == null)
             throw new ArgumentNullException(nameof(options));
 
         logger?.LogDebug("Starting barcode decoding for a '{Width}'x'{Height}' image.", image.Width, image.Height);
-        
+
         try
         {
             var luminanceSource = new PixLuminanceSource(image);
-            using var reader = new BarcodeReader
-            {
-                TryHarder = options.TryHarder,
-                TryRotate = options.AutoRotate,
-                TryInvert = false,
-                TryDownscale = options.TryHarder,
-                IsPure = options.PureBarcode,
-                ValidateOptionalChecksum = options.AssumeMSICheckDigit,
-                TextMode = options.AssumeGS1 ? TextMode.HRI : TextMode.Plain,
-                Formats = formats == null
-                    ? BarcodeFormat.AllReadable
-                    : new BarcodeFormats(formats.Distinct().ToArray())
-            };
+            using var ownedReader = sharedReader == null ? CreateReader(options, formats) : null;
+            var reader = sharedReader ?? ownedReader!;
             var decoded = reader.Read(luminanceSource.Matrix,
                 luminanceSource.Width,
                 luminanceSource.Height,
@@ -104,19 +99,20 @@ public static class BarcodeExtensions
             }
 
             var results = new List<BarcodeResult>();
-            foreach (var result in decoded)
+            try
             {
-                try
+                foreach (var result in decoded)
                 {
                     if (!string.IsNullOrEmpty(result.Text))
                         results.Add(new BarcodeResult(result.Text,
                             result.Format,
                             options.PureBarcode ? Rect.Empty : GetBounds(result.Position, luminanceSource)));
                 }
-                finally
-                {
+            }
+            finally
+            {
+                foreach (var result in decoded)
                     result.Dispose();
-                }
             }
 
             logger?.LogInformation("Detected '{BarcodeCount}' barcode(s).", results.Count);
@@ -126,6 +122,31 @@ public static class BarcodeExtensions
         catch (Exception exception)
         {
             logger?.LogError(exception, "Barcode decoding failed for a '{Width}'x'{Height}' image.", image.Width, image.Height);
+            throw;
+        }
+    }
+    #endregion
+
+    #region CreateReader
+    /// <summary>Creates a configured native reader owned by the caller.</summary>
+    internal static BarcodeReader CreateReader(BarcodeReadOptions options, IEnumerable<BarcodeFormat>? formats)
+    {
+        var reader = new BarcodeReader();
+        try
+        {
+            reader.TryHarder = options.TryHarder;
+            reader.TryRotate = options.AutoRotate;
+            reader.TryInvert = false;
+            reader.TryDownscale = options.TryHarder;
+            reader.IsPure = options.PureBarcode;
+            reader.ValidateOptionalChecksum = options.AssumeMSICheckDigit;
+            reader.TextMode = options.AssumeGS1 ? TextMode.HRI : TextMode.Plain;
+            reader.Formats = formats == null ? BarcodeFormat.AllReadable : new BarcodeFormats(formats.Distinct().ToArray());
+            return reader;
+        }
+        catch
+        {
+            reader.Dispose();
             throw;
         }
     }

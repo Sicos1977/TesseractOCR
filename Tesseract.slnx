@@ -31,6 +31,7 @@
     <File Path="_Powershell scripts_/LanguagePackage.README.md" />
     <File Path="_Powershell scripts_/LanguagePackage.Best.README.md" />
     <File Path="_Powershell scripts_/Publish-LanguagePackages.ps1" />
+    <File Path="_Powershell scripts_/Publish-Packages.ps1" />
   </Folder>
   <Project Path="TesseractOCR.AdaptivePreprocessor.Tests/TesseractOCR.AdaptivePreprocessor.Tests.csproj" />
   <Project Path="TesseractOCR.Barcodes.Tests/TesseractOCR.Barcodes.Tests.csproj" />
@@ -38,11 +39,9 @@
   <Project Path="TesseractOCR.CheckBoxes.Tests/TesseractOCR.CheckBoxes.Tests.csproj" />
   <Project Path="TesseractOCR.CheckBoxes/TesseractOCR.CheckBoxes.csproj" />
   <Project Path="TesseractOCR.Drawing/TesseractOCR.Drawing.csproj" />
-  <Project Path="TesseractOCR.Handwriting.English.Tests/TesseractOCR.Handwriting.English.Tests.csproj" />
-  <Project Path="TesseractOCR.Handwriting.English/TesseractOCR.Handwriting.English.csproj" />
-  <Project Path="TesseractOCR.Handwriting.Latin/TesseractOCR.Handwriting.Latin.csproj" />
   <Project Path="TesseractOCR.HOCR.Tests/TesseractOCR.HOCR.Tests.csproj" />
   <Project Path="TesseractOCR.HOCR/TesseractOCR.HOCR.csproj" />
+  <Project Path="TesseractOCR.ImageMagick.SkiaSharp/TesseractOCR.ImageMagick.SkiaSharp.csproj" />
   <Project Path="TesseractOCR.ImageMagick/TesseractOCR.ImageMagick.csproj" />
   <Project Path="TesseractOCR.Net10Tests/TesseractOCR.Net10Tests.csproj" />
   <Project Path="TesseractOCR.Net4_8Tests/TesseractOCR.Net4_8Tests.csproj" />
@@ -50,6 +49,7 @@
   <Project Path="TesseractOCR/TesseractOCR.csproj" />
   <Project Path="TesseractOCR.AdaptivePreprocessor/TesseractOCR.AdaptivePreprocessor.csproj" />
   <Project Path="TesseractOCR.Pdf.Tests/TesseractOCR.Pdf.Tests.csproj" />
+  <Project Path="TesseractOCR.PaddleOCR/TesseractOCR.PaddleOCR.csproj" />
   <Project Path="TesseractOCR.Pdf.ImageMagick.Test/TesseractOCR.Pdf.ImageMagick.Test.csproj" />
   <Project Path="TesseractOCR.Pdf.ImageMagick/TesseractOCR.Pdf.ImageMagick.csproj" />
   <Project Path="TesseractOCR.Pdf.SkiaSharp.Test/TesseractOCR.Pdf.SkiaSharp.Test.csproj" />

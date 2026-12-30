@@ -11,6 +11,7 @@
     <Authors>Kees van Spelde</Authors>
         <Copyright>Copyright 2026-2027 Kees van Spelde</Copyright>
     <Description>Checkbox detection and hOCR integration for TesseractOCR using an embedded ONNX model.</Description>
+    <PackageTags>Tesseract OCR checkbox detection forms ONNX hOCR</PackageTags>
     <PackageReleaseNotes>Reuse the inference input tensor across image tiles to reduce allocations during checkbox detection.</PackageReleaseNotes>
     <PackageLicenseExpression>Apache-2.0 AND AGPL-3.0-only</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/Sicos1977/TesseractOCR</PackageProjectUrl>

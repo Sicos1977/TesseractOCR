@@ -4,7 +4,9 @@
 What is TesseractOCR
 ====================
 
-TesseractOCR is a .NET wrapper for Tesseract OCR. The native API bindings target Tesseract 5. The bundled Windows, Linux and macOS runtimes include Tesseract 5.5.5 and Leptonica 1.87.0, including Alpine/musl binaries for x64 and ARM64. The Windows native binaries are named `tesseract55.dll` and `leptonica-1.87.0.dll` (the Tesseract DLL name identifies the 5.5 series).
+TesseractOCR started as a .NET wrapper for Tesseract OCR and has grown into an ecosystem of optional document-processing packages. The core native API bindings target Tesseract 5. The bundled Windows, Linux and macOS runtimes include Tesseract 5.5.5 and Leptonica 1.87.0, including Alpine/musl binaries for x64 and ARM64. The Windows native binaries are named `tesseract55.dll` and `leptonica-1.87.0.dll` (the Tesseract DLL name identifies the 5.5 series).
+
+Along the way, the project gained image conversion and preprocessing, PDF support, barcode and checkbox detection, and a shared hOCR model. It may seem surprising to find PaddleOCR under the TesseractOCR name: the name reflects where the project began, not a restriction to one recognition engine. The optional [PaddleOCR package](TesseractOCR.PaddleOCR/README.md) provides another way to recognize printed or handwritten text, and its results can be converted to the same hOCR model or combined with Tesseract results. It does not replace the core Tesseract engine, and its dependencies are not added to the core package.
 
 For concurrent OCR with reusable engines, see [Recognize images in parallel with EnginePool](#recognize-images-in-parallel-with-enginepool).
 
@@ -29,17 +31,17 @@ With **TesseractOCR**, you get the **Tesseract 5** engine and Leptonica native i
 | Convert Windows System.Drawing.Bitmap to/from Pix | [TesseractOCR.Drawing](TesseractOCR.Drawing/README.md) | `TesseractOCR.Drawing`: `ToPix()` / `ToBitmap()` |
 | Convert Magick.NET Q8 images to/from Pix | [TesseractOCR.ImageMagick](TesseractOCR.ImageMagick/README.md) | `TesseractOCR.ImageMagick`: `ToPix()` / `ToMagickImage()` |
 | Convert SkiaSharp SKBitmap to/from Pix | [TesseractOCR.SkiaSharp](TesseractOCR.SkiaSharp/README.md) | `TesseractOCR.SkiaSharp`: `ToPix(dpi: 300)` / `ToSKBitmap()` |
+| Use Magick.NET Q8 images with PaddleOCR | [TesseractOCR.ImageMagick.SkiaSharp](TesseractOCR.ImageMagick.SkiaSharp/README.md) | `TesseractOCR.ImageMagick.SkiaSharp`: `ToSKBitmap()` |
 | Automatically clean up images or select a zone before OCR | [TesseractOCR.AdaptivePreprocessor](TesseractOCR.AdaptivePreprocessor/README.md) | `TesseractOCR.AdaptivePreprocessor`: `Process` / `ProcessToPix`, optional `RegionOfInterest`; includes the ImageMagick bridge |
 | Recognize PDF input / create full-color searchable PDFs | [TesseractOCR.Pdf.SkiaSharp](TesseractOCR.Pdf.SkiaSharp/README.md) | `TesseractOCR.Pdf.SkiaSharp`: `ProcessPdf` / `HocrPdfRenderer` |
 | Recognize PDF input using ImageMagick and separately installed Ghostscript | [TesseractOCR.Pdf.ImageMagick](TesseractOCR.Pdf.ImageMagick/README.md) | `TesseractOCR.Pdf.ImageMagick`: `ProcessPdf` |
 | Read and mask barcodes | [TesseractOCR.Barcodes](TesseractOCR.Barcodes/README.md) | `TesseractOCR.Barcodes`: `ReadBarcodes` / `MaskBarcodes` |
 | Detect checkboxes | [TesseractOCR.CheckBoxes](TesseractOCR.CheckBoxes/README.md) | `TesseractOCR.CheckBoxes`: `ReadCheckBoxes`; review model licensing |
-| Read English handwriting and get its zones | [TesseractOCR.Handwriting.English](TesseractOCR.Handwriting.English/README.md) | `TesseractOCR.Handwriting.English`: `ReadHandwriting` / `ProcessWithHandwriting` |
-| Read Latin-script handwriting, including Dutch | [TesseractOCR.Handwriting.Latin](TesseractOCR.Handwriting.Latin/README.md) | `LatinHandwritingRecognizer.Create` with the shared handwriting API |
+| Recognize printed or handwritten text using PaddleOCR | [TesseractOCR.PaddleOCR](TesseractOCR.PaddleOCR/README.md) | `TesseractOCR.PaddleOCR`: `RapidOcr` / `GetHocrDocument` |
 | Parse Tesseract hOCR into a typed object model | [TesseractOCR.HOCR](TesseractOCR.HOCR/README.md) | `TesseractOCR.HOCR`: `HocrParser` / `GetHocrDocument` |
 
 
-Optional packages bring the core and their backend dependencies transitively; installing the core alone does not activate integrations. Conversion does not require trained language data, but OCR does. Deploy the OCR and chosen image backend's native runtimes for your OS/architecture. See the [image conversion guide](https://sicos1977.github.io/TesseractOCR/image-conversions.html) for pixel formats, resource ownership and platform details.
+Most optional packages bring the core and their backend dependencies transitively; the ImageMagick-to-SkiaSharp bridge depends only on its image backends. Installing the core alone does not activate integrations. Conversion does not require trained language data, but OCR does. Deploy the OCR and chosen image backend's native runtimes for your OS/architecture. See the [image conversion guide](https://sicos1977.github.io/TesseractOCR/image-conversions.html) for pixel formats, resource ownership and platform details.
 
 Install the NuGet package:
 
@@ -89,16 +91,10 @@ Checkbox detection is available through the optional `TesseractOCR.CheckBoxes` p
 dotnet add package TesseractOCR.CheckBoxes
 ```
 
-English handwriting recognition with embedded PaddleOCR ONNX models is available through the optional `TesseractOCR.Handwriting.English` package. It returns the zone of each line and adds it to hOCR; see the [package guide](TesseractOCR.Handwriting.English/README.md) for usage and limitations.
+[TesseractOCR.PaddleOCR](TesseractOCR.PaddleOCR/README.md) replaces the English and Latin handwriting projects with a PaddleOCR-based recognition pipeline. It bundles PP-OCRv5 Latin by default and offers PP-OCRv6 tiny, small and medium as selectable alternatives. The Latin model can recognize printed and handwritten text but cannot distinguish between them. The package can convert detected lines and word boxes to the same parsed hOCR object model as Tesseract; see its guide for model and migration details.
 
 ```powershell
-dotnet add package TesseractOCR.Handwriting.English
-```
-
-For Dutch and other Latin-script languages, use [TesseractOCR.Handwriting.Latin](TesseractOCR.Handwriting.Latin/README.md) and pass a Latin recognizer to the shared handwriting API. The general-purpose model cannot distinguish print from handwriting.
-
-```powershell
-dotnet add package TesseractOCR.Handwriting.Latin
+dotnet add package TesseractOCR.PaddleOCR
 ```
 
 To read words, lines, coordinates and confidences from hOCR, use the optional `TesseractOCR.HOCR` package; see the [package guide](TesseractOCR.HOCR/README.md).

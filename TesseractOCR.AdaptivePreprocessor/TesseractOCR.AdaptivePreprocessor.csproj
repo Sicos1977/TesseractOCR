@@ -10,6 +10,7 @@
     <RootNamespace>TesseractOCR.AdaptivePreprocessor</RootNamespace>
     <Version>1.1.0</Version>
     <Description>Optional image preprocessing for OCR pipelines with Magick.NET.</Description>
+    <PackageTags>Tesseract OCR image preprocessing deskew ImageMagick Magick.NET</PackageTags>
     <PackageReleaseNotes>Image analysis and cleanup:
 - Added a conservative readiness check that skips processing for certain clean black-and-white pages. Use ForceProcessing to override it and ProcessingSkipped to inspect the result.
 - Added optional problem-based grayscale cleanup that assesses shadow removal and contrast stretching separately and reports cleanup decisions and measurements.

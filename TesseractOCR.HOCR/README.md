@@ -19,6 +19,29 @@ foreach (var word in document.Words)
 
 Existing hOCR can be read with `HocrParser.Parse(string)`, `HocrParser.Parse(Stream)` or `HocrParser.ParseFile(fileName)`.
 
+## Converting other OCR results
+
+The `TesseractOCR.HOCR` namespace also provides `ToHocr(width, height)` and
+`GetHocrDocument(width, height)` for `IHocrRecognitionResult`. Implement the
+result, line, word and rectangle interfaces to use another recognition engine. Bounds
+are axis-aligned image pixel coordinates and word scores must be finite values from
+0 to 1. Nonblank lines require word boxes; blank lines are skipped.
+
+PaddleOCR results implement these interfaces directly. Enable word boxes when recognizing:
+
+```csharp
+using TesseractOCR.HOCR;
+using TesseractOCR.PaddleOCR;
+
+var result = ocr.Detect(image, RapidOcrOptions.Default with { ReturnWordBox = true });
+var hocr = result.ToHocr(image.Width, image.Height);
+var document = result.GetHocrDocument(image.Width, image.Height);
+```
+
+The conversion retains word order, confidence and bounding boxes, creating one text
+area and paragraph per line. The Tesseract/PaddleOCR `ReplaceUncertainWords`
+workflow remains available from the PaddleOCR namespace.
+
 ## Model
 
 `HocrDocument` → `HocrPage` → `HocrBlock` → `HocrParagraph` → `HocrLine` → `HocrWord` → `HocrSymbol`
