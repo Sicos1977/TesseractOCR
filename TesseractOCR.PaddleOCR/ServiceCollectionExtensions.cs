@@ -40,7 +40,7 @@ public static class ServiceCollectionExtensions
     ///     supplied recognizer without retaining or disposing it. Its dependencies must remain valid
     ///     until the service is resolved. Resolve the service at startup to load the models eagerly.
     /// </remarks>
-    public static IServiceCollection AddPaddleOcr(this IServiceCollection services, Action<RapidOcr>? initialize = null)
+    public static IServiceCollection AddPaddleOcr(this IServiceCollection services, Action<Ocr>? initialize = null)
     {
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddSingleton(provider => new PaddleOcrService(provider.GetService<ILogger<PaddleOcrService>>(), initialize));

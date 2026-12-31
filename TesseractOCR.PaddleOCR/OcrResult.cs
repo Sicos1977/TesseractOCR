@@ -21,6 +21,8 @@
 // Adapted from RapidOcrNet by BobLd and RapidOCR contributors; namespace and
 // model path changes. See NOTICE.txt for upstream attribution.
 //
+
+using System.Globalization;
 using System.Text;
 
 using TesseractOCR.HOCR;
@@ -70,8 +72,8 @@ public sealed class OcrResult : IHocrRecognitionResult
         sb.AppendLine("OcrResult");
         foreach (var x in TextBlocks) sb.Append(x);
 
-        sb.AppendLine($"├─DbNetTime({DbNetTime}ms)");
-        sb.AppendLine($"├─DetectTime({DetectTime}ms)");
+        sb.AppendLine(CultureInfo.InvariantCulture, $"├─DbNetTime({DbNetTime}ms)");
+        sb.AppendLine(CultureInfo.InvariantCulture, $"├─DetectTime({DetectTime}ms)");
         sb.AppendLine($"└─StrRes({StrRes})");
         return sb.ToString();
     }

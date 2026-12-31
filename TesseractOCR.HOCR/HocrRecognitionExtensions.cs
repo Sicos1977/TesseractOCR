@@ -46,8 +46,7 @@ public static class HocrRecognitionExtensions
         if (imageHeight <= 0)
             throw new ArgumentOutOfRangeException(nameof(imageHeight));
 
-        var page = new XElement("div", new XAttribute("class", "ocr_page"), new XAttribute("id", "page_1"),
-            new XAttribute("title", FormattableString.Invariant($"bbox 0 0 {imageWidth} {imageHeight}; ppageno 0")));
+        var page = new XElement("div", new XAttribute("class", "ocr_page"), new XAttribute("id", "page_1"), new XAttribute("title", FormattableString.Invariant($"bbox 0 0 {imageWidth} {imageHeight}; ppageno 0")));
         var lineIndex = 0;
         var wordIndex = 0;
 
@@ -106,12 +105,8 @@ public static class HocrRecognitionExtensions
     /// <summary>
     ///     Formats axis-aligned pixel bounds as an hOCR bounding box.
     /// </summary>
-    private static string BoundingBox(IHocrRectangle? bounds)
-    {
-        if (bounds == null)
-            throw new InvalidOperationException("A detected text item must have bounds.");
-
-        return FormattableString.Invariant($"bbox {bounds.Left} {bounds.Top} {bounds.Right} {bounds.Bottom}");
-    }
+    private static string BoundingBox(IHocrRectangle? bounds) => bounds == null 
+        ? throw new InvalidOperationException("A detected text item must have bounds.") 
+        : FormattableString.Invariant($"bbox {bounds.Left} {bounds.Top} {bounds.Right} {bounds.Bottom}");
     #endregion
 }

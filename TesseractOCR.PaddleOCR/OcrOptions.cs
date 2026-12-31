@@ -26,13 +26,13 @@ namespace TesseractOCR.PaddleOCR;
 /// <summary>
 ///     Configures image processing and recognition for an OCR operation.
 /// </summary>
-public sealed record RapidOcrOptions
+public sealed record OcrOptions
 {
     #region Fields and Properties
     /// <summary>
     ///     Default options tuned for the PP-OCRv5 ONNX models bundled with this repo.
     /// </summary>
-    public static readonly RapidOcrOptions Default = new RapidOcrOptions
+    public static readonly OcrOptions Default = new()
     {
         Padding = 50,
         ImgResize = 1024,             // > 0 = legacy max-side cap (best fit for bundled v5 model)
@@ -58,7 +58,7 @@ public sealed record RapidOcrOptions
     ///     short-side adaptive resize, vertical letterbox for tall-thin inputs, and a 0.5
     ///     average-char-score threshold for filtering low-confidence recognitions.
     /// </summary>
-    public static readonly RapidOcrOptions PythonCompat = new RapidOcrOptions
+    public static readonly OcrOptions PythonCompat = new()
     {
         Padding = 0,
         ImgResize = 0,                  // 0 = Python-style adaptive short-side resize
@@ -80,7 +80,7 @@ public sealed record RapidOcrOptions
     };
 
     /// <summary>
-    ///     Recommended options for the PP-OCRv6 models (<see cref="RapidOcrModelSet.PpocRv6Small" /> etc.).
+    ///     Recommended options for the PP-OCRv6 models (<see cref="OcrModelSet.PpocRv6Small" /> etc.).
     /// </summary>
     /// <remarks>
     ///     These are the <see cref="PythonCompat" /> settings: no white border and a short-side
@@ -90,7 +90,7 @@ public sealed record RapidOcrOptions
     ///     and 50&#160;px white border are tuned for the bundled v5 model and starve the v6
     ///     detector of resolution on small images (missed or garbled boxes).
     /// </remarks>
-    public static readonly RapidOcrOptions PpocRv6 = PythonCompat;
+    public static readonly OcrOptions PpocRv6 = PythonCompat;
 
     /// <summary>
     ///     Optional extra all-sides padding applied to the source image before detection.

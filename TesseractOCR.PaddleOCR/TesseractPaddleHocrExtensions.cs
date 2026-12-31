@@ -61,8 +61,8 @@ public static class TesseractPaddleHocrExtensions
     /// </remarks>
     /// <exception cref="FormatException">The supplied hOCR is malformed or lacks required geometry/confidence.</exception>
     /// <exception cref="InvalidOperationException">PaddleOCR did not return valid word boxes.</exception>
-    public static string ReplaceUncertainWords(this RapidOcr paddleOcr, SKBitmap image, string tesseractHocr,
-        float confidenceThreshold = 0.8f, RapidOcrOptions? options = null, CancellationToken cancellationToken = default)
+    public static string ReplaceUncertainWords(this Ocr paddleOcr, SKBitmap image, string tesseractHocr,
+        float confidenceThreshold = 0.8f, OcrOptions? options = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(paddleOcr);
         ArgumentNullException.ThrowIfNull(image);
@@ -85,7 +85,7 @@ public static class TesseractPaddleHocrExtensions
             throw new ArgumentException("The image dimensions must match the hOCR page bbox, whose origin must be (0, 0).", nameof(image));
 
         var lines = ReadLines(page, confidenceThreshold);
-        var requestedOptions = options ?? RapidOcrOptions.Default;
+        var requestedOptions = options ?? OcrOptions.Default;
         var effectiveOptions = requestedOptions with { ReturnWordBox = true, ReturnSingleCharBox = false };
         var result = paddleOcr.Detect(image, effectiveOptions, cancellationToken);
         var replacements = new List<(LineInfo Line, FallbackWord Word)>();

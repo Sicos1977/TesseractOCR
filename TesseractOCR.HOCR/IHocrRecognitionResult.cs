@@ -25,43 +25,77 @@ namespace TesseractOCR.HOCR;
 /// <summary>Describes a recognition result that can be converted to hOCR.</summary>
 public interface IHocrRecognitionResult
 {
-    /// <summary>Gets the name of the recognition engine.</summary>
+    /// <summary>
+    ///     Gets the name of the recognition engine.
+    /// </summary>
     string OcrSystem { get; }
-    /// <summary>Gets the recognized lines in reading order.</summary>
+
+    /// <summary>
+    ///     Gets the recognized lines in reading order.
+    /// </summary>
     IReadOnlyList<IHocrRecognitionLine> Lines { get; }
 }
 
 /// <summary>Describes a recognized text line.</summary>
 public interface IHocrRecognitionLine
 {
-    /// <summary>Gets the recognized line text.</summary>
+    /// <summary>
+    ///     Gets the recognized line text.
+    /// </summary>
     string Text { get; }
-    /// <summary>Gets its axis-aligned pixel bounds, or null when unavailable.</summary>
+
+    /// <summary>
+    ///     Gets its axis-aligned pixel bounds, or null when unavailable.
+    /// </summary>
     IHocrRectangle? Bounds { get; }
-    /// <summary>Gets its words in reading order, or null when word boxes are unavailable.</summary>
+
+    /// <summary>
+    ///     Gets its words in reading order, or null when word boxes are unavailable.
+    /// </summary>
     IReadOnlyList<IHocrRecognitionWord>? Words { get; }
 }
 
 /// <summary>Describes a recognized word.</summary>
 public interface IHocrRecognitionWord
 {
-    /// <summary>Gets the recognized word text.</summary>
+    /// <summary>
+    ///     Gets the recognized word text.
+    /// </summary>
     string Text { get; }
-    /// <summary>Gets its axis-aligned pixel bounds, or null when unavailable.</summary>
+
+    /// <summary>
+    ///     Gets its axis-aligned pixel bounds, or null when unavailable.
+    /// </summary>
     IHocrRectangle? Bounds { get; }
-    /// <summary>Gets its recognition confidence, from 0 to 1.</summary>
+
+    /// <summary>
+    ///     Gets its recognition confidence, from 0 to 1.
+    /// </summary>
     float Score { get; }
 }
 
-/// <summary>Describes an axis-aligned rectangle in image pixel coordinates.</summary>
+/// <summary>
+///     Describes an axis-aligned rectangle in image pixel coordinates.
+/// </summary>
 public interface IHocrRectangle
 {
-    /// <summary>Gets the left coordinate.</summary>
+    /// <summary>
+    ///     Gets the left coordinate.
+    /// </summary>
     int Left { get; }
-    /// <summary>Gets the top coordinate.</summary>
+
+    /// <summary>
+    ///     Gets the top coordinate.
+    /// </summary>
     int Top { get; }
-    /// <summary>Gets the right coordinate.</summary>
+
+    /// <summary>
+    ///     Gets the right coordinate.
+    /// </summary>
     int Right { get; }
-    /// <summary>Gets the bottom coordinate.</summary>
+
+    /// <summary>
+    ///     Gets the bottom coordinate.
+    /// </summary>
     int Bottom { get; }
 }

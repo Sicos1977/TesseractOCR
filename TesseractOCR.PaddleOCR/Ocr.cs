@@ -32,7 +32,7 @@ namespace TesseractOCR.PaddleOCR;
 /// <summary>
 ///     Coordinates detection, orientation classification and text recognition.
 /// </summary>
-public sealed partial class RapidOcr : IDisposable
+public sealed class Ocr : IDisposable
 {
     #region Fields and Properties
     /// <summary>
@@ -86,7 +86,7 @@ public sealed partial class RapidOcr : IDisposable
     /// <summary>
     ///     Creates an OCR pipeline without logging.
     /// </summary>
-    public RapidOcr() : this(null)
+    public Ocr() : this(null)
     {
     }
 
@@ -94,7 +94,7 @@ public sealed partial class RapidOcr : IDisposable
     ///     Creates an OCR pipeline that writes diagnostic events to the supplied logger.
     /// </summary>
     /// <param name="logger">The logger shared by the OCR stages, or null to disable logging.</param>
-    public RapidOcr(ILogger? logger)
+    public Ocr(ILogger? logger)
     {
         _textDetector = new TextDetector(logger);
         _textClassifier = new TextClassifier(logger);
@@ -145,7 +145,7 @@ public sealed partial class RapidOcr : IDisposable
     /// <summary>
     ///     Initialize using default models (latin) and per-model options.
     /// </summary>
-    public void InitModels(RapidOcrSessionOptions sessionOptions)
+    public void InitModels(OcrSessionOptions sessionOptions)
     {
         var detPath = Path.Combine(AppContext.BaseDirectory, ModelsFolderName, ModelsVersion, DefaultDetModelPath);
         var clsPath = Path.Combine(AppContext.BaseDirectory, ModelsFolderName, ModelsVersion, DefaultClsModelPath);
@@ -158,7 +158,7 @@ public sealed partial class RapidOcr : IDisposable
     /// <summary>
     ///     Initialize using custom models and per-model options.
     /// </summary>
-    public void InitModels(string detPath, string clsPath, string recPath, string keysPath, RapidOcrSessionOptions sessionOptions)
+    public void InitModels(string detPath, string clsPath, string recPath, string keysPath, OcrSessionOptions sessionOptions)
     {
         ArgumentNullException.ThrowIfNull(sessionOptions);
 
@@ -179,31 +179,31 @@ public sealed partial class RapidOcr : IDisposable
     }
 
     /// <summary>
-    ///     Initialize using a model set (e.g. <see cref="RapidOcrModelSet.PpocRv5Latin" /> or
-    ///     <see cref="RapidOcrModelSet.PpocRv6Small" />) and default options.
+    ///     Initialize using a model set (e.g. <see cref="OcrModelSet.PpocRv5Latin" /> or
+    ///     <see cref="OcrModelSet.PpocRv6Small" />) and default options.
     /// </summary>
-    public void InitModels(RapidOcrModelSet models, int numThread = 0)
+    public void InitModels(OcrModelSet models, int numThread = 0)
     {
         using var sessionOptions = GetDefaultSessionOptions(numThread);
         InitModels(models, sessionOptions);
     }
 
     /// <summary>
-    ///     Initialize using a model set (e.g. <see cref="RapidOcrModelSet.PpocRv5Latin" /> or
-    ///     <see cref="RapidOcrModelSet.PpocRv6Small" />) and custom options. The model set carries
+    ///     Initialize using a model set (e.g. <see cref="OcrModelSet.PpocRv5Latin" /> or
+    ///     <see cref="OcrModelSet.PpocRv6Small" />) and custom options. The model set carries
     ///     the detector's per-version normalization, so v6 detectors are wired up correctly.
     /// </summary>
-    public void InitModels(RapidOcrModelSet models, SessionOptions op)
+    public void InitModels(OcrModelSet models, SessionOptions op)
     {
         InitModels(models, SameForAll(op));
     }
 
     /// <summary>
-    ///     Initialize using a model set (e.g. <see cref="RapidOcrModelSet.PpocRv5Latin" /> or
-    ///     <see cref="RapidOcrModelSet.PpocRv6Small" />) and per-model options, so each model can
-    ///     use its own execution provider (see <see cref="RapidOcrSessionOptions" />).
+    ///     Initialize using a model set (e.g. <see cref="OcrModelSet.PpocRv5Latin" /> or
+    ///     <see cref="OcrModelSet.PpocRv6Small" />) and per-model options, so each model can
+    ///     use its own execution provider (see <see cref="OcrSessionOptions" />).
     /// </summary>
-    public void InitModels(RapidOcrModelSet models, RapidOcrSessionOptions sessionOptions)
+    public void InitModels(OcrModelSet models, OcrSessionOptions sessionOptions)
     {
         ArgumentNullException.ThrowIfNull(models);
         ArgumentNullException.ThrowIfNull(sessionOptions);
@@ -229,12 +229,12 @@ public sealed partial class RapidOcr : IDisposable
     /// <summary>
     ///     Uses the same session options for all three models.
     /// </summary>
-    private static RapidOcrSessionOptions SameForAll(SessionOptions op)
+    private static OcrSessionOptions SameForAll(SessionOptions op)
     {
         // Checked here rather than left to the per-model fallback: a null op was never "use the
         // defaults" on these overloads, and silently turning it into that would hide a caller bug.
         ArgumentNullException.ThrowIfNull(op);
-        return new RapidOcrSessionOptions { Det = op, Cls = op, Rec = op };
+        return new OcrSessionOptions { Det = op, Cls = op, Rec = op };
     }
     #endregion
 
@@ -291,18 +291,16 @@ public sealed partial class RapidOcr : IDisposable
     }
 
     #region Detect
-    /// <inheritdoc cref="Detect(SKBitmap, RapidOcrOptions, IProgress{ValueTuple{int, int}}, CancellationToken)" />
-    public OcrResult Detect(string path, RapidOcrOptions options, CancellationToken cancellationToken = default)
+    /// <inheritdoc cref="Detect(SKBitmap, OcrOptions, IProgress{ValueTuple{int, int}}, CancellationToken)" />
+    public OcrResult Detect(string path, OcrOptions options, CancellationToken cancellationToken = default)
     {
         return Detect(path, options, null, cancellationToken);
     }
-    #endregion
 
-    #region Detect
-    /// <inheritdoc cref="Detect(SKBitmap, RapidOcrOptions, IProgress{ValueTuple{int, int}}, CancellationToken)" />
+    /// <inheritdoc cref="Detect(SKBitmap, OcrOptions, IProgress{ValueTuple{int, int}}, CancellationToken)" />
     // progress is deliberately not optional: with a default it would make Detect(path, options)
     // ambiguous against the overload above, which is the same call with everything defaulted.
-    public OcrResult Detect(string path, RapidOcrOptions options, IProgress<(int Completed, int Total)>? progress, CancellationToken cancellationToken = default)
+    public OcrResult Detect(string path, OcrOptions options, IProgress<(int Completed, int Total)>? progress, CancellationToken cancellationToken = default)
     {
         // Decoding comes before any stage and is not cheap — a quarter of a second for a large
         // page — so it is worth not starting it for a caller who has already given up.
@@ -314,8 +312,8 @@ public sealed partial class RapidOcr : IDisposable
         return Detect(originSrc, options, progress, cancellationToken);
     }
 
-    /// <inheritdoc cref="Detect(SKBitmap, RapidOcrOptions, IProgress{ValueTuple{int, int}}, CancellationToken)" />
-    public OcrResult Detect(SKBitmap originSrc, RapidOcrOptions options, CancellationToken cancellationToken = default)
+    /// <inheritdoc cref="Detect(SKBitmap, OcrOptions, IProgress{ValueTuple{int, int}}, CancellationToken)" />
+    public OcrResult Detect(SKBitmap originSrc, OcrOptions options, CancellationToken cancellationToken = default)
     {
         return Detect(originSrc, options, null, cancellationToken);
     }
@@ -338,7 +336,7 @@ public sealed partial class RapidOcr : IDisposable
     ///     <paramref name="cancellationToken" /> was cancelled before the next stage or crop.
     /// </exception>
     // progress is deliberately not optional: see the note on the path overload above.
-    public OcrResult Detect(SKBitmap originSrc, RapidOcrOptions options, IProgress<(int Completed, int Total)>? progress, CancellationToken cancellationToken = default)
+    public OcrResult Detect(SKBitmap originSrc, OcrOptions options, IProgress<(int Completed, int Total)>? progress, CancellationToken cancellationToken = default)
     {
         using var input = PrepareDetectorInput(originSrc, options, cancellationToken);
         return DetectOnce(input,
@@ -350,6 +348,72 @@ public sealed partial class RapidOcr : IDisposable
             options.RecMaxDegreeOfParallelism,
             progress,
             cancellationToken);
+    }
+    #endregion
+
+    #region DetectAsync
+    /// <inheritdoc cref="DetectAsync(SKBitmap, OcrOptions, IProgress{ValueTuple{int, int}}, CancellationToken)" />
+    public Task<OcrResult> DetectAsync(SKBitmap originSrc, OcrOptions options, CancellationToken cancellationToken = default)
+    {
+        return DetectAsync(originSrc, options, null, cancellationToken);
+    }
+
+    /// <summary>
+    ///     Awaits a <see cref="Detect(SKBitmap, OcrOptions, IProgress{ValueTuple{int, int}}, CancellationToken)" />
+    ///     on the thread pool. Use it to keep a UI thread responsive; the token and
+    ///     <paramref name="progress" /> behave exactly as they do on the synchronous call.
+    /// </summary>
+    /// <remarks>
+    ///     This offloads the work rather than freeing a thread — OCR here is CPU-bound from end to
+    ///     end, through ONNX inference, Skia resampling, contour finding and CTC decoding alike, so
+    ///     there is no thread to give back and no throughput to gain on a server.
+    ///     <para>
+    ///         ONNX Runtime's <c>InferenceSession.RunAsync</c> would not change that. It schedules the
+    ///         same blocking <c>Run</c> onto the intra-op thread pool
+    ///         (<c>InferenceSession::RunAsync</c> in <c>inference_session.cc</c>) — <c>Task.Run</c> over a
+    ///         pool that is meanwhile trying to parallelize the inference, which is why it rejects a
+    ///         session whose intra-op degree of parallelism is below 2. Its C# binding also requires
+    ///         every output to be preallocated at exactly the right shape, and the recognizer's time
+    ///         dimension is not known before the run. So it is deliberately not used here.
+    ///     </para>
+    /// </remarks>
+    // progress is deliberately not optional: with a default it would make
+    // DetectAsync(originSrc, options) ambiguous against the token-only overload above.
+    public Task<OcrResult> DetectAsync(SKBitmap originSrc, OcrOptions options, IProgress<(int Completed, int Total)>? progress, CancellationToken cancellationToken = default)
+    {
+        return Task.Run(() => Detect(originSrc, options, progress, cancellationToken), cancellationToken);
+    }
+
+    /// <inheritdoc cref="DetectAsync(SKBitmap, OcrOptions, IProgress{ValueTuple{int, int}}, CancellationToken)" />
+    public Task<OcrResult> DetectAsync(string path, OcrOptions options, CancellationToken cancellationToken = default)
+    {
+        return DetectAsync(path, options, null, cancellationToken);
+    }
+
+    /// <inheritdoc cref="DetectAsync(SKBitmap, OcrOptions, IProgress{ValueTuple{int, int}}, CancellationToken)" />
+    // progress is deliberately not optional: see the note on the SKBitmap overload above.
+    public Task<OcrResult> DetectAsync(string path, OcrOptions options, IProgress<(int Completed, int Total)>? progress, CancellationToken cancellationToken = default)
+    {
+        return Task.Run(() => Detect(path, options, progress, cancellationToken), cancellationToken);
+    }
+    #endregion
+
+    #region DetectBoxesAsync
+    /// <summary>
+    ///     Awaits a <see cref="DetectBoxes(SKBitmap, OcrOptions, CancellationToken)" /> on the
+    ///     thread pool. See the remarks on
+    ///     <see cref="DetectAsync(SKBitmap, OcrOptions, IProgress{ValueTuple{int, int}}, CancellationToken)" />
+    ///     for what awaiting does and does not buy you.
+    /// </summary>
+    public Task<IReadOnlyList<TextBox>> DetectBoxesAsync(SKBitmap originSrc, OcrOptions options, CancellationToken cancellationToken = default)
+    {
+        return Task.Run(() => DetectBoxes(originSrc, options, cancellationToken), cancellationToken);
+    }
+
+    /// <inheritdoc cref="DetectBoxesAsync(SKBitmap, OcrOptions, CancellationToken)" />
+    public Task<IReadOnlyList<TextBox>> DetectBoxesAsync(string path, OcrOptions options, CancellationToken cancellationToken = default)
+    {
+        return Task.Run(() => DetectBoxes(path, options, cancellationToken), cancellationToken);
     }
     #endregion
 
@@ -368,7 +432,7 @@ public sealed partial class RapidOcr : IDisposable
     /// </param>
     /// <param name="cancellationToken"></param>
     /// <returns>Boxes in source-image coordinates, sorted in reading order.</returns>
-    public IReadOnlyList<TextBox> DetectBoxes(string path, RapidOcrOptions options, CancellationToken cancellationToken = default)
+    public IReadOnlyList<TextBox> DetectBoxes(string path, OcrOptions options, CancellationToken cancellationToken = default)
     {
         // As in Detect(string, ...): do not decode on behalf of a caller who has already given up.
         cancellationToken.ThrowIfCancellationRequested();
@@ -383,7 +447,7 @@ public sealed partial class RapidOcr : IDisposable
     ///     Runs the detection stage only and returns the raw text boxes, skipping angle
     ///     classification and recognition.
     /// </summary>
-    public IReadOnlyList<TextBox> DetectBoxes(SKBitmap originSrc, RapidOcrOptions options, CancellationToken cancellationToken = default)
+    public IReadOnlyList<TextBox> DetectBoxes(SKBitmap originSrc, OcrOptions options, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -419,7 +483,7 @@ public sealed partial class RapidOcr : IDisposable
     ///     out. Each step is a single Skia operation and so is not itself interruptible; a step
     ///     boundary is the finest granularity available here.
     /// </param>
-    private static DetectorInput PrepareDetectorInput(SKBitmap originSrc, RapidOcrOptions options, CancellationToken cancellationToken = default)
+    private static DetectorInput PrepareDetectorInput(SKBitmap originSrc, OcrOptions options, CancellationToken cancellationToken = default)
     {
         // Before anything is allocated, which is the whole point on a large page.
         cancellationToken.ThrowIfCancellationRequested();

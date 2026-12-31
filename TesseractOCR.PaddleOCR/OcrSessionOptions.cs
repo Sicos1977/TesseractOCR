@@ -32,17 +32,17 @@ namespace TesseractOCR.PaddleOCR;
 ///     the provider's overhead outweighs its gain.
 /// </summary>
 /// <remarks>
-///     A <see langword="null" /> slot falls back to <see cref="RapidOcr.GetDefaultSessionOptions" />
+///     A <see langword="null" /> slot falls back to <see cref="Ocr.GetDefaultSessionOptions" />
 ///     with <see cref="NumThread" />; that fallback is created and disposed by
-///     <see cref="RapidOcr" />. Options supplied here stay owned by the caller, who disposes them
+///     <see cref="Ocr" />. Options supplied here stay owned by the caller, who disposes them
 ///     once <c>InitModels</c> has returned (the sessions do not keep a reference to them). The same
 ///     instance may be used for several slots.
 ///     <para>
-///         This is load-time configuration, unrelated to <see cref="RapidOcrOptions" />, which is passed
+///         This is load-time configuration, unrelated to <see cref="OcrOptions" />, which is passed
 ///         to each <c>Detect</c> call.
 ///     </para>
 /// </remarks>
-public sealed record RapidOcrSessionOptions
+public sealed record OcrSessionOptions
 {
     #region Properties
     /// <summary>

@@ -39,9 +39,9 @@ public sealed class MagickPaddleTests
     {
         using var image = new MagickImage(Path.Combine(AppContext.BaseDirectory, "latin-handwriting.png"));
         using var bitmap = image.ToSKBitmap();
-        using var ocr = new RapidOcr();
+        using var ocr = new Ocr();
         ocr.InitModels();
-        var result = ocr.Detect(bitmap, RapidOcrOptions.Default with { ReturnWordBox = true });
+        var result = ocr.Detect(bitmap, OcrOptions.Default with { ReturnWordBox = true });
         Assert.IsTrue(result.StrRes.Contains("Factuur", StringComparison.Ordinal));
         Assert.IsTrue(result.TextBlocks.Any(block => block.WordResults is { Count: > 0 }));
     }

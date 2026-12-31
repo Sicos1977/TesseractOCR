@@ -95,7 +95,7 @@ public sealed class TextBlock : ITextBox, IHocrRecognitionLine
 
     /// <summary>
     ///     <see cref="AngleTime" /> plus <see cref="CrnnTime" />, so it carries the same caveat:
-    ///     under <see cref="RapidOcrOptions.RecMaxDegreeOfParallelism" /> above 1 these are
+    ///     under <see cref="OcrOptions.RecMaxDegreeOfParallelism" /> above 1 these are
     ///     overlapping wall-clock spans, and adding them up across blocks does not give the time
     ///     the page took.
     /// </summary>

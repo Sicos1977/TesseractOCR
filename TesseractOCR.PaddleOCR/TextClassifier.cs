@@ -131,7 +131,7 @@ public sealed class TextClassifier : IDisposable
     /// </summary>
     public void InitModel(string path, int numThread)
     {
-        using var sessionOptions = RapidOcr.GetDefaultSessionOptions(numThread);
+        using var sessionOptions = Ocr.GetDefaultSessionOptions(numThread);
         InitModel(path, sessionOptions);
     }
     #endregion

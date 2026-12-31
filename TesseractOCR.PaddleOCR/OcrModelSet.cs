@@ -31,11 +31,11 @@ namespace TesseractOCR.PaddleOCR;
 /// </summary>
 /// <remarks>
 ///     Preset paths are resolved relative to the application base directory under
-///     <c>models/&lt;version&gt;/</c>, matching how <see cref="RapidOcr" /> resolves its
+///     <c>models/&lt;version&gt;/</c>, matching how <see cref="Ocr" /> resolves its
 ///     default model constants. The PP-OCRv6 presets reuse the PP-OCRv5 classifier model,
 ///     because PP-OCRv6 ships no classifier of its own.
 /// </remarks>
-public sealed record RapidOcrModelSet
+public sealed record OcrModelSet
 {
     #region Fields and Properties
     /// <summary>
@@ -98,7 +98,7 @@ public sealed record RapidOcrModelSet
     /// <summary>
     ///     The bundled PP-OCRv5 latin models (the library default).
     /// </summary>
-    public static RapidOcrModelSet PpocRv5Latin { get; } = new()
+    public static OcrModelSet PpocRv5Latin { get; } = new()
     {
         DetModelPath = V5("ch_PP-OCRv5_mobile_det.onnx"),
         ClsModelPath = V5(V5ClsModel),
@@ -111,7 +111,7 @@ public sealed record RapidOcrModelSet
     /// <summary>
     ///     PP-OCRv6 tiny models (smallest, fastest, lowest accuracy).
     /// </summary>
-    public static RapidOcrModelSet PpocRv6Tiny { get; } = new()
+    public static OcrModelSet PpocRv6Tiny { get; } = new()
     {
         DetModelPath = V6("PP-OCRv6_det_tiny.onnx"),
         ClsModelPath = V5(V5ClsModel),
@@ -124,7 +124,7 @@ public sealed record RapidOcrModelSet
     /// <summary>
     ///     PP-OCRv6 small models (balanced size/accuracy, the v6 default).
     /// </summary>
-    public static RapidOcrModelSet PpocRv6Small { get; } = new()
+    public static OcrModelSet PpocRv6Small { get; } = new()
     {
         DetModelPath = V6("PP-OCRv6_det_small.onnx"),
         ClsModelPath = V5(V5ClsModel),
@@ -137,7 +137,7 @@ public sealed record RapidOcrModelSet
     /// <summary>
     ///     PP-OCRv6 medium models (largest, most accurate, slowest).
     /// </summary>
-    public static RapidOcrModelSet PpocRv6Medium { get; } = new()
+    public static OcrModelSet PpocRv6Medium { get; } = new()
     {
         DetModelPath = V6("PP-OCRv6_det_medium.onnx"),
         ClsModelPath = V5(V5ClsModel),
@@ -152,13 +152,13 @@ public sealed record RapidOcrModelSet
     /// <summary>
     ///     Builds a path to a PP-OCRv5 model file.
     /// </summary>
-    private static string V5(string fileName) => Path.Combine(AppContext.BaseDirectory, RapidOcr.ModelsFolderName, "v5", fileName);
+    private static string V5(string fileName) => Path.Combine(AppContext.BaseDirectory, Ocr.ModelsFolderName, "v5", fileName);
     #endregion
 
     #region V6
     /// <summary>
     ///     Builds a path to a PP-OCRv6 model file.
     /// </summary>
-    private static string V6(string fileName) => Path.Combine(AppContext.BaseDirectory, RapidOcr.ModelsFolderName, "v6", fileName);
+    private static string V6(string fileName) => Path.Combine(AppContext.BaseDirectory, Ocr.ModelsFolderName, "v6", fileName);
     #endregion
 }

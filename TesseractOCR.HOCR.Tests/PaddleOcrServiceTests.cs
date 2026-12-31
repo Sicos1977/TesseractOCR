@@ -50,7 +50,7 @@ public sealed class PaddleOcrServiceTests
         using var scope = provider.CreateScope();
         Assert.AreSame(service, scope.ServiceProvider.GetRequiredService<PaddleOcrService>());
         Assert.AreEqual(1, initialized);
-        var options = RapidOcrOptions.Default with { ReturnWordBox = true };
+        var options = OcrOptions.Default with { ReturnWordBox = true };
         var results = await Task.WhenAll(service.DetectAsync(path, options), service.DetectAsync(path, options));
         Assert.IsTrue(results.All(result => result.StrRes.Contains("Factuur", StringComparison.Ordinal)));
         Assert.IsTrue(results.All(result => result.TextBlocks.Any(block => block.WordResults is { Count: > 0 })));
@@ -72,9 +72,9 @@ public sealed class PaddleOcrServiceTests
     {
         var models = size switch
         {
-            "tiny" => RapidOcrModelSet.PpocRv6Tiny,
-            "small" => RapidOcrModelSet.PpocRv6Small,
-            "medium" => RapidOcrModelSet.PpocRv6Medium,
+            "tiny" => OcrModelSet.PpocRv6Tiny,
+            "small" => OcrModelSet.PpocRv6Small,
+            "medium" => OcrModelSet.PpocRv6Medium,
             _ => throw new ArgumentOutOfRangeException(nameof(size))
         };
         var services = new ServiceCollection();
@@ -82,7 +82,7 @@ public sealed class PaddleOcrServiceTests
         using var provider = services.BuildServiceProvider();
         var service = provider.GetRequiredService<PaddleOcrService>();
         var path = Path.Combine(AppContext.BaseDirectory, "latin-handwriting.png");
-        var result = service.Detect(path, RapidOcrOptions.PpocRv6 with { ReturnWordBox = true });
+        var result = service.Detect(path, OcrOptions.PpocRv6 with { ReturnWordBox = true });
         Assert.IsTrue(result.StrRes.Contains("Factuur", StringComparison.OrdinalIgnoreCase));
         Assert.IsTrue(result.TextBlocks.Any(block => block.WordResults is { Count: > 0 }));
     }
@@ -98,10 +98,10 @@ public sealed class PaddleOcrServiceTests
         var provider = services.BuildServiceProvider();
         var service = provider.GetRequiredService<PaddleOcrService>();
         var path = Path.Combine(AppContext.BaseDirectory, "latin-handwriting.png");
-        var result = service.Detect(path, RapidOcrOptions.Default);
+        var result = service.Detect(path, OcrOptions.Default);
         Assert.IsTrue(result.StrRes.Contains("Factuur", StringComparison.Ordinal));
         provider.Dispose();
-        Assert.ThrowsExactly<ObjectDisposedException>(() => service.Detect("unused.png", RapidOcrOptions.Default));
+        Assert.ThrowsExactly<ObjectDisposedException>(() => service.Detect("unused.png", OcrOptions.Default));
         service.Dispose();
     }
     #endregion

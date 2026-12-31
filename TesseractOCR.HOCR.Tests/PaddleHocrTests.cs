@@ -97,10 +97,10 @@ public sealed class PaddleHocrTests
     [TestMethod]
     public void ModelPresetValues()
     {
-        var values = (System.Collections.Generic.IList<float>)RapidOcrModelSet.PpocRv6Small.DetMean;
+        var values = (System.Collections.Generic.IList<float>)OcrModelSet.PpocRv6Small.DetMean;
         Assert.AreEqual(127.5f, values[0]);
         Assert.ThrowsExactly<NotSupportedException>(() => values[0] = 0);
-        Assert.AreEqual(127.5f, RapidOcrModelSet.PpocRv6Tiny.DetMean[0]);
+        Assert.AreEqual(127.5f, OcrModelSet.PpocRv6Tiny.DetMean[0]);
     }
     #endregion
 
@@ -325,15 +325,15 @@ public sealed class PaddleHocrTests
     [DataRow("latin-accents.png", "café")]
     public void RecognizeLatinText(string fileName, string expected)
     {
-        using var ocr = new RapidOcr();
-        var preset = RapidOcrModelSet.PpocRv5Latin;
+        using var ocr = new Ocr();
+        var preset = OcrModelSet.PpocRv5Latin;
         ocr.InitModels(preset with
         {
             DetMean = Array.AsReadOnly(preset.DetMean.ToArray()),
             DetStd = Array.AsReadOnly(preset.DetStd.ToArray())
         });
         using var image = SKBitmap.Decode(Path.Combine(AppContext.BaseDirectory, fileName));
-        var result = ocr.Detect(image, RapidOcrOptions.Default with { ReturnWordBox = true });
+        var result = ocr.Detect(image, OcrOptions.Default with { ReturnWordBox = true });
         var document = result.GetHocrDocument(image.Width, image.Height);
         StringAssert.Contains(result.StrRes, expected);
         CollectionAssert.AreEqual(result.TextBlocks.SelectMany(block => block.WordResults ?? []).Select(word => word.Text).ToArray(),
@@ -342,7 +342,7 @@ public sealed class PaddleHocrTests
         Assert.IsTrue(result.TextBlocks.All(block => block.Chars != null && block.CharScores != null &&
                                                      block.Chars.Count == block.CharScores.Count &&
                                                      string.Concat(block.Chars) == block.Text));
-        var boxes = ocr.DetectBoxes(image, RapidOcrOptions.Default);
+        var boxes = ocr.DetectBoxes(image, OcrOptions.Default);
         Assert.IsTrue(result.TextBlocks.All(block => boxes.Any(box => box.BoxPoints.SequenceEqual(block.BoxPoints))));
         Assert.IsTrue(result.TextBlocks.SelectMany(block => block.WordResults ?? []).All(word =>
             word.BoxPoints.Count == 4 && word.BoxPoints.All(point => point.X >= 0 && point.X <= image.Width && point.Y >= 0 && point.Y <= image.Height)));
@@ -354,7 +354,7 @@ public sealed class PaddleHocrTests
     [TestMethod]
     public void ReplaceUncertainWords()
     {
-        using var ocr = new RapidOcr();
+        using var ocr = new Ocr();
         ocr.InitModels();
         using var image = SKBitmap.Decode(Path.Combine(AppContext.BaseDirectory, "latin-handwriting.png"));
         var empty = new OcrResult { TextBlocks = [], StrRes = string.Empty }.ToHocr(image.Width, image.Height);

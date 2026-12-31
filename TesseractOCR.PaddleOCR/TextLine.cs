@@ -62,7 +62,7 @@ public sealed class TextLine
     /// </summary>
     /// <remarks>
     ///     Wall clock, not work done: with
-    ///     <see cref="RapidOcrOptions.RecMaxDegreeOfParallelism" /> above 1 this includes whatever
+    ///     <see cref="OcrOptions.RecMaxDegreeOfParallelism" /> above 1 this includes whatever
     ///     the crop spent sharing the intra-op thread pool with the others in flight, so it grows
     ///     roughly with the degree of parallelism even as the page as a whole gets faster. Summing
     ///     it across crops therefore overstates the page; only <see cref="OcrResult.DetectTime" />

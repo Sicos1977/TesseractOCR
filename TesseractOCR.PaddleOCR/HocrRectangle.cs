@@ -49,7 +49,9 @@ internal sealed class HocrRectangle : IHocrRectangle
     #endregion
 
     #region FromPoints
-    /// <summary>Returns bounds, or null when no polygon points are available.</summary>
+    /// <summary>
+    ///     Returns bounds, or null when no polygon points are available.
+    /// </summary>
     internal static IHocrRectangle? FromPoints(IReadOnlyList<SKPointI>? points) =>
         points is { Count: > 0 } ? new HocrRectangle(points) : null;
     #endregion

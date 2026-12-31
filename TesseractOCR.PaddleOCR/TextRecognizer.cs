@@ -112,7 +112,7 @@ public sealed class TextRecognizer : IDisposable
     /// </summary>
     public void InitModel(string path, string keysPath, int numThread)
     {
-        using var sessionOptions = RapidOcr.GetDefaultSessionOptions(numThread);
+        using var sessionOptions = Ocr.GetDefaultSessionOptions(numThread);
         InitModel(path, keysPath, sessionOptions);
     }
     #endregion

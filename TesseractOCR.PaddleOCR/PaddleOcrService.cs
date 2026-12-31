@@ -20,6 +20,7 @@
 
 using Microsoft.Extensions.Logging;
 using SkiaSharp;
+// ReSharper disable UnusedMember.Global
 
 namespace TesseractOCR.PaddleOCR;
 
@@ -29,7 +30,7 @@ namespace TesseractOCR.PaddleOCR;
 public sealed class PaddleOcrService : IDisposable
 {
     #region Fields
-    private readonly RapidOcr _ocr;
+    private readonly Ocr _ocr;
     private readonly SemaphoreSlim _gate = new(1, 1);
     private bool _disposed;
     #endregion
@@ -38,9 +39,9 @@ public sealed class PaddleOcrService : IDisposable
     /// <summary>
     ///     Creates and initializes a reusable OCR pipeline.
     /// </summary>
-    internal PaddleOcrService(ILogger? logger, Action<RapidOcr>? initialize)
+    internal PaddleOcrService(ILogger? logger, Action<Ocr>? initialize)
     {
-        _ocr = new RapidOcr(logger);
+        _ocr = new Ocr(logger);
         try
         {
             if (initialize == null)
@@ -60,7 +61,7 @@ public sealed class PaddleOcrService : IDisposable
     /// <summary>
     ///     Recognizes an image using the shared models.
     /// </summary>
-    public OcrResult Detect(SKBitmap image, RapidOcrOptions options, CancellationToken cancellationToken = default)
+    public OcrResult Detect(SKBitmap image, OcrOptions options, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(image);
         ArgumentNullException.ThrowIfNull(options);
@@ -70,7 +71,7 @@ public sealed class PaddleOcrService : IDisposable
     /// <summary>
     ///     Recognizes an image file using the shared models.
     /// </summary>
-    public OcrResult Detect(string path, RapidOcrOptions options, CancellationToken cancellationToken = default)
+    public OcrResult Detect(string path, OcrOptions options, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(path);
         ArgumentNullException.ThrowIfNull(options);
@@ -82,7 +83,7 @@ public sealed class PaddleOcrService : IDisposable
     /// <summary>
     ///     Recognizes an image asynchronously while retaining caller ownership of the bitmap.
     /// </summary>
-    public Task<OcrResult> DetectAsync(SKBitmap image, RapidOcrOptions options, CancellationToken cancellationToken = default)
+    public Task<OcrResult> DetectAsync(SKBitmap image, OcrOptions options, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(image);
         ArgumentNullException.ThrowIfNull(options);
@@ -92,7 +93,7 @@ public sealed class PaddleOcrService : IDisposable
     /// <summary>
     ///     Recognizes an image file asynchronously.
     /// </summary>
-    public Task<OcrResult> DetectAsync(string path, RapidOcrOptions options, CancellationToken cancellationToken = default)
+    public Task<OcrResult> DetectAsync(string path, OcrOptions options, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(path);
         ArgumentNullException.ThrowIfNull(options);
@@ -104,7 +105,7 @@ public sealed class PaddleOcrService : IDisposable
     /// <summary>
     ///     Detects text boxes without running recognition.
     /// </summary>
-    public IReadOnlyList<TextBox> DetectBoxes(SKBitmap image, RapidOcrOptions options, CancellationToken cancellationToken = default)
+    public IReadOnlyList<TextBox> DetectBoxes(SKBitmap image, OcrOptions options, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(image);
         ArgumentNullException.ThrowIfNull(options);
@@ -114,7 +115,7 @@ public sealed class PaddleOcrService : IDisposable
     /// <summary>
     ///     Detects text boxes in an image file without running recognition.
     /// </summary>
-    public IReadOnlyList<TextBox> DetectBoxes(string path, RapidOcrOptions options, CancellationToken cancellationToken = default)
+    public IReadOnlyList<TextBox> DetectBoxes(string path, OcrOptions options, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(path);
         ArgumentNullException.ThrowIfNull(options);
@@ -126,7 +127,7 @@ public sealed class PaddleOcrService : IDisposable
     /// <summary>
     ///     Detects text boxes asynchronously.
     /// </summary>
-    public Task<IReadOnlyList<TextBox>> DetectBoxesAsync(SKBitmap image, RapidOcrOptions options, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<TextBox>> DetectBoxesAsync(SKBitmap image, OcrOptions options, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(image);
         ArgumentNullException.ThrowIfNull(options);
@@ -136,7 +137,7 @@ public sealed class PaddleOcrService : IDisposable
     /// <summary>
     ///     Detects text boxes in an image file asynchronously.
     /// </summary>
-    public Task<IReadOnlyList<TextBox>> DetectBoxesAsync(string path, RapidOcrOptions options, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<TextBox>> DetectBoxesAsync(string path, OcrOptions options, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(path);
         ArgumentNullException.ThrowIfNull(options);
@@ -149,7 +150,7 @@ public sealed class PaddleOcrService : IDisposable
     ///     Combines Tesseract hOCR and PaddleOCR results using the shared models.
     /// </summary>
     public string ReplaceUncertainWords(SKBitmap image, string tesseractHocr, float confidenceThreshold = 0.8f,
-        RapidOcrOptions? options = null, CancellationToken cancellationToken = default)
+        OcrOptions? options = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(image);
         ArgumentNullException.ThrowIfNull(tesseractHocr);
@@ -183,6 +184,7 @@ public sealed class PaddleOcrService : IDisposable
     private async Task<T> ExecuteAsync<T>(Func<Task<T>> operation, CancellationToken cancellationToken)
     {
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+
         try
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
