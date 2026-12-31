@@ -310,7 +310,28 @@ For multi-page output, create an `HocrPdfPage` for each original image (or its o
 
 The pool bounds both active and retained engines; requests wait asynchronously when all engines are busy. `maximumEngines` must be positive and defaults to `Environment.ProcessorCount` when omitted. Engines are created lazily and exclusively used for one scan at a time. Each page is disposed before its engine is returned and adaptive classifier state is cleared between scans. Failed scans discard their engine. `ProcessAsync` returns recognized plain text; optionally pass a `PageSegMode` to select the page layout for a scan.
 
+To use multiple languages in a standalone pool, pass a Tesseract expression such as `new EnginePool(dataPath, "eng+nld")` or a sequence such as `new EnginePool(dataPath, new[] { Language.English, Language.Dutch })`. The supplied order is preserved for standalone pools.
+
 To observe pool activity, pass an `ILogger` as the third argument, for example `new EnginePool(dataPath, Language.English, logger, maximumEngines: workers)`. Configure the logger to enable `Debug`: pool creation and closure, engine creation and disposal, and acquisition and return are logged at that level. Engine IDs correlate events within a process. This logger is used for pool events only and is not passed to the existing thread-local engine logger. With no logger, pool logging is disabled.
+
+### Dependency injection and warmed language pools
+
+```csharp
+using Microsoft.Extensions.DependencyInjection;
+using TesseractOCR;
+
+services.AddTesseractOcr(dataPath, new[] { "eng", "eng+nld" }, maximumEngines: 2);
+
+// Resolve at application startup to initialize the configured language pools.
+var pools = serviceProvider.GetRequiredService<EnginePoolProvider>();
+var pool = pools.GetPool("nld+eng"); // Reuses the warmed eng+nld pool.
+using var image = TesseractOCR.Pix.Image.LoadFromFile("invoice.bmp");
+var text = await pool.ProcessAsync(image);
+```
+
+As with `AddPaddleOcr`, registration is lazy: resolving the singleton warms one engine for each configured language combination. Resolve it during startup if the first request must not pay initialization costs. Other combinations are initialized and warmed on first lookup. Each pool can create additional engines on demand up to `maximumEngines`; this limit applies per combination, not globally. Limit the combinations accepted from untrusted input to avoid unbounded resource usage. The DI container owns the provider and its pools; callers must not dispose them. Initialization errors propagate and already-created pools are cleaned up. Repeated registrations retain the first registration.
+
+The provider trims, sorts and deduplicates language names using ordinal, case-sensitive comparison: `nld+eng` and `eng+nld` share the same pool. This also means Tesseract receives the sorted order, which can affect recognition compared with a deliberately ordered expression. Use a standalone `EnginePool` if language priority must be preserved. Install all requested traineddata files before warming a pool.
 
 Set `OMP_THREAD_LIMIT` at process startup, before any Tesseract or OpenMP initialization. It is process-wide and may affect other OpenMP libraries; setting it later may have no effect. Tune the pool size for available memory and workload rather than assuming more engines are always faster.
 

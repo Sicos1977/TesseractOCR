@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
@@ -51,7 +53,7 @@ public sealed class EnginePool : IDisposable
     private bool _disposed;
     #endregion
 
-    #region EnginePool
+    #region Constructors
     /// <summary>
     ///     Creates a pool whose engines share the specified initialization settings.
     /// </summary>
@@ -73,7 +75,52 @@ public sealed class EnginePool : IDisposable
     /// <param name="engineMode">Tesseract engine mode.</param>
     /// <param name="maximumEngines">Maximum number of engines, or null to use the processor count.</param>
     public EnginePool(string dataPath, Language language, ILogger logger, EngineMode engineMode = EngineMode.Default, int? maximumEngines = null)
+        : this(dataPath, LanguageHelper.EnumToString(language), logger, engineMode, maximumEngines)
     {
+    }
+
+    /// <summary>Creates a pool for the specified recognition languages.</summary>
+    /// <param name="dataPath">Directory containing the traineddata files.</param>
+    /// <param name="languages">Recognition languages in priority order.</param>
+    /// <param name="engineMode">Tesseract engine mode.</param>
+    /// <param name="maximumEngines">Maximum number of engines, or null to use the processor count.</param>
+    public EnginePool(string dataPath, IEnumerable<Language> languages, EngineMode engineMode = EngineMode.Default, int? maximumEngines = null)
+        : this(dataPath, languages, null, engineMode, maximumEngines)
+    {
+    }
+
+    /// <summary>Creates a pool for the specified recognition languages with lifecycle logging.</summary>
+    /// <param name="dataPath">Directory containing the traineddata files.</param>
+    /// <param name="languages">Recognition languages in priority order.</param>
+    /// <param name="logger">Logger for pool events, or null to disable logging.</param>
+    /// <param name="engineMode">Tesseract engine mode.</param>
+    /// <param name="maximumEngines">Maximum number of engines, or null to use the processor count.</param>
+    public EnginePool(string dataPath, IEnumerable<Language> languages, ILogger logger, EngineMode engineMode = EngineMode.Default, int? maximumEngines = null)
+        : this(dataPath, JoinLanguages(languages), logger, engineMode, maximumEngines)
+    {
+    }
+
+    /// <summary>Creates a pool for a Tesseract language expression, such as eng+nld.</summary>
+    /// <param name="dataPath">Directory containing the traineddata files.</param>
+    /// <param name="languages">A Tesseract language expression in priority order.</param>
+    /// <param name="engineMode">Tesseract engine mode.</param>
+    /// <param name="maximumEngines">Maximum number of engines, or null to use the processor count.</param>
+    public EnginePool(string dataPath, string languages, EngineMode engineMode = EngineMode.Default, int? maximumEngines = null)
+        : this(dataPath, languages, null, engineMode, maximumEngines)
+    {
+    }
+
+    /// <summary>Creates a pool for a Tesseract language expression with lifecycle logging.</summary>
+    /// <param name="dataPath">Directory containing the traineddata files.</param>
+    /// <param name="languages">A Tesseract language expression in priority order.</param>
+    /// <param name="logger">Logger for pool events, or null to disable logging.</param>
+    /// <param name="engineMode">Tesseract engine mode.</param>
+    /// <param name="maximumEngines">Maximum number of engines, or null to use the processor count.</param>
+    public EnginePool(string dataPath, string languages, ILogger logger, EngineMode engineMode = EngineMode.Default, int? maximumEngines = null)
+    {
+        if (string.IsNullOrWhiteSpace(languages))
+            throw new ArgumentException("At least one language is required.", nameof(languages));
+
         var maximum = maximumEngines ?? Environment.ProcessorCount;
         if (maximum <= 0)
             throw new ArgumentOutOfRangeException(nameof(maximumEngines));
@@ -81,8 +128,31 @@ public sealed class EnginePool : IDisposable
         _logger = logger ?? NullLogger.Instance;
         _slots = new SemaphoreSlim(maximum, maximum);
         var provider = new DefaultObjectPoolProvider { MaximumRetained = maximum };
-        _pool = provider.Create(new EnginePolicy(dataPath, language, engineMode, _logger));
-        _logger.LogDebug("Engine pool created with a maximum of {MaximumEngines} engines", maximum);
+        _pool = provider.Create(new EnginePolicy(dataPath, languages, engineMode, _logger));
+        _logger.LogDebug("Engine pool created with a maximum of '{MaximumEngines}' engines", maximum);
+    }
+    #endregion
+
+    #region JoinLanguages
+    /// <summary>Converts a sequence of language values to a Tesseract language expression.</summary>
+    internal static string JoinLanguages(IEnumerable<Language> languages)
+    {
+        if (languages == null)
+            throw new ArgumentNullException(nameof(languages));
+
+        var values = languages.ToArray();
+        if (values.Length == 0 || values.Any(value => value == Language.Unknown || !Enum.IsDefined(typeof(Language), value)))
+            throw new ArgumentException("At least one valid language is required.", nameof(languages));
+        return string.Join("+", values.Select(LanguageHelper.EnumToString));
+    }
+    #endregion
+
+    #region WarmUp
+    /// <summary>Creates and retains one engine before the pool is published.</summary>
+    internal void WarmUp()
+    {
+        var engine = _pool.Get();
+        _pool.Return(engine);
     }
     #endregion
 
@@ -202,9 +272,9 @@ public sealed class EnginePool : IDisposable
         private readonly string _dataPath;
 
         /// <summary>
-        ///     The language associated with this instance.
+        ///     The language expression associated with this instance.
         /// </summary>
-        private readonly Language _language;
+        private readonly string _languages;
 
         /// <summary>
         ///     The engine mode associated with this instance.
@@ -222,13 +292,13 @@ public sealed class EnginePool : IDisposable
         ///     Initializes a new instance of the <see cref="EnginePolicy"/> class.
         /// </summary>
         /// <param name="dataPath">The path to the data files.</param>
-        /// <param name="language">The language to use.</param>
+        /// <param name="languages">The languages to use.</param>
         /// <param name="engineMode">The engine mode to use.</param>
         /// <param name="logger">The logger for engine lifecycle events.</param>
-        public EnginePolicy(string dataPath, Language language, EngineMode engineMode, ILogger logger)
+        public EnginePolicy(string dataPath, string languages, EngineMode engineMode, ILogger logger)
         {
             _dataPath = dataPath;
-            _language = language;
+            _languages = languages;
             _engineMode = engineMode;
             _logger = logger;
         }
@@ -241,7 +311,7 @@ public sealed class EnginePool : IDisposable
         /// <returns>A new <see cref="Engine"/> instance.</returns>
         public override Engine Create()
         {
-            var engine = new Engine(_dataPath, _language, _engineMode);
+            var engine = new Engine(_dataPath, _languages, _engineMode);
             var created = false;
             try
             {

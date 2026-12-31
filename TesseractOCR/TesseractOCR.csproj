@@ -6,7 +6,7 @@
 		<Product>Tesseract</Product>
 		<Description>TesseractOCR is a .NET wrapper for Tesseract 5.5.5 and Leptonica 1.87.0. Recognize text in images using LSTM or legacy OCR, preprocess images, inspect page layout and confidence at block, paragraph, line, word and symbol level, and visualize recognized regions. Export results as text, hOCR, ALTO, TSV and searchable PDF, among other formats. EnginePool supports concurrent recognition with reusable engines. Optional PDF packages add OCR for PDF input. Language data and native dependencies must be installed separately. Includes musl-native Alpine runtimes for x64 and ARM64.</Description>
 		<Copyright>Copyright 2026-2027 Kees van Spelde</Copyright>
-		<PackageReleaseNotes>Updated package-selection and migration guidance for independent hOCR, barcode, checkbox, PaddleOCR and preprocessing packages and optional Tesseract integrations. Includes documentation updates for EnginePool; native Tesseract and Leptonica runtimes are unchanged.</PackageReleaseNotes>
+		<PackageReleaseNotes>Adds multi-language EnginePool constructors and dependency injection for warmed, reusable pools keyed by language combination. Updated package-selection and migration guidance for independent hOCR, barcode, checkbox, PaddleOCR and preprocessing packages and optional Tesseract integrations. Native Tesseract and Leptonica runtimes are unchanged.</PackageReleaseNotes>
 		<PackageProjectUrl>https://github.com/Sicos1977/TesseractOCR</PackageProjectUrl>
 		<RepositoryUrl>https://github.com/Sicos1977/TesseractOCR</RepositoryUrl>
 		<PackageTags>Tesseract OCR text readable PDF</PackageTags>
@@ -49,6 +49,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.1" />
 		<PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1" />
 		<PackageReference Include="Microsoft.Extensions.ObjectPool" Version="11.0.1" />
 		<PackageReference Include="System.Reflection.Emit" Version="4.7.0" />

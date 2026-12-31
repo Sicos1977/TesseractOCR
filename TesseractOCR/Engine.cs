@@ -115,7 +115,7 @@ public class Engine : DisposableBase
     /// <param name="logger">When set then logging is written to this <see cref="ILogger"/> interface</param>
     public Engine(string dataPath, Language language, EngineMode engineMode = EngineMode.Default, IEnumerable<string> configFiles = null, IDictionary<string, object> initialOptions = null, bool setOnlyNonDebugVariables = false, ILogger logger = null)
     {
-        Initialize(dataPath, new List<Language> {language}, engineMode, configFiles, initialOptions, setOnlyNonDebugVariables, logger);
+        Initialize(dataPath, [language], engineMode, configFiles, initialOptions, setOnlyNonDebugVariables, logger);
     }
 
     /// <summary>
@@ -373,7 +373,7 @@ public class Engine : DisposableBase
         dataPath = dataPath.TrimEnd('/');
         dataPath = dataPath.TrimEnd('\\');
 
-        var languageStrings = languages.Split(new [] {'+'}, StringSplitOptions.RemoveEmptyEntries).ToList();
+        var languageStrings = languages.Split(['+'], StringSplitOptions.RemoveEmptyEntries).ToList();
 
         foreach (var languageString in languageStrings)
         {

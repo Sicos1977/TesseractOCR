@@ -6,6 +6,7 @@ using System.Linq;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.ObjectPool;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -240,6 +241,76 @@ public class EnginePoolTests
     public void MaximumMustBePositive()
     {
         Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new EnginePool(DataPath, Language.English, maximumEngines: 0));
+    }
+
+    [TestMethod]
+    public async Task PoolAcceptsMultipleLanguagesAsStringAndEnums()
+    {
+        using var byName = new EnginePool(DataPath, "eng+osd", maximumEngines: 1);
+        using var byEnum = new EnginePool(DataPath, new[] { Language.English, Language.Osd }, maximumEngines: 1);
+        using var image = CreateTextImage();
+        Assert.AreEqual("TEST TEST", (await byName.ProcessAsync(image, PageSegMode.SingleLine)).Trim());
+        Assert.AreEqual("TEST TEST", (await byEnum.ProcessAsync(image, PageSegMode.SingleLine)).Trim());
+        Assert.ThrowsExactly<ArgumentException>(() => new EnginePool(DataPath, Array.Empty<Language>()));
+    }
+
+    [TestMethod]
+    public async Task DependencyInjectionReusesWarmPoolsByLanguageSetAndDisposesThem()
+    {
+        var services = new ServiceCollection();
+        services.AddTesseractOcr(DataPath, new[] { "osd+eng", "eng+osd", "eng" }, maximumEngines: 1);
+        services.AddTesseractOcr("ignored", new[] { "missing" });
+        var container = services.BuildServiceProvider();
+        var provider = container.GetRequiredService<EnginePoolProvider>();
+        Assert.AreSame(provider, container.GetRequiredService<EnginePoolProvider>());
+        var pool = provider.GetPool("eng+osd");
+        var concurrent = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Task.Run(() => provider.GetPool(" osd + eng + eng "))));
+        Assert.IsTrue(concurrent.All(item => ReferenceEquals(pool, item)));
+        Assert.AreSame(pool, provider.GetPool(new[] { Language.Osd, Language.English }));
+        Assert.AreSame(provider.GetPool("eng"), provider.GetPool(Language.English));
+        Assert.AreNotSame(pool, provider.GetPool("eng"));
+        var objects = (ObjectPool<Engine>)typeof(EnginePool).GetField("_pool", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(pool)!;
+        var engine = objects.Get();
+        CollectionAssert.Contains(engine.LoadedLanguages, Language.English);
+        CollectionAssert.Contains(engine.LoadedLanguages, Language.Osd);
+        objects.Return(engine);
+        using var image = CreateTextImage();
+        Assert.AreEqual("TEST TEST", (await pool.ProcessAsync(image, PageSegMode.SingleLine)).Trim());
+        container.Dispose();
+        Assert.IsTrue(engine.IsDisposed);
+        Assert.ThrowsExactly<ObjectDisposedException>(() => provider.GetPool("eng"));
+        await Assert.ThrowsExactlyAsync<ObjectDisposedException>(async () => await pool.ProcessAsync(image));
+    }
+
+    [TestMethod]
+    public async Task ConcurrentColdLookupsCreateOnlyOneWarmEnginePerLanguageSet()
+    {
+        var logger = new RecordingLogger();
+        using var provider = new EnginePoolProvider(DataPath, maximumEngines: 2, logger: logger);
+        var pools = await Task.WhenAll(Enumerable.Range(0, 8).Select(index => Task.Run(() =>
+            provider.GetPool(index % 2 == 0 ? "eng+osd" : "osd+eng"))));
+        Assert.IsTrue(pools.All(pool => ReferenceEquals(pools[0], pool)));
+        Assert.AreEqual(1, logger.Entries.Count(entry => entry.EngineId != null && entry.Message.EndsWith(" created")));
+        using var image = CreateTextImage();
+        Assert.AreEqual("TEST TEST", (await pools[0].ProcessAsync(image, PageSegMode.SingleLine)).Trim());
+        Assert.AreEqual(1, logger.Entries.Count(entry => entry.EngineId != null && entry.Message.EndsWith(" created")));
+    }
+
+    [TestMethod]
+    public void DependencyInjectionValidatesLanguagesAndReportsInitializationFailures()
+    {
+        using var provider = new EnginePoolProvider(DataPath);
+        Assert.ThrowsExactly<ArgumentNullException>(() => provider.GetPool((string)null));
+        Assert.ThrowsExactly<ArgumentException>(() => provider.GetPool("eng++osd"));
+        Assert.ThrowsExactly<TesseractException>(() => provider.GetPool("missing"));
+        Assert.IsNotNull(provider.GetPool("eng"));
+        var logger = new RecordingLogger();
+        Assert.ThrowsExactly<TesseractException>(() => new EnginePoolProvider(DataPath, new[] { "eng", "missing" }, logger: logger));
+        Assert.AreEqual(1, logger.Entries.Count(entry => entry.EngineId != null && entry.Message.EndsWith(" disposed")));
+        var services = new ServiceCollection();
+        services.AddTesseractOcr("missing-tessdata", new[] { "eng" });
+        using var container = services.BuildServiceProvider();
+        Assert.ThrowsExactly<TesseractException>(() => container.GetRequiredService<EnginePoolProvider>());
     }
 
     [TestMethod]
