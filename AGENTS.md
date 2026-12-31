@@ -50,6 +50,11 @@ hOCR (`TesseractOCR.HOCR`) is the single, uniform way to return everything recog
 - `TesseractOCR.HOCR` must remain independent of the Tesseract engine, feature packages and their third-party libraries. Use `HocrRect` for image-pixel bounds.
 - Keep Tesseract-specific extension methods in the appropriate optional `.Tesseract` integration package; standalone recognition packages must not transitively pull in the Tesseract engine.
 
+## Package publishing
+
+- When adding, removing, or renaming a publishable library project, update `_Powershell scripts_\Publish-Packages.ps1` to match the current solution. Keep project dependencies before packages that depend on them, and exclude test projects. Language packages are published separately by `Publish-LanguagePackages.ps1`.
+- Validate publishing changes with the script's `-WhatIf` option; it builds and packs all listed libraries without uploading them.
+
 ## Runtime package updates
 
 - Whenever bundled native runtime packages or binaries are updated, update the corresponding version numbers and platform details consistently everywhere they appear, including the root README, project documentation, package descriptions, API/source references, and version-sensitive tests. Search the repository for stale version references before finishing.

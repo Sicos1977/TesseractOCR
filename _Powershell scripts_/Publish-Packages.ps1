@@ -27,8 +27,10 @@ $packageDirectory = Join-Path $PSScriptRoot (Join-Path 'artifacts\release-packag
 New-Item -ItemType Directory -Path $packageDirectory -Force -WhatIf:$false -Confirm:$false | Out-Null
 $packageDirectory = (Resolve-Path -LiteralPath $packageDirectory).Path
 $projects = @(
+	# Base packages must precede packages that reference them.
 	@{ Name = 'TesseractOCR'; Path = (Join-Path $PSScriptRoot '..\TesseractOCR\TesseractOCR.csproj') },
 	@{ Name = 'TesseractOCR.HOCR'; Path = (Join-Path $PSScriptRoot '..\TesseractOCR.HOCR\TesseractOCR.HOCR.csproj') },
+	# Standalone features and image bridges.
 	@{ Name = 'TesseractOCR.Drawing'; Path = (Join-Path $PSScriptRoot '..\TesseractOCR.Drawing\TesseractOCR.Drawing.csproj') },
 	@{ Name = 'TesseractOCR.ImageMagick'; Path = (Join-Path $PSScriptRoot '..\TesseractOCR.ImageMagick\TesseractOCR.ImageMagick.csproj') },
 	@{ Name = 'TesseractOCR.SkiaSharp'; Path = (Join-Path $PSScriptRoot '..\TesseractOCR.SkiaSharp\TesseractOCR.SkiaSharp.csproj') },
@@ -36,10 +38,12 @@ $projects = @(
 	@{ Name = 'TesseractOCR.AdaptivePreprocessor'; Path = (Join-Path $PSScriptRoot '..\TesseractOCR.AdaptivePreprocessor\TesseractOCR.AdaptivePreprocessor.csproj') },
 	@{ Name = 'TesseractOCR.Barcodes'; Path = (Join-Path $PSScriptRoot '..\TesseractOCR.Barcodes\TesseractOCR.Barcodes.csproj') },
 	@{ Name = 'TesseractOCR.CheckBoxes'; Path = (Join-Path $PSScriptRoot '..\TesseractOCR.CheckBoxes\TesseractOCR.CheckBoxes.csproj') },
+	@{ Name = 'TesseractOCR.PaddleOCR'; Path = (Join-Path $PSScriptRoot '..\TesseractOCR.PaddleOCR\TesseractOCR.PaddleOCR.csproj') },
+	# Optional Tesseract integrations follow their standalone dependencies.
 	@{ Name = 'TesseractOCR.HOCR.Tesseract'; Path = (Join-Path $PSScriptRoot '..\TesseractOCR.HOCR.Tesseract\TesseractOCR.HOCR.Tesseract.csproj') },
 	@{ Name = 'TesseractOCR.Barcodes.Tesseract'; Path = (Join-Path $PSScriptRoot '..\TesseractOCR.Barcodes.Tesseract\TesseractOCR.Barcodes.Tesseract.csproj') },
 	@{ Name = 'TesseractOCR.CheckBoxes.Tesseract'; Path = (Join-Path $PSScriptRoot '..\TesseractOCR.CheckBoxes.Tesseract\TesseractOCR.CheckBoxes.Tesseract.csproj') },
-	@{ Name = 'TesseractOCR.PaddleOCR'; Path = (Join-Path $PSScriptRoot '..\TesseractOCR.PaddleOCR\TesseractOCR.PaddleOCR.csproj') },
+	# Optional PDF integrations.
 	@{ Name = 'TesseractOCR.Pdf.SkiaSharp'; Path = (Join-Path $PSScriptRoot '..\TesseractOCR.Pdf.SkiaSharp\TesseractOCR.Pdf.SkiaSharp.csproj') },
 	@{ Name = 'TesseractOCR.Pdf.ImageMagick'; Path = (Join-Path $PSScriptRoot '..\TesseractOCR.Pdf.ImageMagick\TesseractOCR.Pdf.ImageMagick.csproj') }
 )
