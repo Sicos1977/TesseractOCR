@@ -24,8 +24,9 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using TesseractOCR.Pix;
+using SkiaSharp;
 using BarcodeFormat = ZXingCpp.BarcodeFormat;
+using TesseractOCR.HOCR;
 
 namespace TesseractOCR.Barcodes.Tests;
 
@@ -33,6 +34,16 @@ namespace TesseractOCR.Barcodes.Tests;
 [TestClass]
 public sealed class BarcodeServiceTests
 {
+    #region IndependentAssembly
+    /// <summary>Ensures barcode detection does not directly reference Tesseract or its SkiaSharp bridge.</summary>
+    [TestMethod]
+    public void IndependentAssembly()
+    {
+        Assert.IsFalse(typeof(BarcodeResult).Assembly.GetReferencedAssemblies().Any(assembly =>
+            assembly.Name == "TesseractOCR" || assembly.Name == "TesseractOCR.SkiaSharp"));
+    }
+    #endregion
+
     #region Registration
     /// <summary>Checks idempotent singleton registration and container ownership.</summary>
     [TestMethod]
@@ -77,7 +88,7 @@ public sealed class BarcodeServiceTests
         var options = new BarcodeReadOptions { PureBarcode = true, AutoRotate = false };
         var pure = reader.ReadBarcodes(image, options, new[] { BarcodeFormat.QRCode }).Single();
         Assert.AreEqual("service-qr", pure.Text);
-        Assert.AreEqual(Rect.Empty, pure.BoundingBox);
+        Assert.AreEqual(HocrRect.Empty, pure.BoundingBox);
         options.PureBarcode = false;
         Assert.IsTrue(reader.ReadBarcodes(image, options, new[] { BarcodeFormat.QRCode }).Single().BoundingBox.Width > 0);
         Assert.ThrowsExactly<ArgumentNullException>(() => reader.ReadBarcodes(image, (BarcodeReadOptions)null!, null));
@@ -117,7 +128,7 @@ public sealed class BarcodeServiceTests
                 : reader.ReadBarcodes(image, new BarcodeReadOptions { PureBarcode = true }, new[] { BarcodeFormat.QRCode });
             Assert.AreEqual("parallel-" + index, results.Single().Text);
             if (index % 2 != 0)
-                Assert.AreEqual(Rect.Empty, results.Single().BoundingBox);
+                Assert.AreEqual(HocrRect.Empty, results.Single().BoundingBox);
         });
     }
     #endregion
@@ -142,19 +153,16 @@ public sealed class BarcodeServiceTests
 
     #region CreateBarcode
     /// <summary>Creates a real QR code image for decoding.</summary>
-    private static unsafe Image CreateBarcode(string value)
+    private static SKBitmap CreateBarcode(string value)
     {
         using var creatorOptions = new ZXingCpp.CreatorOptions(BarcodeFormat.QRCode, "");
         using var barcode = new ZXingCpp.Barcode(value, creatorOptions);
         using var writerOptions = new ZXingCpp.WriterOptions { Scale = 4, AddQuietZones = true };
         using var encoded = barcode.ToImage(writerOptions);
         var luminances = encoded.ToArray();
-        var image = Image.Create(encoded.Width, encoded.Height, 8);
-        var data = image.GetData();
-        var pixels = (uint*)data.PixData;
+        var image = new SKBitmap(new SKImageInfo(encoded.Width, encoded.Height, SKColorType.Gray8, SKAlphaType.Opaque));
         for (var y = 0; y < encoded.Height; y++)
-        for (var x = 0; x < encoded.Width; x++)
-            Data.SetDataByte(pixels, y * data.WordsPerLine * sizeof(uint) + x, luminances[y * encoded.Width + x]);
+            System.Runtime.InteropServices.Marshal.Copy(luminances, y * encoded.Width, IntPtr.Add(image.GetPixels(), y * image.RowBytes), encoded.Width);
         return image;
     }
     #endregion

@@ -130,41 +130,6 @@ public sealed class MagickImageExtensionsTests
     }
     #endregion
 
-    #region ProcessToPixMatchesPngOutput
-    /// <summary>
-    ///     The direct path preserves dimensions, resolution and pixel values from the PNG pipeline.
-    /// </summary>
-    [Fact]
-    public void ProcessToPixMatchesPngOutput()
-    {
-        using var source = new MagickImage(MagickColors.White, 31, 25);
-        new Drawables().FillColor(MagickColors.Black).Rectangle(5, 5, 20, 18).Draw(source);
-        var bytes = source.ToByteArray(MagickFormat.Png);
-        var options = new PreprocessingOptions { TargetResolution = OcrResolution.Dpi300, BorderPaddingPixels = 3 };
-        var processor = new DocumentPreprocessor();
-        var (imageBytes, result) = processor.Process(bytes, options);
-        using var expected = new MagickImage(imageBytes);
-        using var expectedPixels = expected.GetPixels();
-        var rgba = expectedPixels.ToByteArray(PixelMapping.RGBA)!;
-        using var actual = processor.ProcessToPix(bytes, options);
-
-        Assert.Equal(result.OutputWidth, actual.Width);
-        Assert.Equal(result.OutputHeight, actual.Height);
-        Assert.Equal(result.OutputDpi, actual.XRes);
-        Assert.Equal(result.OutputDpi, actual.YRes);
-        for (var y = 0; y < actual.Height; y++)
-        for (var x = 0; x < actual.Width; x++)
-        {
-            var offset = (y * actual.Width + x) * 4;
-            var alpha = rgba[offset + 3];
-            var red = (rgba[offset] * alpha + 255 * (255 - alpha) + 127) / 255;
-            var green = (rgba[offset + 1] * alpha + 255 * (255 - alpha) + 127) / 255;
-            var blue = (rgba[offset + 2] * alpha + 255 * (255 - alpha) + 127) / 255;
-            Assert.Equal(Data.EncodeAsRGBA((byte)red, (byte)green, (byte)blue, 0), Pixel(actual, x, y));
-        }
-    }
-    #endregion
-
     #region ToPixRejectsNull
     /// <summary>
     ///     Null source images are rejected explicitly.

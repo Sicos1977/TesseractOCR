@@ -42,17 +42,17 @@ Dispose every rendered `Pix.Image`. Enumeration is lazy; keep input streams open
 
 ## Full-color searchable PDFs from hOCR
 
-The optional `TesseractOCR.Barcodes` package can recognize and mask barcodes, then inject decoded values into hOCR. Use the original image as the PDF background so that masking never affects the color scan:
+The optional `TesseractOCR.Barcodes.Tesseract` package can recognize and mask barcodes, then inject decoded values into hOCR using Tesseract. Use the original image as the PDF background so that masking never affects the color scan:
 
 ```csharp
 using System.IO;
 using TesseractOCR.Barcodes;
-using TesseractOCR.Pix;
+using SkiaSharp;
 using TesseractOCR.Pdf.SkiaSharp;
 
 var originalImageBytes = File.ReadAllBytes("scan.png");
-using var pixImage = Image.LoadFromMemory(originalImageBytes);
-var processed = engine.ProcessWithBarcodes(pixImage, tryHarder: true);
+using var bitmap = SKBitmap.Decode(originalImageBytes);
+var processed = engine.ProcessWithBarcodes(bitmap, tryHarder: true);
 using var output = File.Create("scan.pdf");
 HocrPdfRenderer.Render(output, originalImageBytes, processed.Hocr,
     new HocrPdfOptions { Dpi = 300, JpegQuality = 85, Title = "Scan", Author = "Example" });

@@ -18,33 +18,25 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-using System;
 using System.Collections.Generic;
 using Microsoft.Extensions.Logging;
+using SkiaSharp;
 using TesseractOCR.Enums;
 using TesseractOCR.HOCR;
-using TesseractOCR.Pix;
 using BarcodeFormat = ZXingCpp.BarcodeFormat;
 
-namespace TesseractOCR.Barcodes.ZXingCpp;
+namespace TesseractOCR.Barcodes;
 
-/// <summary>Provides parsed hOCR for barcode-aware OCR.</summary>
+/// <summary>
+///     Provides parsed hOCR for barcode-aware OCR.
+/// </summary>
 public static class HocrDocumentExtensions
 {
-    #region GetHocrDocument
-    /// <summary>Parses the enriched hOCR without running recognition again.</summary>
-    public static HocrDocument GetHocrDocument(this BarcodeProcessingResult result)
-    {
-        if (result == null)
-            throw new ArgumentNullException(nameof(result));
-
-        return HocrParser.Parse(result.Hocr);
-    }
-    #endregion
-
     #region GetHocrDocumentWithBarcodes
-    /// <summary>Runs barcode-aware OCR and returns parsed hOCR and detected barcodes.</summary>
-    public static HocrDocument GetHocrDocumentWithBarcodes(this Engine engine, Image image, out IReadOnlyList<BarcodeResult> barcodes,
+    /// <summary>
+    ///     Runs barcode-aware OCR and returns parsed hOCR and detected barcodes.
+    /// </summary>
+    public static HocrDocument GetHocrDocumentWithBarcodes(this Engine engine, SKBitmap image, out IReadOnlyList<BarcodeResult> barcodes,
         IEnumerable<BarcodeFormat>? formats = null, bool tryHarder = false, PageSegMode? pageSegMode = null, ILogger? logger = null)
     {
         var result = engine.ProcessWithBarcodes(image, formats, tryHarder, pageSegMode, logger);
@@ -53,8 +45,10 @@ public static class HocrDocumentExtensions
         return document;
     }
 
-    /// <summary>Runs barcode-aware OCR with the specified options and returns parsed hOCR and detected barcodes.</summary>
-    public static HocrDocument GetHocrDocumentWithBarcodes<TOptions>(this Engine engine, Image image, out IReadOnlyList<BarcodeResult> barcodes,
+    /// <summary>
+    ///     Runs barcode-aware OCR with the specified options and returns parsed hOCR and detected barcodes.
+    /// </summary>
+    public static HocrDocument GetHocrDocumentWithBarcodes<TOptions>(this Engine engine, SKBitmap image, out IReadOnlyList<BarcodeResult> barcodes,
         TOptions options, IEnumerable<BarcodeFormat>? formats, PageSegMode? pageSegMode = null, ILogger? logger = null) where TOptions : BarcodeReadOptions
     {
         var result = engine.ProcessWithBarcodes(image, options, formats, pageSegMode, logger);

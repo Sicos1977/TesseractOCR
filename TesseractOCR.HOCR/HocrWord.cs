@@ -40,6 +40,13 @@ public sealed class HocrWord : HocrElement
     public override string Text => _text;
 
     /// <summary>
+    ///     The kind of information, derived from the data attributes of the word.
+    /// </summary>
+    public HocrWordKind Kind => Attributes.ContainsKey("data-barcode-format") ? HocrWordKind.Barcode
+        : Attributes.ContainsKey("data-checkbox-checked") ? HocrWordKind.CheckBox
+        : HocrWordKind.Text;
+
+    /// <summary>
     ///     The confidence from 0 to 100 (x_wconf), or null.
     /// </summary>
     public float? Confidence { get; internal set; }

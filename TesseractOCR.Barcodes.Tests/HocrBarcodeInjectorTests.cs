@@ -1,5 +1,5 @@
 //
-// ZXingCppHocrBarcodeInjectorTests.cs
+// HocrBarcodeInjectorTests.cs
 //
 // Author: Kees van Spelde <sicos2002@hotmail.com>
 //
@@ -21,19 +21,20 @@
 using System.Linq;
 using System.Xml.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using TesseractOCR.HOCR;
 using BarcodeFormat = ZXingCpp.BarcodeFormat;
 
 namespace TesseractOCR.Barcodes.Tests;
 
 [TestClass]
-public sealed class ZXingCppHocrBarcodeInjectorTests
+public sealed class HocrBarcodeInjectorTests
 {
     #region Inject
     [TestMethod]
     public void InjectPreservesXhtmlNamespaceAndAddsBarcodeHierarchyAndBounds()
     {
         const string input = "<?xml version=\"1.0\"?><!DOCTYPE html><html xmlns=\"http://www.w3.org/1999/xhtml\"><body><div class=\"ocr_page\" title=\"bbox 0 0 200 100\"><span class=\"ocrx_word\" title=\"bbox 4 5 30 20; x_wconf 95\">Text</span></div></body></html>";
-        var barcode = new BarcodeResult("QR<&>42", BarcodeFormat.QRCode, new TesseractOCR.Rect(21, 31, 47, 19));
+        var barcode = new BarcodeResult("QR<&>42", BarcodeFormat.QRCode, new HocrRect(21, 31, 47, 19));
 
         var result = new HocrBarcodeInjector().Inject(input, new[] { barcode });
         var document = XDocument.Parse(result);
@@ -54,7 +55,7 @@ public sealed class ZXingCppHocrBarcodeInjectorTests
     [TestMethod]
     public void GetHocrDocumentParsesInjectedBarcode()
     {
-        var barcodes = new[] { new BarcodeResult("QR<&>42", BarcodeFormat.QRCode, new Rect(21, 31, 47, 19)) };
+        var barcodes = new[] { new BarcodeResult("QR<&>42", BarcodeFormat.QRCode, new HocrRect(21, 31, 47, 19)) };
         var hocr = new HocrBarcodeInjector().Inject("<html><body><div class='ocr_page'></div></body></html>", barcodes);
         var result = new BarcodeProcessingResult(hocr, barcodes);
         var word = result.GetHocrDocument().Words.Single();

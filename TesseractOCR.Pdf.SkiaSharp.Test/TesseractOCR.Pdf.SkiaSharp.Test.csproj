@@ -13,7 +13,7 @@
     <PackageReference Include="MSTest.TestAdapter" Version="4.5.3" />
     <PackageReference Include="MSTest.TestFramework" Version="4.5.3" />
     <ProjectReference Include="..\TesseractOCR.Pdf.SkiaSharp\TesseractOCR.Pdf.SkiaSharp.csproj" />
-    <ProjectReference Include="..\TesseractOCR.Barcodes\TesseractOCR.Barcodes.csproj" />
+    <ProjectReference Include="..\TesseractOCR.Barcodes.Tesseract\TesseractOCR.Barcodes.Tesseract.csproj" />
     <None Include="..\TesseractOCR.Tests\tessdata\eng.traineddata" Link="tessdata\eng.traineddata" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

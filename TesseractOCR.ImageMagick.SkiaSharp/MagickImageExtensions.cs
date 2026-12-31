@@ -20,8 +20,8 @@
 
 using System;
 using System.Runtime.InteropServices;
-using global::ImageMagick;
-using global::SkiaSharp;
+using ImageMagick;
+using SkiaSharp;
 
 namespace TesseractOCR.ImageMagick.SkiaSharp;
 
@@ -29,10 +29,13 @@ namespace TesseractOCR.ImageMagick.SkiaSharp;
 public static class MagickImageExtensions
 {
     #region ToSKBitmap
-    /// <summary>Copies an image to a caller-owned opaque sRGB bitmap without encoding it.</summary>
+    /// <summary>
+    ///     Copies an image to a caller-owned opaque sRGB bitmap without encoding it.
+    /// </summary>
     /// <param name="image">The source Magick.NET Q8 image.</param>
     /// <returns>An independent bitmap that the caller must dispose.</returns>
     /// <remarks>Transparency is composited over white. The source is not changed or disposed; metadata and DPI are not retained.</remarks>
+    // ReSharper disable once InconsistentNaming
     public static unsafe SKBitmap ToSKBitmap(this IMagickImage<byte> image)
     {
         if (image == null)
@@ -40,17 +43,22 @@ public static class MagickImageExtensions
 
         var width = checked((int)image.Width);
         var height = checked((int)image.Height);
+        
         if (width <= 0 || height <= 0)
             throw new ArgumentException("The image must contain pixels.", nameof(image));
 
         using var converted = image.ColorSpace is ColorSpace.sRGB or ColorSpace.Gray ? null : image.Clone();
+        
         if (converted != null)
             converted.ColorSpace = ColorSpace.sRGB;
 
         var source = converted ?? image;
+
         using var sourcePixels = source.GetPixels();
         using var colorSpace = SKColorSpace.CreateSrgb();
+
         var bitmap = new SKBitmap(new SKImageInfo(width, height, SKColorType.Rgba8888, SKAlphaType.Opaque, colorSpace));
+
         try
         {
             var destination = bitmap.GetPixels();
@@ -58,11 +66,13 @@ public static class MagickImageExtensions
                 throw new InvalidOperationException("SkiaSharp could not allocate the output bitmap.");
 
             var rowBytes = checked(width * 4);
+
             for (var y = 0; y < height;)
             {
                 var rows = Math.Min(64, height - y);
                 var values = sourcePixels.ToByteArray(0, y, (uint)width, (uint)rows, "RGBA")
                     ?? throw new InvalidOperationException("Failed to export ImageMagick pixels.");
+
                 for (var row = 0; row < rows; row++)
                 {
                     var offset = row * rowBytes;

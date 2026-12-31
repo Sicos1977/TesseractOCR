@@ -7,7 +7,7 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
     <PackageId>TesseractOCR.Pdf.SkiaSharp</PackageId>
-    <Version>5.5.6</Version>
+    <Version>5.5.7</Version>
     <Authors>Kees van Spelde</Authors>
         <Copyright>Copyright 2026-2027 Kees van Spelde</Copyright>
     <Description>Optional PDF OCR extensions for TesseractOCR Engine and EnginePool, using PDFium and SkiaSharp.</Description>
@@ -18,7 +18,7 @@
     <PackageTags>Tesseract OCR PDF PDFium SkiaSharp</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>ocr.png</PackageIcon>
-    <PackageReleaseNotes>Added optional Microsoft.Extensions.Logging.ILogger support for PDF rendering, OCR page progress, and searchable PDF generation. The logger is forwarded between the PDF renderer and OCR workflow.</PackageReleaseNotes>
+    <PackageReleaseNotes>Updated the searchable PDF and barcode example to use the optional TesseractOCR.Barcodes.Tesseract integration package.</PackageReleaseNotes>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\TesseractOCR\TesseractOCR.csproj" />

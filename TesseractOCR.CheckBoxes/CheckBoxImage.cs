@@ -20,52 +20,84 @@
 
 using System;
 using System.Collections.Generic;
-using TesseractOCR.Pix;
+using System.Runtime.InteropServices;
+using SkiaSharp;
 
 namespace TesseractOCR.CheckBoxes;
 
-/// <summary>Converts and masks images used by checkbox recognition.</summary>
+/// <summary>
+///     Converts and masks images used by checkbox recognition.
+/// </summary>
 internal static class CheckBoxImage
 {
+    #region Validate
+    /// <summary>
+    ///     Ensures the bitmap is usable and contains readable pixels.
+    /// </summary>
+    internal static void Validate(SKBitmap image)
+    {
+        if (image == null)
+            throw new ArgumentNullException(nameof(image));
+
+        if (image.Handle == IntPtr.Zero)
+            throw new ObjectDisposedException(nameof(image));
+
+        if (image.Width <= 0 || image.Height <= 0 || image.GetPixels() == IntPtr.Zero)
+            throw new ArgumentException("The bitmap must contain readable pixels.", nameof(image));
+    }
+    #endregion
+
     #region ReadGrayscale
     /// <summary>
     ///     Reads one grayscale byte per pixel, compositing alpha against white.
     /// </summary>
-    internal static unsafe byte[] ReadGrayscale(Image image)
+    internal static byte[] ReadGrayscale(SKBitmap image)
     {
-        Image? converted = null;
-        var source = image;
+        Validate(image);
+        var width = image.Width;
+        var height = image.Height;
+        var pixels = new byte[checked(width * height)];
 
-        try
+        if (image.ColorType == SKColorType.Gray8)
         {
-            if (source.Depth == 32)
-            {
-                converted = source.RemoveAlpha();
-                source = converted;
-            }
+            for (var y = 0; y < height; y++)
+                Marshal.Copy(IntPtr.Add(image.GetPixels(), checked(y * image.RowBytes)), pixels, y * width, width);
 
-            if (source.Depth != 8 || source.Colormap != null)
-            {
-                var gray = source.ConvertToGray();
-                converted?.Dispose();
-                converted = gray;
-                source = gray;
-            }
-        
-            var pixels = new byte[checked(source.Width * source.Height)];
-            var data = source.GetData();
-            var words = (uint*)data.PixData;
-            
-            for (var y = 0; y < source.Height; y++)
-            for (var x = 0; x < source.Width; x++)
-                pixels[y * source.Width + x] = (byte)Data.GetDataByte(words, y * data.WordsPerLine * sizeof(uint) + x);
-            
+            GC.KeepAlive(image);
             return pixels;
         }
-        finally
+
+        using var colorSpace = SKColorSpace.CreateSrgb();
+        var info = new SKImageInfo(width, height, SKColorType.Rgba8888, SKAlphaType.Unpremul, colorSpace);
+        using var normalized = new SKBitmap(info);
+
+        if (normalized.GetPixels() == IntPtr.Zero)
+            throw new InvalidOperationException("SkiaSharp could not allocate the conversion bitmap.");
+
+        using var source = image.PeekPixels();
+
+        if (source == null || !source.ReadPixels(info, normalized.GetPixels(), normalized.RowBytes))
+            throw new NotSupportedException($"SkiaSharp could not convert the {image.ColorType} bitmap to sRGB pixels.");
+
+        var row = new byte[checked(width * 4)];
+
+        for (var y = 0; y < height; y++)
         {
-            converted?.Dispose();
+            Marshal.Copy(IntPtr.Add(normalized.GetPixels(), checked(y * normalized.RowBytes)), row, 0, row.Length);
+
+            for (var x = 0; x < width; x++)
+            {
+                var alpha = row[x * 4 + 3];
+                var red = (row[x * 4] * alpha + 255 * (255 - alpha) + 127) / 255;
+                var green = (row[x * 4 + 1] * alpha + 255 * (255 - alpha) + 127) / 255;
+                var blue = (row[x * 4 + 2] * alpha + 255 * (255 - alpha) + 127) / 255;
+                // Same luminance weights as Leptonica (0.3, 0.5, 0.2)
+                pixels[y * width + x] = (byte)((3 * red + 5 * green + 2 * blue + 5) / 10);
+            }
         }
+
+        GC.KeepAlive(image);
+        return pixels;
     }
     #endregion
 
@@ -73,7 +105,7 @@ internal static class CheckBoxImage
     /// <summary>
     ///     Creates a grayscale copy with the detected rectangles painted white.
     /// </summary>
-    internal static unsafe Image Mask(Image image, IEnumerable<CheckBoxResult> checkBoxes)
+    internal static SKBitmap Mask(SKBitmap image, IEnumerable<CheckBoxResult> checkBoxes)
     {
         var pixels = ReadGrayscale(image);
 
@@ -93,29 +125,22 @@ internal static class CheckBoxImage
                 pixels[y * image.Width + x] = 255;
         }
         
-        var copy = Image.Create(image.Width, image.Height, 8);
-        
+        var copy = new SKBitmap(new SKImageInfo(image.Width, image.Height, SKColorType.Gray8, SKAlphaType.Opaque));
+
         try
         {
-            copy.XRes = image.XRes;
-            copy.YRes = image.YRes;
-            copy.ImageName = image.ImageName;
-            
-            var data = copy.GetData();
-            var words = (uint*)data.PixData;
+            if (copy.GetPixels() == IntPtr.Zero)
+                throw new InvalidOperationException("SkiaSharp could not allocate the output bitmap.");
 
             for (var y = 0; y < image.Height; y++)
-            for (var x = 0; x < image.Width; x++)
-                Data.SetDataByte(words, y * data.WordsPerLine * sizeof(uint) + x, pixels[y * image.Width + x]);
-            
-            var result = copy;
-            copy = null;
-            
-            return result;
+                Marshal.Copy(pixels, y * image.Width, IntPtr.Add(copy.GetPixels(), checked(y * copy.RowBytes)), image.Width);
+
+            return copy;
         }
-        finally
+        catch
         {
-            copy?.Dispose();
+            copy.Dispose();
+            throw;
         }
     }
     #endregion

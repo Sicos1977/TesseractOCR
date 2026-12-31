@@ -20,13 +20,14 @@
 
 using System;
 using System.Collections.Generic;
+using TesseractOCR.HOCR;
 
 namespace TesseractOCR.CheckBoxes;
 
 /// <summary>
 ///     Contains detected checkboxes and the enriched hOCR document.
 /// </summary>
-public sealed class CheckBoxProcessingResult
+public sealed class CheckBoxProcessingResult : IHocrProcessingResult
 {
     #region Properties
     /// <summary>

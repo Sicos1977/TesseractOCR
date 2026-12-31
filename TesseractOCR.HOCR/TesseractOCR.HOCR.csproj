@@ -6,12 +6,12 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
     <PackageId>TesseractOCR.HOCR</PackageId>
-    <Version>1.0.1</Version>
+    <Version>2.0.0</Version>
     <Authors>Kees van Spelde</Authors>
         <Copyright>Copyright 2026-2027 Kees van Spelde</Copyright>
     <Description>Parses Tesseract hOCR output into a typed object model with pages, blocks, paragraphs, lines, words and characters.</Description>
     <PackageTags>Tesseract OCR hOCR parser document text</PackageTags>
-    <PackageReleaseNotes>Initial release.</PackageReleaseNotes>
+    <PackageReleaseNotes>Breaking change: hOCR now uses HocrRect and no longer depends on TesseractOCR. Page.GetHocrDocument is available from the optional TesseractOCR.HOCR.Tesseract package. Adds HocrInjector, IHocrProcessingResult and HocrWord.Kind.</PackageReleaseNotes>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/Sicos1977/TesseractOCR</PackageProjectUrl>
     <RepositoryUrl>https://github.com/Sicos1977/TesseractOCR</RepositoryUrl>
@@ -20,7 +20,6 @@
     <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\TesseractOCR\TesseractOCR.csproj" />
     <None Include="..\TesseractOCR\ocr.png" Pack="true" PackagePath="\" />
     <None Include="README.md" Pack="true" PackagePath="\" />
   </ItemGroup>

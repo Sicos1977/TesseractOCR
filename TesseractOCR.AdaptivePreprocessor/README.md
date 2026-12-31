@@ -9,7 +9,11 @@ dotnet add package TesseractOCR.AdaptivePreprocessor
 dotnet add package TesseractOCR.Languages.English
 ```
 
-The package targets .NET Standard 2.0 and .NET Standard 2.1, and depends on `TesseractOCR.ImageMagick`, which supplies Magick.NET Q8 and TesseractOCR transitively. Preprocessing types and dependency-injection extensions use `TesseractOCR.AdaptivePreprocessor`; direct image conversion extensions now use `TesseractOCR.ImageMagick`.
+The package targets .NET Standard 2.0 and .NET Standard 2.1, and depends on Magick.NET Q8, not on TesseractOCR. To run OCR on the result, also install `TesseractOCR` (or `TesseractOCR.ImageMagick` to convert a `MagickImage` directly):
+
+```powershell
+dotnet add package TesseractOCR.ImageMagick
+```
 
 ## Preprocess and recognize an image
 
@@ -56,37 +60,41 @@ By default, `Process(source)` modifies and returns `source` in place; the caller
 
 ## Direct Pix conversion
 
-For OCR without PNG encoding and decoding, use the concrete preprocessor's direct path:
+`ProcessToPix` was removed in 2.0.0. For OCR without PNG encoding and decoding, install `TesseractOCR.ImageMagick` and convert the processed `MagickImage`:
 
 ```csharp
-var preprocessor = new DocumentPreprocessor();
-using var image = preprocessor.ProcessToPix(sourceBytes);
+using ImageMagick;
+using TesseractOCR.ImageMagick;
+
+using var source = new MagickImage(sourceBytes);
+preprocessor.Process(source);
+using var image = source.ToPix();
 using var page = engine.Process(image);
 ```
 
-Alternatively, convert an existing Magick.NET Q8 image using `using var image = magickImage.ToPix();` with **`using TesseractOCR.ImageMagick;`**. `MagickImageExtensions` has moved to that standalone package and namespace; update old imports and fully qualified/static references. AdaptivePreprocessor includes the bridge transitively, so no additional installation is needed. Use `using var magickCopy = image.ToMagickImage();` for the reverse conversion. See the [bridge guide](../TesseractOCR.ImageMagick/README.md).
-
-The conversion to Pix copies pixels directly into an independent image (8-bit for grayscale, otherwise 32-bit), converts other color spaces to sRGB, composites transparency over white, and transfers known horizontal and vertical resolution as DPI. The reverse conversion returns opaque RGB and ignores Pix alpha. The source remains unchanged and caller-owned; dispose the result. No PNG is created. `ProcessToPix` reports quality warnings via its optional logger but does not return structured quality diagnostics; use `Process` when those diagnostics or the PNG are needed.
+See the [bridge guide](../TesseractOCR.ImageMagick/README.md) for conversion details.
 
 ## Recognize only a zone (region of interest)
 
-Set `RegionOfInterest` to a `TesseractOCR.Rect(x, y, width, height)` in **pixels
+Set `RegionOfInterest` to an `ImageMagick.MagickGeometry(x, y, width, height)` in **pixels
 of the original decoded input**, measured from its top-left corner. Null (the
 default) processes the whole image. The zone must have nonnegative X/Y,
 positive width/height, and lie entirely within the source image; invalid zones
 throw `ArgumentOutOfRangeException` rather than being clipped silently.
 
 ```csharp
-using TesseractOCR;
+using ImageMagick;
 using TesseractOCR.AdaptivePreprocessor;
+using TesseractOCR.Pix;
 
 var options = new PreprocessingOptions
 {
-    RegionOfInterest = new Rect(72, 144, 216, 72), // Source pixels, not millimeters.
+    RegionOfInterest = new MagickGeometry(72, 144, 216, 72), // Source pixels, not millimeters.
     TargetResolution = OcrResolution.Dpi300
 };
 var preprocessor = new DocumentPreprocessor();
-using var zoneImage = preprocessor.ProcessToPix(sourceBytes, options);
+var (zoneBytes, _) = preprocessor.Process(sourceBytes, options);
+using var zoneImage = Image.LoadFromMemory(zoneBytes);
 using var page = engine.Process(zoneImage);
 Console.WriteLine(page.Text);
 ```
@@ -94,7 +102,7 @@ Console.WriteLine(page.Text);
 The preprocessor does not run OCR itself: it crops the source **before**
 brightness/contrast analysis, cleanup, deskew, resizing, paper fitting and border
 padding. Only that cropped content is passed to the OCR engine above. The same
-option works with `Process`, `ProcessAsync` and `ProcessToPix`. Source bytes are
+option works with `Process` and `ProcessAsync`. Source bytes are
 unchanged. Output size, quality diagnostics and OCR coordinates describe the
 **processed crop**, not the original page. Deskew, scaling, trimming, padding
 and canvas placement can change its coordinates; no source-to-output transform
@@ -122,11 +130,12 @@ additional registration; DPI scaling alone cannot account for them.
 
 ## Avoiding Tesseract thresholding
 
-Tesseract normally binarizes grayscale input itself for page segmentation. By default this package retains its existing grayscale processing. Set `OutputBinary = true` to output a 1-bit PNG or Pix, which Tesseract accepts without thresholding it again:
+Tesseract normally binarizes grayscale input itself for page segmentation. By default this package retains its existing grayscale processing. Set `OutputBinary = true` to output a 1-bit PNG, which Tesseract accepts without thresholding it again (on the direct `MagickImage` path the pixels are pure black and white, but `ToPix()` returns an 8-bit Pix; call `Binarize(128)` on it if you need 1-bit):
 
 ```csharp
 var options = new PreprocessingOptions { OutputBinary = true };
-using var image = preprocessor.ProcessToPix(sourceBytes, options);
+var (binaryBytes, _) = preprocessor.Process(sourceBytes, options);
+using var image = Image.LoadFromMemory(binaryBytes);
 using var page = engine.Process(image);
 ```
 
@@ -161,7 +170,7 @@ var (processedBytes, result) = await preprocessor.ProcessAsync(stream);
 
 Before modifying the image, the preprocessor conservatively checks for an opaque, black-and-white Gray, RGB or sRGB page of at least 300 by 300 pixels, with 0.1% to 25% black pixels, known horizontal and vertical resolution within 1 DPI of each other and at least 250 DPI, resolution within 1 DPI of the requested target (if set), and no deskew correction of 0.01 degrees or more using a 40% deskew threshold. Deskew detection operates on a copy. Passing this check skips cleanup, deskew, resizing and even the default border; `ProcessingSkipped` is true and an informational log entry is emitted. Set `ForceProcessing = true` to run the full pipeline, including default padding. An explicit ROI, fixed paper format, margin trimming, nondefault positive border, required legacy enlargement or `OutputBinary = true` also bypasses this shortcut. These tests are deliberately narrow: anti-aliased or grayscale scans are still processed, and passing cannot prove that text is sharp, legible or that OCR cannot be improved. Compare OCR results on representative images.
 
-For skipped byte/stream input, original bytes are copied when the source format matches the requested output format. Otherwise the image is encoded in the requested format; lossy encoding can change it. The direct MagickImage path leaves the source unchanged (or returns a caller-owned clone), while `ProcessToPix` still converts it to Pix. Quality diagnostics are calculated on the source when processing is skipped.
+For skipped byte/stream input, original bytes are copied when the source format matches the requested output format. Otherwise the image is encoded in the requested format; lossy encoding can change it. The direct MagickImage path leaves the source unchanged (or returns a caller-owned clone). Quality diagnostics are calculated on the source when processing is skipped.
 
 Otherwise, the preprocessor first crops `RegionOfInterest` when set, then converts the remaining image to grayscale and measures brightness and contrast. When an `ILogger` is supplied, it reports source dimensions/DPI, ROI cropping, brightness and contrast measurements, cleanup and deskew decisions, resolution/canvas changes, padding and binary conversion. In the default route, low-contrast or dark images take the adaptive cleanup path: optional background-based shadow removal, despeckling, unclipped contrast stretching and adaptive thresholding. A mostly white page with sparse dark text can also have a low global standard deviation and enter this path. Shadow removal divides the image by a blurred background estimate; contrast stretching avoids percentile clipping that can merge sparse dark text with shadows. The adaptive threshold uses a negative bias to keep uniform backgrounds white while preserving darker local detail. Default adaptive cleanup itself produces black-and-white pixels even when `OutputBinary` is false; deskew and resizing can introduce gray levels. Other images are normalized without binarization to retain anti-aliased text. Deskew runs by default before any resizing or canvas positioning and can be disabled with `EnableDeskew = false`. Completely uniform sources skip adaptive cleanup and deskew, which cannot recover content from zero contrast and could introduce artificial edges. Temporary Magick.NET images, including the shadow-removal background copy, are disposed after processing.
 
@@ -210,7 +219,7 @@ Pass a `PreprocessingOptions` instance to `Process` or `ProcessAsync`, or omit i
 
 | Option | Default | Description |
 | --- | ---: | --- |
-| `RegionOfInterest` | `null` | Optional `Rect(x, y, width, height)` in original source pixels; cropped before all preprocessing. Must lie entirely inside the source. |
+| `RegionOfInterest` | `null` | Optional `MagickGeometry(x, y, width, height)` in original source pixels; cropped before all preprocessing. Must lie entirely inside the source. |
 | `ForceProcessing` | `false` | Run the full pipeline even when the input passes the readiness check. |
 | `UseProblemBasedCleanup` | `false` | Use independently assessed grayscale cleanup. |
 | `TargetResolution` | `Dpi300` | Target DPI for resizing and metadata; null selects legacy enlargement. |
@@ -283,7 +292,7 @@ Test the defaults and any custom settings against representative documents, comp
 
 ## Dependencies and platforms
 
-This package uses Magick.NET Q8 AnyCPU for image decoding and processing. The core TesseractOCR package is also a package dependency, so you can pass the returned PNG to its `Pix.Image` and OCR APIs without adding another direct reference. Runtime compatibility depends on the target framework, Magick.NET's native support and the deployment platform; consult the Magick.NET documentation and the main [TesseractOCR README](../README.md) for OCR runtime and language-data requirements.
+This package uses Magick.NET Q8 AnyCPU for image decoding and processing. It does not depend on TesseractOCR; add the `TesseractOCR` package to pass the returned PNG to its `Pix.Image` and OCR APIs. Runtime compatibility depends on the target framework, Magick.NET's native support and the deployment platform; consult the Magick.NET documentation and the main [TesseractOCR README](../README.md) for OCR runtime and language-data requirements.
 
 ## Build and test
 

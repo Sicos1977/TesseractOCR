@@ -2,15 +2,18 @@
 
 Optional checkbox detection and hOCR integration for `TesseractOCR`. The package embeds the [wendys-llc checkbox detector](https://huggingface.co/wendys-llc/checkbox-detector) ONNX model and installs ONNX Runtime as a NuGet dependency; no model download is needed at runtime.
 
+For this Tesseract OCR example, install `TesseractOCR.CheckBoxes.Tesseract`:
+
 ```csharp
 using System.IO;
+using SkiaSharp;
 using TesseractOCR;
 using TesseractOCR.CheckBoxes;
 using TesseractOCR.Enums;
-using TesseractOCR.Pix;
+using TesseractOCR.HOCR; // GetHocrDocument()
 
 using var detector = new CheckBoxDetector(); // Reuse across pages; dispose when finished.
-using var image = Image.LoadFromFile("form.png");
+using var image = SKBitmap.Decode("form.png");
 using var engine = new Engine(".", Language.English);
 var result = engine.ProcessWithCheckBoxes(image, detector);
 foreach (var box in result.CheckBoxes)
@@ -19,7 +22,26 @@ File.WriteAllText("form.hocr", result.Hocr);
 var document = result.GetHocrDocument(); // Parse without repeating OCR.
 ```
 
-The package depends on `TesseractOCR.HOCR`. Alternatively, `engine.GetHocrDocumentWithCheckBoxes(image, out var boxes, detector)` runs the workflow and returns an `HocrDocument`. Checkbox attributes and coordinates remain available in the parsed words. The string APIs remain unchanged; parsing invalid hOCR throws `FormatException`.
+## Image types
+
+Images are passed as a SkiaSharp `SKBitmap`; `Pix` is not part of the public API. For Magick.NET Q8 images, add the optional `TesseractOCR.ImageMagick.SkiaSharp` package and convert with `ToSKBitmap()`:
+
+```csharp
+using ImageMagick;
+using TesseractOCR.CheckBoxes;
+using TesseractOCR.ImageMagick.SkiaSharp;
+
+using var detector = new CheckBoxDetector();
+using var image = new MagickImage("form.png");
+using var bitmap = image.ToSKBitmap();
+var boxes = bitmap.ReadCheckBoxes(detector);
+```
+
+SkiaSharp bitmaps carry no resolution. Set `CheckBoxOptions.Dpi` to pass it to the OCR engine; zero (the default) means unknown. `MaskCheckBoxes` returns a caller-owned `Gray8` `SKBitmap`. On Linux, add a matching `SkiaSharp.NativeAssets.*` package.
+
+**Upgrading from 1.x:** replace `TesseractOCR.Pix.Image` with `SKBitmap`, or convert an existing `Pix` using `ToSKBitmap()` from `TesseractOCR.SkiaSharp`. Bounds now use `HocrRect`; install the integration package for engine workflows. Direct static calls to `CheckBoxExtensions.ProcessWithCheckBoxes` move to `CheckBoxWorkflowExtensions`; extension-call syntax is unchanged.
+
+The detection package depends on `TesseractOCR.HOCR` and SkiaSharp, not TesseractOCR. Install `TesseractOCR.CheckBoxes.Tesseract` for this engine workflow and the other Tesseract-specific methods. Results use `HocrRect` for pixel bounds. Alternatively, `engine.GetHocrDocumentWithCheckBoxes(image, out var boxes, detector)` runs the workflow and returns an `HocrDocument`. Checkbox attributes and coordinates remain available in the parsed words. The string APIs remain unchanged; parsing invalid hOCR throws `FormatException`.
 
 ## Dependency injection
 

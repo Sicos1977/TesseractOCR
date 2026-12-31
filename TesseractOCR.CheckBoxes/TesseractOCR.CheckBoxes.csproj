@@ -7,12 +7,12 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
     <PackageId>TesseractOCR.CheckBoxes</PackageId>
-    <Version>1.0.3</Version>
+    <Version>2.0.0</Version>
     <Authors>Kees van Spelde</Authors>
         <Copyright>Copyright 2026-2027 Kees van Spelde</Copyright>
     <Description>Checkbox detection and hOCR integration for TesseractOCR using an embedded ONNX model.</Description>
     <PackageTags>Tesseract OCR checkbox detection forms ONNX hOCR</PackageTags>
-    <PackageReleaseNotes>Add dependency injection registration for a reusable singleton checkbox detector. The embedded ONNX model loads on first resolution and is reused across operations; the container disposes the detector at shutdown.</PackageReleaseNotes>
+    <PackageReleaseNotes>Breaking change: the public image type is SkiaSharp SKBitmap, bounds use HocrRect, and Tesseract engine workflows moved to TesseractOCR.CheckBoxes.Tesseract. Adds CheckBoxOptions.Dpi.</PackageReleaseNotes>
     <PackageLicenseExpression>Apache-2.0 AND AGPL-3.0-only</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/Sicos1977/TesseractOCR</PackageProjectUrl>
     <RepositoryUrl>https://github.com/Sicos1977/TesseractOCR</RepositoryUrl>
@@ -21,8 +21,9 @@
     <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\TesseractOCR\TesseractOCR.csproj" />
     <ProjectReference Include="..\TesseractOCR.HOCR\TesseractOCR.HOCR.csproj" />
+    <PackageReference Include="SkiaSharp" Version="4.159.0" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.1" />
     <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.32.0" />
     <EmbeddedResource Include="checkbox_yolo12n.onnx" />

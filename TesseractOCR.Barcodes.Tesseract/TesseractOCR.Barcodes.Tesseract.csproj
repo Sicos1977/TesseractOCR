@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>netstandard20;netstandard21</TargetFrameworks>
+    <LangVersion>13.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+    <Version>1.0.0</Version>
+    <Authors>Kees van Spelde</Authors>
+    <Description>Barcode-aware TesseractOCR workflows for SkiaSharp images.</Description>
+    <PackageReleaseNotes>Initial release: optional Tesseract workflows for barcode detection, masking and enriched hOCR using SkiaSharp images.</PackageReleaseNotes>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/Sicos1977/TesseractOCR</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/Sicos1977/TesseractOCR</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageIcon>ocr.png</PackageIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\TesseractOCR.Barcodes\TesseractOCR.Barcodes.csproj" />
+    <ProjectReference Include="..\TesseractOCR.SkiaSharp\TesseractOCR.SkiaSharp.csproj" />
+    <None Include="..\TesseractOCR\ocr.png" Pack="true" PackagePath="\" />
+  </ItemGroup>
+</Project>

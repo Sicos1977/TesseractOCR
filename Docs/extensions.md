@@ -6,7 +6,7 @@ This page documents the extension methods provided by the optional Drawing, Imag
 
 For Magick.NET Q8 images, install `TesseractOCR.ImageMagick` and import `TesseractOCR.ImageMagick`: `magickImage.ToPix()` and `pix.ToMagickImage()` convert both ways. For SKBitmap, install `TesseractOCR.SkiaSharp` and import `TesseractOCR.SkiaSharp`: `bitmap.ToPix(dpi: 300)` and `pix.ToSKBitmap()` convert both ways. Both packages target .NET Standard 2.0 and 2.1 without PDF or preprocessing dependencies.
 
-All results are independent, caller-owned disposable copies. Incoming transparency is composited on white; reverse conversion is opaque. See the [image conversion guide](image-conversions.md) for a package-selection table, examples, pixel formats, DPI and native deployment requirements. `MagickImageExtensions` moved from AdaptivePreprocessor into the ImageMagick bridge; update imports to `TesseractOCR.ImageMagick`. AdaptivePreprocessor depends on the bridge transitively.
+All results are independent, caller-owned disposable copies. Incoming transparency is composited on white; reverse conversion is opaque. See the [image conversion guide](image-conversions.md) for a package-selection table, examples, pixel formats, DPI and native deployment requirements. `MagickImageExtensions` moved from AdaptivePreprocessor into the ImageMagick bridge; update imports to `TesseractOCR.ImageMagick`. AdaptivePreprocessor does not depend on TesseractOCR or the bridge.
 
 ## Windows Bitmap extensions
 
@@ -29,7 +29,7 @@ Both methods copy pixels directly without image encoding and return independent,
 
 ## Checkbox extensions
 
-Install `TesseractOCR.CheckBoxes` to detect checked and unchecked boxes with the bundled ONNX model. Use `image.ReadCheckBoxes(detector)` for detection, or `engine.ProcessWithCheckBoxes(image, detector)` to mask checkboxes for OCR and insert their states into hOCR. Set `CheckBoxOptions.ValueFormat` to `CheckBoxValueFormat.Numeric` for `1`/`0`; the default is `true`/`false`. See the [package guide](https://github.com/Sicos1977/TesseractOCR/tree/master/TesseractOCR.CheckBoxes) for model details, licensing, options, and examples. The bundled model is treated as AGPL-3.0; the core package remains separate.
+Install `TesseractOCR.CheckBoxes` to detect checked and unchecked boxes with the bundled ONNX model. The methods accept a SkiaSharp `SKBitmap`; convert Magick.NET images with `TesseractOCR.ImageMagick.SkiaSharp`. Use `image.ReadCheckBoxes(detector)` for detection, or install `TesseractOCR.CheckBoxes.Tesseract` and use `engine.ProcessWithCheckBoxes(image, detector)` to mask checkboxes for OCR and insert their states into hOCR. Set `CheckBoxOptions.ValueFormat` to `CheckBoxValueFormat.Numeric` for `1`/`0`; the default is `true`/`false`. See the [package guide](https://github.com/Sicos1977/TesseractOCR/tree/master/TesseractOCR.CheckBoxes) for model details, licensing, options, and examples. The bundled model is treated as AGPL-3.0; the core package remains separate.
 
 ## PaddleOCR
 
@@ -37,17 +37,19 @@ Install `TesseractOCR.CheckBoxes` to detect checked and unchecked boxes with the
 
 ## hOCR parser
 
-Install `TesseractOCR.HOCR` to parse Tesseract hOCR into pages, blocks, paragraphs, lines, words and symbols. Use `page.GetHocrDocument()` on a recognized page, or `HocrParser.Parse` / `HocrParser.ParseFile` for existing hOCR. See the [package guide](https://github.com/Sicos1977/TesseractOCR/tree/master/TesseractOCR.HOCR) for the model and limitations.
+Install `TesseractOCR.HOCR` to parse Tesseract hOCR into pages, blocks, paragraphs, lines, words and symbols. Use `HocrParser.Parse` / `HocrParser.ParseFile` for existing hOCR. Install `TesseractOCR.HOCR.Tesseract` for `page.GetHocrDocument()` on a recognized Tesseract page. See the [package guide](https://github.com/Sicos1977/TesseractOCR/tree/master/TesseractOCR.HOCR) for the model and limitations.
 
-The barcode and checkbox packages depend on the parser. Their processing results retain `Hocr` as a string and offer `GetHocrDocument()` to parse it without repeating OCR. The corresponding engine methods `GetHocrDocumentWithBarcodes` and `GetHocrDocumentWithCheckBoxes` return a parsed document and detected results. PaddleOCR results also support conversion to parsed hOCR. Parsing errors are reported as exceptions.
+The barcode and checkbox packages depend on the parser. Their processing results retain `Hocr` as a string and offer `GetHocrDocument()` to parse it without repeating OCR. The corresponding engine methods `GetHocrDocumentWithBarcodes` and `GetHocrDocumentWithCheckBoxes` are provided by `TesseractOCR.Barcodes.Tesseract` and `TesseractOCR.CheckBoxes.Tesseract`, respectively. PaddleOCR results also support conversion to parsed hOCR. Parsing errors are reported as exceptions.
 
 ## Barcode extensions
 
-Install `TesseractOCR.Barcodes` and import `TesseractOCR.Barcodes`, `TesseractOCR.Pix`, and `ZXingCpp`:
+Install `TesseractOCR.Barcodes` and import `TesseractOCR.Barcodes`, `SkiaSharp`, and `ZXingCpp`. Images are SkiaSharp `SKBitmap` instances:
 
 ```powershell
 dotnet add package TesseractOCR.Barcodes
 ```
+
+On Linux, also install a compatible `SkiaSharp.NativeAssets.Linux` or `SkiaSharp.NativeAssets.Linux.NoDependencies` package matching the resolved SkiaSharp version. ZXingCpp's native assets do not include SkiaSharp's.
 
 ### ReadBarcodes
 
@@ -56,6 +58,8 @@ IReadOnlyList<BarcodeResult> barcodes = image.ReadBarcodes(
 	formats: new[] { BarcodeFormat.QRCode, BarcodeFormat.Code128, BarcodeFormat.EAN13 },
 	tryHarder: true);
 ```
+
+The barcode detection package does not depend on the Tesseract engine. Install `TesseractOCR.Barcodes.Tesseract` for engine workflows in the examples below.
 
 `ReadBarcodes` returns an empty collection when no symbols are found. `formats` is optional; when supplied, only those ZXingCpp formats are attempted. `tryHarder` asks ZXingCpp to spend more effort on difficult images. For additional decoding options, use the overload shared by all three barcode APIs:
 
@@ -75,24 +79,25 @@ The default options retain automatic rotation. Code 39/Codabar-specific options 
 
 - `Text`: the decoded value.
 - `Format`: the ZXingCpp `BarcodeFormat`.
-- `BoundingBox`: a `TesseractOCR.Rect` in pixels of the original image, with `X1`, `Y1`, `X2`, and `Y2` coordinates.
+- `BoundingBox`: a `TesseractOCR.HOCR.HocrRect` in pixels of the original image, with `X1`, `Y1`, `X2`, and `Y2` coordinates.
 
-The reader consumes pixels directly from Leptonica's in-memory Pix buffer; it does not encode or save an intermediate image. It respects Leptonica's word-aligned row stride. Eight-bit grayscale is read directly; other depths and colormapped images are converted to temporary grayscale Pix images, which are disposed after decoding. For 32-bit images, alpha is first removed against white. ZXingCpp's `BarcodeFormat` enum is used for format filters and results.
+The reader converts the `SKBitmap` pixels to an in-memory 8-bit grayscale buffer, compositing alpha against white; it does not encode or save an intermediate image. ZXingCpp's `BarcodeFormat` enum is used for format filters and results.
 
 ### MaskBarcodes
 
 ```csharp
 using var ocrImage = image.MaskBarcodes(barcodes);
-using var page = engine.Process(ocrImage);
+using var pix = ocrImage.ToPix(dpi: 300); // TesseractOCR.SkiaSharp
+using var page = engine.Process(pix);
 ```
 
-`MaskBarcodes` returns a new independent Pix image. The source image and its pixels are not modified. Barcode rectangles are clipped to image bounds and painted white; this prevents barcode bars from being mistaken for OCR characters. Indexed/colormapped input is converted to grayscale for the returned image. Resolution and image name are copied from the original.
+`MaskBarcodes` returns a new independent `SKBitmap` with the same color type. The source bitmap is not modified. Barcode rectangles are clipped to image bounds and painted white; this prevents barcode bars from being mistaken for OCR characters. The OCR workflows below use `BarcodeReadOptions.Dpi` as the resolution, because `SKBitmap` carries none.
 
 Dispose the returned image when finished. Do not dispose or mutate the source image while it is being used by another operation.
 
 ### ProcessWithBarcodes and GetHOcrWithBarcodes
 
-The end-to-end workflow reads the unmodified source first, masks the detected regions, runs Tesseract on the masked copy, obtains XHTML hOCR, and injects each decoded barcode as an `ocr_carea` / `ocr_par` / `ocr_line` / `ocrx_word` hierarchy:
+Install `TesseractOCR.Barcodes.Tesseract` for the end-to-end workflow. It reads the unmodified source first, masks the detected regions, runs Tesseract on the masked copy, obtains XHTML hOCR, and injects each decoded barcode as an `ocr_carea` / `ocr_par` / `ocr_line` / `ocrx_word` hierarchy:
 
 ```csharp
 BarcodeProcessingResult result = engine.ProcessWithBarcodes(
@@ -149,13 +154,13 @@ using System.IO;
 using TesseractOCR;
 using TesseractOCR.Barcodes;
 using TesseractOCR.Enums;
-using TesseractOCR.Pix;
+using SkiaSharp;
 using TesseractOCR.Pdf.SkiaSharp;
 using ZXingCpp;
 
 var dataPath = Path.Combine(AppContext.BaseDirectory, "tessdata");
 var originalBytes = File.ReadAllBytes("invoice.png");
-using var image = Image.LoadFromMemory(originalBytes);
+using var image = SKBitmap.Decode(originalBytes);
 using var engine = new Engine(dataPath, Language.English);
 var processed = engine.ProcessWithBarcodes(image,
 	formats: new[] { BarcodeFormat.QRCode, BarcodeFormat.Code128 },

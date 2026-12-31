@@ -7,11 +7,11 @@
     <IsAotCompatible>true</IsAotCompatible>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
     <PackageId>TesseractOCR.PaddleOCR</PackageId>
-    <Version>1.0.1</Version>
+    <Version>2.0.0</Version>
     <Authors>Kees van Spelde;BobLd;RapidOCR contributors</Authors>
     <Description>PaddleOCR ONNX text detection and recognition based on RapidOcrNet.</Description>
     <PackageTags>Tesseract OCR PaddleOCR RapidOCR ONNX handwriting text recognition hOCR</PackageTags>
-    <PackageReleaseNotes>Initial release: adds PaddleOCR text detection and recognition based on RapidOcrNet, with PP-OCRv5 Latin as the default and bundled PP-OCRv6 tiny, small and medium models. Includes word boxes, hOCR conversion, optional Tesseract result integration and singleton dependency injection. Replaces the English and Latin handwriting projects; their APIs are not source-compatible. Targets .NET 10.</PackageReleaseNotes>
+    <PackageReleaseNotes>Breaking change: uses TesseractOCR.HOCR 2.0, whose bounding boxes are HocrRect. PaddleOCR no longer transitively depends on TesseractOCR. Initial release: adds PaddleOCR text detection and recognition based on RapidOcrNet, with PP-OCRv5 Latin as the default and bundled PP-OCRv6 tiny, small and medium models. Includes word boxes, hOCR conversion, optional Tesseract result integration and singleton dependency injection. Replaces the English and Latin handwriting projects; their APIs are not source-compatible. Targets .NET 10.</PackageReleaseNotes>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/Sicos1977/TesseractOCR</PackageProjectUrl>
     <RepositoryUrl>https://github.com/Sicos1977/TesseractOCR</RepositoryUrl>

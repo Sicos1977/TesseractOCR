@@ -22,7 +22,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Extensions.Logging;
-using TesseractOCR.Pix;
+using SkiaSharp;
+using TesseractOCR.HOCR;
 using BarcodeFormat = ZXingCpp.BarcodeFormat;
 using BarcodeFormats = ZXingCpp.BarcodeFormats;
 using BarcodeReader = ZXingCpp.BarcodeReader;
@@ -33,7 +34,7 @@ using TextMode = ZXingCpp.TextMode;
 namespace TesseractOCR.Barcodes;
 
 /// <summary>
-///     Barcode reading and masking extensions for Leptonica images.
+///     Barcode reading and masking extensions for SkiaSharp bitmaps.
 /// </summary>
 public static class BarcodeExtensions
 {
@@ -48,7 +49,7 @@ public static class BarcodeExtensions
     /// <returns>The decoded barcodes and their estimated bounds.</returns>
     /// <remarks>ZXingCpp rotation retries may return bounds in rotated coordinates; see the package README.</remarks>
     /// <exception cref="ArgumentNullException">The <paramref name="image"/> parameter is null.</exception>
-    public static IReadOnlyList<BarcodeResult> ReadBarcodes(this Image image, IEnumerable<BarcodeFormat>? formats = null, bool tryHarder = false, ILogger? logger = null)
+    public static IReadOnlyList<BarcodeResult> ReadBarcodes(this SKBitmap image, IEnumerable<BarcodeFormat>? formats = null, bool tryHarder = false, ILogger? logger = null)
     {
         return image.ReadBarcodes(new BarcodeReadOptions { TryHarder = tryHarder }, formats, logger);
     }
@@ -64,16 +65,15 @@ public static class BarcodeExtensions
     /// <returns>The decoded barcodes and their estimated bounds.</returns>
     /// <exception cref="ArgumentNullException">The image or options parameter is null.</exception>
     /// <remarks>ZXingCpp rotation retries may return bounds in rotated coordinates. Pure symbols have no bounds; see the package README.</remarks>
-    public static IReadOnlyList<BarcodeResult> ReadBarcodes<TOptions>(this Image image, TOptions options, IEnumerable<BarcodeFormat>? formats, ILogger? logger = null) where TOptions : BarcodeReadOptions
+    public static IReadOnlyList<BarcodeResult> ReadBarcodes<TOptions>(this SKBitmap image, TOptions options, IEnumerable<BarcodeFormat>? formats, ILogger? logger = null) where TOptions : BarcodeReadOptions
     {
         return ReadBarcodesCore(image, options, formats, logger, null);
     }
 
     /// <summary>Decodes using an optional caller-owned reader.</summary>
-    internal static IReadOnlyList<BarcodeResult> ReadBarcodesCore(Image image, BarcodeReadOptions options, IEnumerable<BarcodeFormat>? formats, ILogger? logger, BarcodeReader? sharedReader)
+    internal static IReadOnlyList<BarcodeResult> ReadBarcodesCore(SKBitmap image, BarcodeReadOptions options, IEnumerable<BarcodeFormat>? formats, ILogger? logger, BarcodeReader? sharedReader)
     {
-        if (image == null)
-            throw new ArgumentNullException(nameof(image));
+        BitmapLuminanceSource.Validate(image);
 
         if (options == null)
             throw new ArgumentNullException(nameof(options));
@@ -82,7 +82,7 @@ public static class BarcodeExtensions
 
         try
         {
-            var luminanceSource = new PixLuminanceSource(image);
+            var luminanceSource = new BitmapLuminanceSource(image);
             using var ownedReader = sharedReader == null ? CreateReader(options, formats) : null;
             var reader = sharedReader ?? ownedReader!;
             var decoded = reader.Read(luminanceSource.Matrix,
@@ -106,7 +106,7 @@ public static class BarcodeExtensions
                     if (!string.IsNullOrEmpty(result.Text))
                         results.Add(new BarcodeResult(result.Text,
                             result.Format,
-                            options.PureBarcode ? Rect.Empty : GetBounds(result.Position, luminanceSource)));
+                            options.PureBarcode ? HocrRect.Empty : GetBounds(result.Position, luminanceSource)));
                 }
             }
             finally
@@ -156,10 +156,9 @@ public static class BarcodeExtensions
     /// <summary>
     ///     Returns an independent image copy with each barcode region painted white.
     /// </summary>
-    public static Image MaskBarcodes(this Image image, IEnumerable<BarcodeResult> barcodes)
+    public static SKBitmap MaskBarcodes(this SKBitmap image, IEnumerable<BarcodeResult> barcodes)
     {
-        if (image == null)
-            throw new ArgumentNullException(nameof(image));
+        BitmapLuminanceSource.Validate(image);
         if (barcodes == null)
             throw new ArgumentNullException(nameof(barcodes));
 
@@ -167,33 +166,19 @@ public static class BarcodeExtensions
             .Where(region => region is { Width: > 0, Height: > 0 })
             .ToArray();
 
-        Image? converted = null;
-        var source = image;
-        if (source.Colormap != null)
-        {
-            converted = source.ConvertToGray();
-            source = converted;
-        }
+        var copy = image.Copy() ?? throw new InvalidOperationException("SkiaSharp could not copy the bitmap.");
 
-        Image? copy = null;
         try
         {
-            copy = Image.Create(source.Width, source.Height, source.Depth);
-            copy.XRes = image.XRes;
-            copy.YRes = image.YRes;
-            copy.ImageName = image.ImageName;
-            CopyPixels(source, copy);
             foreach (var region in regions)
                 PaintWhite(copy, region);
 
-            var result = copy;
-            copy = null;
-            return result;
+            return copy;
         }
-        finally
+        catch
         {
-            copy?.Dispose();
-            converted?.Dispose();
+            copy.Dispose();
+            throw;
         }
     }
     #endregion
@@ -204,12 +189,12 @@ public static class BarcodeExtensions
     /// </summary>
     /// <param name="position">The ZXingCpp barcode position used to calculate the bounds.</param>
     /// <param name="source">The luminance source used to refine the vertical bounds.</param>
-    /// <returns>The rectangle enclosing the points, or <see cref="Rect.Empty"/> if no points are specified.</returns>
-    private static Rect GetBounds(Position position, PixLuminanceSource source)
+    /// <returns>The rectangle enclosing the points, or <see cref="HocrRect.Empty"/> if no points are specified.</returns>
+    private static HocrRect GetBounds(Position position, BitmapLuminanceSource source)
     {
         var points = new[] { position.TopLeft, position.TopRight, position.BottomRight, position.BottomLeft };
         if (points.All(point => point.X == 0 && point.Y == 0))
-            return Rect.Empty;
+            return HocrRect.Empty;
 
         var minX = points.Min(point => point.X);
         var minY = points.Min(point => point.Y);
@@ -225,11 +210,11 @@ public static class BarcodeExtensions
                 x2,
                 (int)Math.Round(((double)minY + maxY) / 2),
                 out var barcodeY1,
-                out var barcodeY2)) return Rect.FromCoords(x1, y1, x2, y2);
+                out var barcodeY2)) return HocrRect.FromCoords(x1, y1, x2, y2);
         y1 = barcodeY1;
         y2 = barcodeY2;
 
-        return Rect.FromCoords(x1, y1, x2, y2);
+        return HocrRect.FromCoords(x1, y1, x2, y2);
     }
     #endregion
 
@@ -244,7 +229,7 @@ public static class BarcodeExtensions
     /// <param name="y1">Receives the inclusive top edge of the vertical bounds, or 0 if no bounds are found.</param>
     /// <param name="y2">Receives the exclusive bottom edge of the vertical bounds, or 0 if no bounds are found.</param>
     /// <returns>true if vertical bounds are found; otherwise, false.</returns>
-    private static bool TryGetVerticalBounds(PixLuminanceSource source, int x1, int x2, int centerY, out int y1, out int y2)
+    private static bool TryGetVerticalBounds(BitmapLuminanceSource source, int x1, int x2, int centerY, out int y1, out int y2)
     {
         x1 = Math.Max(0, x1);
         x2 = Math.Min(source.Width, x2);
@@ -301,76 +286,21 @@ public static class BarcodeExtensions
     }
     #endregion
 
-    #region CopyPixels
-    /// <summary>
-    ///     Copies the pixel data from one image to another.
-    /// </summary>
-    /// <param name="source">The source image.</param>
-    /// <param name="destination">The destination image.</param>
-    private static unsafe void CopyPixels(Image source, Image destination)
-    {
-        var sourceData = source.GetData();
-        var destinationData = destination.GetData();
-        var bytesPerLine = checked(sourceData.WordsPerLine * sizeof(uint));
-        for (var y = 0; y < source.Height; y++)
-        {
-            var sourceLine = (byte*)sourceData.PixData + y * bytesPerLine;
-            var destinationLine = (byte*)destinationData.PixData + y * bytesPerLine;
-            Buffer.MemoryCopy(sourceLine, destinationLine, bytesPerLine, bytesPerLine);
-        }
-    }
-    #endregion
-
     #region PaintWhite
     /// <summary>
     ///     Sets the pixels in the specified image region to white.
     /// </summary>
     /// <param name="image">The image to modify.</param>
     /// <param name="region">The rectangular region to set to white, clipped to the image bounds.</param>
-    /// <exception cref="NotSupportedException">The image has a bit depth other than 1, 2, 4, 8, 16, or 32.</exception>
-    private static unsafe void PaintWhite(Image image, Rect region)
+    private static void PaintWhite(SKBitmap image, HocrRect region)
     {
         var x1 = Math.Max(0, region.X1);
         var y1 = Math.Max(0, region.Y1);
         var x2 = (int)Math.Min(image.Width, Math.Max(region.X1, (long)region.X1 + region.Width));
         var y2 = (int)Math.Min(image.Height, Math.Max(region.Y1, (long)region.Y1 + region.Height));
-        if (x1 >= x2 || y1 >= y2)
-            return;
 
-        var data = image.GetData();
-        var pixels = (uint*)data.PixData;
-        var wordsPerLine = data.WordsPerLine;
-        for (var y = y1; y < y2; y++)
-        {
-            var rowOffset = y * wordsPerLine * sizeof(uint);
-            for (var x = x1; x < x2; x++)
-            {
-                var index = rowOffset + x;
-                switch (image.Depth)
-                {
-                    case 1:
-                        Data.SetDataBit(pixels, y * wordsPerLine * 32 + x, 0);
-                        break;
-                    case 2:
-                        Data.SetDataDIBit(pixels, y * wordsPerLine * 16 + x, 3);
-                        break;
-                    case 4:
-                        Data.SetDataQBit(pixels, y * wordsPerLine * 8 + x, 15);
-                        break;
-                    case 8:
-                        Data.SetDataByte(pixels, index, 255);
-                        break;
-                    case 16:
-                        Data.SetDataTwoByte(pixels, y * wordsPerLine * 2 + x, 65535);
-                        break;
-                    case 32:
-                        Data.SetDataFourByte(pixels, y * wordsPerLine + x, 0xffffffff);
-                        break;
-                    default:
-                        throw new NotSupportedException($"The {image.Depth}-bit image depth cannot be masked.");
-                }
-            }
-        }
+        if (x1 < x2 && y1 < y2)
+            image.Erase(SKColors.White, new SKRectI(x1, y1, x2, y2));
     }
     #endregion
 }

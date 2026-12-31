@@ -52,9 +52,5 @@ Applications must satisfy the runtime requirements of the resolved dependencies.
 `MagickImageExtensions` has moved out of `TesseractOCR.AdaptivePreprocessor`.
 Import **`TesseractOCR.ImageMagick`** for `ToPix()` and `ToMagickImage()`;
 update fully qualified/static references to the new namespace as well.
-AdaptivePreprocessor depends on this package transitively, so its users do not
-need to install it separately. `ProcessToPix()` behavior is unchanged.
-
-Publish TesseractOCR and this package before publishing the updated
-AdaptivePreprocessor package. Project references in this repository become
-NuGet dependencies when packed.
+AdaptivePreprocessor no longer depends on this package and `ProcessToPix()` was
+removed. Install this package and call `ToPix()` on the processed image.

@@ -20,18 +20,26 @@
 
 using System.Collections.Generic;
 using Microsoft.Extensions.Logging;
-using TesseractOCR.Pix;
+using SkiaSharp;
 using BarcodeFormat = ZXingCpp.BarcodeFormat;
 
 namespace TesseractOCR.Barcodes;
 
-/// <summary>Reads barcodes from caller-owned images.</summary>
-/// <remarks>Calls are thread-safe, but callers must not mutate or dispose an image, options, or format collection during a call.</remarks>
+/// <summary>
+///     Reads barcodes from caller-owned images.
+/// </summary>
+/// <remarks>
+///     Calls are thread-safe, but callers must not mutate or dispose an image, options, or format collection during a call.
+/// </remarks>
 public interface IBarcodeReader
 {
-    /// <summary>Decodes an image using the default options and an optional format filter.</summary>
-    IReadOnlyList<BarcodeResult> ReadBarcodes(Image image, IEnumerable<BarcodeFormat>? formats = null, bool tryHarder = false, ILogger? logger = null);
+    /// <summary>
+    ///     Decodes an image using the default options and an optional format filter.
+    /// </summary>
+    IReadOnlyList<BarcodeResult> ReadBarcodes(SKBitmap image, IEnumerable<BarcodeFormat>? formats = null, bool tryHarder = false, ILogger? logger = null);
 
-    /// <summary>Decodes an image using the specified options and optional format filter.</summary>
-    IReadOnlyList<BarcodeResult> ReadBarcodes<TOptions>(Image image, TOptions options, IEnumerable<BarcodeFormat>? formats, ILogger? logger = null) where TOptions : BarcodeReadOptions;
+    /// <summary>
+    ///     Decodes an image using the specified options and optional format filter.
+    /// </summary>
+    IReadOnlyList<BarcodeResult> ReadBarcodes<TOptions>(SKBitmap image, TOptions options, IEnumerable<BarcodeFormat>? formats, ILogger? logger = null) where TOptions : BarcodeReadOptions;
 }

@@ -14,6 +14,7 @@
     <PackageReference Include="MSTest.TestFramework" Version="4.5.3" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
     <ProjectReference Include="..\TesseractOCR.Barcodes\TesseractOCR.Barcodes.csproj" />
+    <ProjectReference Include="..\TesseractOCR.Barcodes.Tesseract\TesseractOCR.Barcodes.Tesseract.csproj" />
     <None Include="Data\2d_matrix.jpg" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\TesseractOCR.Tests\tessdata\eng.traineddata" Link="tessdata\eng.traineddata" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

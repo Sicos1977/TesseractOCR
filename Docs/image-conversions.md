@@ -11,7 +11,7 @@ stays independent of all three image backends.
 | Work with System.Drawing.Bitmap on Windows | `TesseractOCR.Drawing` | `TesseractOCR.Drawing` | `bitmap.ToPix()`, `pix.ToBitmap()` |
 | Work with Magick.NET Q8 images | `TesseractOCR.ImageMagick` | `TesseractOCR.ImageMagick` | `magickImage.ToPix()`, `pix.ToMagickImage()` |
 | Work with SkiaSharp SKBitmap | `TesseractOCR.SkiaSharp` | `TesseractOCR.SkiaSharp` | `bitmap.ToPix(dpi: 300)`, `pix.ToSKBitmap()` |
-| Automatically clean up a document for OCR | `TesseractOCR.AdaptivePreprocessor` | `TesseractOCR.AdaptivePreprocessor` | `Process`, `ProcessToPix`; includes the ImageMagick bridge transitively |
+| Automatically clean up a document for OCR | `TesseractOCR.AdaptivePreprocessor` | `TesseractOCR.AdaptivePreprocessor` | `Process`; does not depend on TesseractOCR |
 | Recognize PDF input | `TesseractOCR.Pdf.SkiaSharp` or `TesseractOCR.Pdf.ImageMagick` | The chosen PDF package's namespace | `ProcessPdf`, `ProcessPdfAsync` |
 
 Install only the optional packages needed. Each bridge brings the core and its
@@ -45,9 +45,9 @@ when both Pix axes are positive; otherwise density is undefined.
 
 `MagickImageExtensions` moved from `TesseractOCR.AdaptivePreprocessor` to
 **`TesseractOCR.ImageMagick`**. Update the import and any static/fully qualified
-references to that class. AdaptivePreprocessor now depends on the bridge, so
-no extra installation is needed for its users. `ProcessToPix` continues to use
-the same conversion behavior, including optional binary output. See the
+references to that class. AdaptivePreprocessor no longer depends on the bridge
+and `ProcessToPix` was removed; install this package and call `ToPix()` on the
+processed image. See the
 [preprocessing guide](adaptive-preprocessor.md) for cleanup and OCR examples.
 
 ## SkiaSharp

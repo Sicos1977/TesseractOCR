@@ -42,7 +42,7 @@ public abstract class HocrElement
     /// <summary>
     ///     The position in image pixels, or null when the element has no bounding box.
     /// </summary>
-    public Rect? BoundingBox { get; internal set; }
+    public HocrRect? BoundingBox { get; internal set; }
 
     /// <summary>
     ///     All properties of the title attribute, by name.

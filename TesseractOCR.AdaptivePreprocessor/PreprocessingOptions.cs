@@ -19,6 +19,8 @@
 // limitations under the License.
 //
 
+using ImageMagick;
+
 namespace TesseractOCR.AdaptivePreprocessor;
 
 /// <summary>
@@ -36,7 +38,7 @@ public sealed class PreprocessingOptions
     ///     For the same physical zone on a resampled scan, scale X, Y, width and height by new DPI / original DPI.
     ///     Output and OCR coordinates are relative to the processed crop, not the original page.
     /// </remarks>
-    public Rect? RegionOfInterest { get; set; }
+    public IMagickGeometry? RegionOfInterest { get; set; }
 
     /// <summary>
     ///     Gets or sets whether to run preprocessing even when the input passes the conservative ready-for-OCR check.

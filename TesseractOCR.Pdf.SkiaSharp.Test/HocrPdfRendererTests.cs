@@ -44,7 +44,7 @@ public sealed class HocrPdfRendererTests
     public unsafe void ProcessWithBarcodesCreatesColorSearchablePdfWithOcrAndDecodedBarcodeText()
     {
         var originalBytes = CreateInvoiceImage();
-        using var image = Image.LoadFromMemory(originalBytes);
+        using var image = SKBitmap.Decode(originalBytes);
         using var engine = new Engine(System.IO.Path.Combine(System.AppContext.BaseDirectory, "tessdata"), Language.English);
         var processed = engine.ProcessWithBarcodes(image, new[] { BarcodeFormat.Code128 }, tryHarder: true);
 

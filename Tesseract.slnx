@@ -34,11 +34,14 @@
     <File Path="_Powershell scripts_/Publish-Packages.ps1" />
   </Folder>
   <Project Path="TesseractOCR.AdaptivePreprocessor.Tests/TesseractOCR.AdaptivePreprocessor.Tests.csproj" />
+  <Project Path="TesseractOCR.Barcodes.Tesseract/TesseractOCR.Barcodes.Tesseract.csproj" />
   <Project Path="TesseractOCR.Barcodes.Tests/TesseractOCR.Barcodes.Tests.csproj" />
   <Project Path="TesseractOCR.Barcodes/TesseractOCR.Barcodes.csproj" />
+  <Project Path="TesseractOCR.CheckBoxes.Tesseract/TesseractOCR.CheckBoxes.Tesseract.csproj" />
   <Project Path="TesseractOCR.CheckBoxes.Tests/TesseractOCR.CheckBoxes.Tests.csproj" />
   <Project Path="TesseractOCR.CheckBoxes/TesseractOCR.CheckBoxes.csproj" />
   <Project Path="TesseractOCR.Drawing/TesseractOCR.Drawing.csproj" />
+  <Project Path="TesseractOCR.HOCR.Tesseract/TesseractOCR.HOCR.Tesseract.csproj" />
   <Project Path="TesseractOCR.HOCR.Tests/TesseractOCR.HOCR.Tests.csproj" />
   <Project Path="TesseractOCR.HOCR/TesseractOCR.HOCR.csproj" />
   <Project Path="TesseractOCR.ImageMagick.SkiaSharp/TesseractOCR.ImageMagick.SkiaSharp.csproj" />

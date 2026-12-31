@@ -42,7 +42,7 @@ public sealed class HocrRow
     /// <summary>
     ///     The area covering all lines.
     /// </summary>
-    public Rect BoundingBox => Rect.FromCoords(Lines.Min(line => line.BoundingBox!.Value.X1), Lines.Min(line => line.BoundingBox!.Value.Y1),
+    public HocrRect BoundingBox => HocrRect.FromCoords(Lines.Min(line => line.BoundingBox!.Value.X1), Lines.Min(line => line.BoundingBox!.Value.Y1),
         Lines.Max(line => line.BoundingBox!.Value.X2), Lines.Max(line => line.BoundingBox!.Value.Y2));
 
     /// <summary>

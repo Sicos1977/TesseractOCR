@@ -78,7 +78,7 @@ public sealed class HocrPage : HocrElement
     ///     Returns the words whose center lies inside a zone, in reading order.
     /// </summary>
     /// <param name="zone">The zone in image pixels.</param>
-    public IReadOnlyList<HocrWord> FindWords(Rect zone)
+    public IReadOnlyList<HocrWord> FindWords(HocrRect zone)
     {
         return
         [

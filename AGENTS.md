@@ -40,6 +40,16 @@
   #endregion
   ```
 
+## Uniform hOCR output
+
+hOCR (`TesseractOCR.HOCR`) is the single, uniform way to return everything recognized in an image (text, barcodes, checkboxes and any future feature), with locations in image pixels. When adding a new recognition feature:
+
+- Return results that can be read as a `HocrDocument`: implement `IHocrProcessingResult` (existing hOCR) or `IHocrRecognitionResult` (another OCR engine).
+- Add words to existing hOCR with `HocrInjector`; do not write separate hOCR XML logic.
+- For a new kind of information, add a `HocrWordKind` value, mark the word with a `data-...` attribute and map that attribute in `HocrWord.Kind`. Add a test and update the HOCR README.
+- `TesseractOCR.HOCR` must remain independent of the Tesseract engine, feature packages and their third-party libraries. Use `HocrRect` for image-pixel bounds.
+- Keep Tesseract-specific extension methods in the appropriate optional `.Tesseract` integration package; standalone recognition packages must not transitively pull in the Tesseract engine.
+
 ## Runtime package updates
 
 - Whenever bundled native runtime packages or binaries are updated, update the corresponding version numbers and platform details consistently everywhere they appear, including the root README, project documentation, package descriptions, API/source references, and version-sensitive tests. Search the repository for stale version references before finishing.

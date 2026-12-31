@@ -8,10 +8,15 @@
     <Nullable>enable</Nullable>
     <PackageId>TesseractOCR.AdaptivePreprocessor</PackageId>
     <RootNamespace>TesseractOCR.AdaptivePreprocessor</RootNamespace>
-    <Version>1.1.0</Version>
+    <Version>2.0.0</Version>
     <Description>Optional image preprocessing for OCR pipelines with Magick.NET.</Description>
     <PackageTags>Tesseract OCR image preprocessing deskew ImageMagick Magick.NET</PackageTags>
-    <PackageReleaseNotes>Image analysis and cleanup:
+    <PackageReleaseNotes>Breaking changes:
+- The package no longer depends on TesseractOCR or TesseractOCR.ImageMagick.
+- Removed ProcessToPix. Use Process and convert the result with a bridge package.
+- PreprocessingOptions.RegionOfInterest is now a Magick.NET geometry instead of TesseractOCR.Rect.
+
+Image analysis and cleanup:
 - Added a conservative readiness check that skips processing for certain clean black-and-white pages. Use ForceProcessing to override it and ProcessingSkipped to inspect the result.
 - Added optional problem-based grayscale cleanup that assesses shadow removal and contrast stretching separately and reports cleanup decisions and measurements.
 - Added safeguards that reject cleanup candidates that turn dark pixels nearly white and report rejected or reverted operations.
@@ -31,8 +36,7 @@ These checks are heuristic and do not guarantee improved OCR. Retain the origina
 
   <ItemGroup>
     <None Include="README.md" Pack="true" PackagePath="\" />
-    <ProjectReference Include="..\TesseractOCR\TesseractOCR.csproj" />
-    <ProjectReference Include="..\TesseractOCR.ImageMagick\TesseractOCR.ImageMagick.csproj" />
+    <PackageReference Include="Magick.NET-Q8-AnyCPU" Version="15.1.2" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.1" />
     <None Include="..\TesseractOCR\ocr.png" Pack="true" PackagePath="\" />

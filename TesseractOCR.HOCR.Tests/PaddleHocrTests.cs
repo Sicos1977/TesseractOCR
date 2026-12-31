@@ -35,6 +35,15 @@ namespace TesseractOCR.HOCR.Tests;
 [TestClass]
 public sealed class PaddleHocrTests
 {
+    #region IndependentAssembly
+    /// <summary>Ensures PaddleOCR does not directly reference Tesseract.</summary>
+    [TestMethod]
+    public void IndependentAssembly()
+    {
+        Assert.IsFalse(typeof(OcrResult).Assembly.GetReferencedAssemblies().Any(assembly => assembly.Name == "TesseractOCR"));
+    }
+    #endregion
+
     #region ReadOnlyCharacterCollections
     /// <summary>Accepts read-only collections without requiring arrays.</summary>
     [TestMethod]

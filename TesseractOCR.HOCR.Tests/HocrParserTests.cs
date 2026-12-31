@@ -32,6 +32,39 @@ namespace TesseractOCR.HOCR.Tests;
 [TestClass]
 public sealed class HocrParserTests
 {
+    #region IndependentBounds
+    /// <summary>Checks the shared bounds and optional Tesseract conversions.</summary>
+    [TestMethod]
+    public void IndependentBounds()
+    {
+        var source = new TesseractOCR.Rect(10, 20, 30, 40);
+        var bounds = source.ToHocrRect();
+        Assert.AreEqual(HocrRect.FromCoords(10, 20, 40, 60), bounds);
+        Assert.AreEqual(source, bounds.ToTesseractRect());
+        Assert.AreEqual(HocrRect.Empty, new HocrRect());
+        Assert.IsFalse(typeof(HocrDocument).Assembly.GetReferencedAssemblies().Any(assembly => assembly.Name == "TesseractOCR"));
+    }
+    #endregion
+
+    #region InjectedWordsHaveKind
+    /// <summary>Verifies that injected barcodes and checkboxes can be distinguished from text.</summary>
+    [TestMethod]
+    public void InjectedWordsHaveKind()
+    {
+        const string hocr = "<html><body><div class='ocr_page' title='bbox 0 0 100 100'><div class='ocr_carea'><p class='ocr_par'>" +
+                            "<span class='ocr_line'><span class='ocrx_word' title='bbox 1 1 5 5'>text</span></span></p></div></div></body></html>";
+
+        var result = HocrInjector.Inject(hocr, "bc", [new HocrInjectionWord("123", 10, 10, 20, 20, 100,
+            new System.Collections.Generic.Dictionary<string, string> { ["data-barcode-format"] = "QRCode" })]);
+        result = HocrInjector.Inject(result, "cb", [new HocrInjectionWord("true", 30, 30, 40, 40, 90,
+            new System.Collections.Generic.Dictionary<string, string> { ["data-checkbox-checked"] = "true" })]);
+
+        var kinds = HocrParser.Parse(result).Words.Select(word => word.Kind).ToArray();
+
+        CollectionAssert.AreEqual(new[] { HocrWordKind.Text, HocrWordKind.Barcode, HocrWordKind.CheckBox }, kinds);
+    }
+    #endregion
+
     #region Parse
     /// <summary>Compares the parsed result with the plain text of Tesseract for every hOCR variant.</summary>
     [TestMethod]
@@ -165,7 +198,8 @@ public sealed class HocrParserTests
         Assert.AreEqual(HocrTextDirection.RightToLeft, line.Words[1].Direction);
         Assert.AreEqual("true", line.Words[1].Attributes["data-handwriting"]);
         Assert.AreEqual(7.2f, word.GetPointBoundingBox(300)!.Width, 0.001f);
-        Assert.AreSame(word, page.FindWords(new Rect(0, 0, 45, 40)).Single());
+        Assert.AreSame(word, page.FindWords(new HocrRect(0, 0, 45, 40)).Single());
+        Assert.AreSame(word, page.FindWords(new TesseractOCR.Rect(0, 0, 45, 40)).Single());
     }
 
     /// <summary>Tests that columns at the same height form one row.</summary>

@@ -39,10 +39,14 @@ public sealed class EnginePool : IDisposable
     ///     Pool used to reuse <see cref="Engine"/> instances.
     /// </summary>
     private readonly ObjectPool<Engine> _pool;
+
+    /// <summary>
+    ///     The logger used to record engine pool operations.
+    /// </summary>
     private readonly ILogger _logger;
 
     /// <summary>
-    /// Indicates whether the object has been disposed.
+    ///     Indicates whether the object has been disposed.
     /// </summary>
     private bool _disposed;
     #endregion
@@ -206,6 +210,10 @@ public sealed class EnginePool : IDisposable
         ///     The engine mode associated with this instance.
         /// </summary>
         private readonly EngineMode _engineMode;
+
+        /// <summary>
+        ///     Logger used by the class for diagnostic messages.
+        /// </summary>
         private readonly ILogger _logger;
         #endregion
 

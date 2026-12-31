@@ -12,6 +12,7 @@
     <PackageReference Include="MSTest.TestFramework" Version="4.5.3" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
     <ProjectReference Include="..\TesseractOCR.HOCR\TesseractOCR.HOCR.csproj" />
+    <ProjectReference Include="..\TesseractOCR.HOCR.Tesseract\TesseractOCR.HOCR.Tesseract.csproj" />
     <ProjectReference Include="..\TesseractOCR.PaddleOCR\TesseractOCR.PaddleOCR.csproj" />
     <ProjectReference Include="..\TesseractOCR.ImageMagick.SkiaSharp\TesseractOCR.ImageMagick.SkiaSharp.csproj" />
     <None Include="..\TesseractOCR.Tests\tessdata\eng.traineddata" Link="tessdata\eng.traineddata" CopyToOutputDirectory="PreserveNewest" />

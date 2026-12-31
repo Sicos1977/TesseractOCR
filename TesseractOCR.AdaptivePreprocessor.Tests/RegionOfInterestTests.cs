@@ -48,7 +48,7 @@ public sealed class RegionOfInterestTests
         var originalBytes = bytes.ToArray();
         var options = new PreprocessingOptions
         {
-            RegionOfInterest = new Rect(60, 50, 24, 12),
+            RegionOfInterest = new MagickGeometry(60, 50, 24, 12),
             TargetResolution = OcrResolution.Dpi300,
             BorderPaddingPixels = 0,
             OutputBinary = binary
@@ -57,7 +57,11 @@ public sealed class RegionOfInterestTests
         var (imageBytes, result) = processor.Process(bytes, options);
         using var stream = new MemoryStream(bytes);
         var (asyncBytes, asyncResult) = await processor.ProcessAsync(stream, options);
-        using var pix = processor.ProcessToPix(bytes, options);
+        using var decoded = new MagickImage(bytes);
+        var (processed, _) = processor.Process(decoded, options, cloneInput: true);
+        using var processedImage = processed;
+        using var grayPix = processedImage.ToPix();
+        using var pix = binary ? grayPix.Binarize(128) : grayPix.Clone();
         using var png = new MagickImage(imageBytes);
         using var asyncPng = new MagickImage(asyncBytes);
         using var direct = pix.ToMagickImage();
@@ -98,7 +102,7 @@ public sealed class RegionOfInterestTests
         var processor = new DocumentPreprocessor();
         var (baselineBytes, baseline) = processor.Process(bytes, UnscaledOptions());
         var options = UnscaledOptions();
-        options.RegionOfInterest = new Rect(0, 0, 80, 60);
+        options.RegionOfInterest = new MagickGeometry(0, 0, 80, 60);
         var (imageBytes, result) = processor.Process(bytes, options);
         Assert.Equal(baseline.OutputWidth, result.OutputWidth);
         Assert.Equal(baseline.OutputHeight, result.OutputHeight);
@@ -123,12 +127,11 @@ public sealed class RegionOfInterestTests
         using var source = new MagickImage(MagickColors.Black, 100, 80);
         new Drawables().FillColor(MagickColors.White).Rectangle(99, 79, 99, 79).Draw(source);
         var options = UnscaledOptions();
-        options.RegionOfInterest = new Rect(99, 79, 1, 1);
-        using var output = new DocumentPreprocessor().ProcessToPix(source.ToByteArray(MagickFormat.Png), options);
-        Assert.Equal(1, output.Width);
-        Assert.Equal(1, output.Height);
-        using var magick = output.ToMagickImage();
-        AssertWhite(magick);
+        options.RegionOfInterest = new MagickGeometry(99, 79, 1, 1);
+        var (output, _) = new DocumentPreprocessor().Process(source, options);
+        Assert.Equal(1u, output.Width);
+        Assert.Equal(1u, output.Height);
+        AssertWhite(output);
     }
     #endregion
 
@@ -141,8 +144,6 @@ public sealed class RegionOfInterestTests
     [InlineData(0, -1, 10, 10)]
     [InlineData(0, 0, 0, 10)]
     [InlineData(0, 0, 10, 0)]
-    [InlineData(0, 0, -1, 10)]
-    [InlineData(0, 0, 10, -1)]
     [InlineData(100, 0, 1, 1)]
     [InlineData(0, 80, 1, 1)]
     [InlineData(90, 0, 11, 10)]
@@ -154,12 +155,12 @@ public sealed class RegionOfInterestTests
         using var source = new MagickImage(MagickColors.White, 100, 80);
         var bytes = source.ToByteArray(MagickFormat.Png);
         var options = UnscaledOptions();
-        options.RegionOfInterest = new Rect(x, y, width, height);
+        options.RegionOfInterest = new MagickGeometry(x, y, (uint)width, (uint)height);
         var processor = new DocumentPreprocessor();
         var pngException = Assert.Throws<ArgumentOutOfRangeException>(() => processor.Process(bytes, options));
-        var pixException = Assert.Throws<ArgumentOutOfRangeException>(() => processor.ProcessToPix(bytes, options));
+        var imageException = Assert.Throws<ArgumentOutOfRangeException>(() => processor.Process(source, options, cloneInput: true));
         Assert.Equal(nameof(PreprocessingOptions.RegionOfInterest), pngException.ParamName);
-        Assert.Equal(nameof(PreprocessingOptions.RegionOfInterest), pixException.ParamName);
+        Assert.Equal(nameof(PreprocessingOptions.RegionOfInterest), imageException.ParamName);
     }
     #endregion
 
@@ -176,9 +177,9 @@ public sealed class RegionOfInterestTests
         var options = UnscaledOptions();
         options.BorderPaddingPixels = 20;
         var processor = new DocumentPreprocessor();
-        using var expected = processor.ProcessToPix(line.ToByteArray(MagickFormat.Png), options);
-        options.RegionOfInterest = new Rect(80, 60, (int)line.Width, (int)line.Height);
-        using var actual = processor.ProcessToPix(source.ToByteArray(MagickFormat.Png), options);
+        using var expected = PixImage.LoadFromMemory(processor.Process(line.ToByteArray(MagickFormat.Png), options).ImageBytes);
+        options.RegionOfInterest = new MagickGeometry(80, 60, line.Width, line.Height);
+        using var actual = PixImage.LoadFromMemory(processor.Process(source.ToByteArray(MagickFormat.Png), options).ImageBytes);
         Assert.Equal(expected.Width, actual.Width);
         Assert.Equal(expected.Height, actual.Height);
         using var expectedImage = expected.ToMagickImage();

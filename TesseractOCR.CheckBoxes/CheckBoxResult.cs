@@ -19,6 +19,7 @@
 // limitations under the License.
 
 using System;
+using TesseractOCR.HOCR;
 
 namespace TesseractOCR.CheckBoxes;
 
@@ -57,14 +58,14 @@ public sealed class CheckBoxResult
     /// <summary>
     ///     The checkbox bounds in source-image pixels.
     /// </summary>
-    public Rect BoundingBox { get; }
+    public HocrRect BoundingBox { get; }
     #endregion
 
     #region Constructor
     /// <summary>
     ///     Creates a checkbox result.
     /// </summary>
-    public CheckBoxResult(bool isChecked, float confidence, Rect boundingBox)
+    public CheckBoxResult(bool isChecked, float confidence, HocrRect boundingBox)
     {
         if (float.IsNaN(confidence) || confidence < 0 || confidence > 1)
             throw new ArgumentOutOfRangeException(nameof(confidence));

@@ -26,8 +26,9 @@ using System.Xml.Linq;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using SkiaSharp;
 using TesseractOCR.Enums;
-using TesseractOCR.Pix;
+using TesseractOCR.HOCR;
 
 namespace TesseractOCR.CheckBoxes.Tests;
 
@@ -35,6 +36,16 @@ namespace TesseractOCR.CheckBoxes.Tests;
 [TestClass]
 public sealed class CheckBoxTests
 {
+    #region IndependentAssembly
+    /// <summary>Ensures checkbox detection does not directly reference Tesseract or its SkiaSharp bridge.</summary>
+    [TestMethod]
+    public void IndependentAssembly()
+    {
+        Assert.IsFalse(typeof(CheckBoxResult).Assembly.GetReferencedAssemblies().Any(assembly =>
+            assembly.Name == "TesseractOCR" || assembly.Name == "TesseractOCR.SkiaSharp"));
+    }
+    #endregion
+
     #region AddCheckBoxes
     /// <summary>
     ///     Verifies lazy initialization, reuse across scopes, logging, and container ownership.
@@ -56,7 +67,7 @@ public sealed class CheckBoxTests
         Assert.AreSame(detector, scope.ServiceProvider.GetRequiredService<CheckBoxDetector>());
         Assert.AreEqual(1, logger.Entries.Count(entry => entry.Message.Contains("Loaded the embedded")));
 
-        using var image = Image.Create(64, 64, 8);
+        using var image = CreateBitmap(64, 64, SKColors.Black);
         detector.Detect(image);
         image.ReadCheckBoxes(scope.ServiceProvider.GetRequiredService<CheckBoxDetector>());
         Assert.AreEqual(2, logger.Entries.Count(entry => entry.Level == LogLevel.Information));
@@ -96,7 +107,7 @@ public sealed class CheckBoxTests
     public void InjectWritesBothStates(CheckBoxValueFormat format, string checkedText, string uncheckedText)
     {
         const string input = "<html xmlns=\"http://www.w3.org/1999/xhtml\"><body><div class=\"ocr_page\"><span id=\"word_cb_0\">original</span></div></body></html>";
-        var boxes = new[] { new CheckBoxResult(true, 0.83f, new Rect(10, 20, 15, 16)), new CheckBoxResult(false, 0.9f, new Rect(40, 50, 12, 14)) };
+        var boxes = new[] { new CheckBoxResult(true, 0.83f, new HocrRect(10, 20, 15, 16)), new CheckBoxResult(false, 0.9f, new HocrRect(40, 50, 12, 14)) };
         var doc = XDocument.Parse(new HocrCheckBoxInjector().Inject(input, boxes, format));
         var ns = XNamespace.Get("http://www.w3.org/1999/xhtml");
         var words = doc.Descendants(ns + "span").Where(e => (string?)e.Attribute("class") == "ocrx_word").ToArray();
@@ -115,11 +126,11 @@ public sealed class CheckBoxTests
     public void InjectUsesBooleanByDefaultAndRejectsInvalidInput()
     {
         var injector = new HocrCheckBoxInjector();
-        var boxes = new[] { new CheckBoxResult(true, 0.5f, new Rect(1, 2, 3, 4)) };
+        var boxes = new[] { new CheckBoxResult(true, 0.5f, new HocrRect(1, 2, 3, 4)) };
         StringAssert.Contains(injector.Inject("<div class=\"ocr_page\" />", boxes), ">true</span>");
         Assert.ThrowsExactly<FormatException>(() => injector.Inject("<div />", boxes));
         Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => injector.Inject("<div class=\"ocr_page\" />", boxes, (CheckBoxValueFormat)42));
-        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new CheckBoxResult(false, float.NaN, new Rect(0, 0, 1, 1)));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new CheckBoxResult(false, float.NaN, new HocrRect(0, 0, 1, 1)));
     }
     #endregion
 
@@ -128,20 +139,31 @@ public sealed class CheckBoxTests
     ///     Tests clipped masking without modifying the original image.
     /// </summary>
     [TestMethod]
-    public unsafe void MaskCreatesIndependentImage()
+    public void MaskCreatesIndependentImage()
     {
-        using var source = Image.Create(13, 8, 8);
-        var originalData = source.GetData();
-        var original = (uint*)originalData.PixData;
-        Data.SetDataByte(original, 2 * originalData.WordsPerLine * sizeof(uint) + 3, 12);
-        var boxes = new[] { new CheckBoxResult(true, 0.8f, new Rect(2, 1, 4, 3)), new CheckBoxResult(false, 0.7f, new Rect(12, 7, 5, 5)) };
+        using var source = CreateBitmap(13, 8, SKColors.Black);
+        source.SetPixel(3, 2, new SKColor(12, 12, 12));
+        var boxes = new[] { new CheckBoxResult(true, 0.8f, new HocrRect(2, 1, 4, 3)), new CheckBoxResult(false, 0.7f, new HocrRect(12, 7, 5, 5)) };
         using var masked = source.MaskCheckBoxes(boxes);
-        var data = masked.GetData();
-        var pixels = (uint*)data.PixData;
-        Assert.AreEqual(255u, Data.GetDataByte(pixels, 2 * data.WordsPerLine * sizeof(uint) + 3));
-        Assert.AreEqual(255u, Data.GetDataByte(pixels, 7 * data.WordsPerLine * sizeof(uint) + 12));
-        Assert.AreEqual(0u, Data.GetDataByte(pixels, 2 * data.WordsPerLine * sizeof(uint) + 8));
-        Assert.AreEqual(12u, Data.GetDataByte(original, 2 * originalData.WordsPerLine * sizeof(uint) + 3));
+        Assert.AreEqual(SKColorType.Gray8, masked.ColorType);
+        Assert.AreEqual((byte)255, masked.GetPixel(3, 2).Red);
+        Assert.AreEqual((byte)255, masked.GetPixel(12, 7).Red);
+        Assert.AreEqual((byte)0, masked.GetPixel(8, 2).Red);
+        Assert.AreEqual((byte)12, source.GetPixel(3, 2).Red);
+    }
+
+    /// <summary>
+    ///     Verifies luminance conversion and compositing of transparency over white.
+    /// </summary>
+    [TestMethod]
+    public void MaskConvertsColorAndTransparencyToGray()
+    {
+        using var source = new SKBitmap(new SKImageInfo(2, 1, SKColorType.Bgra8888, SKAlphaType.Unpremul));
+        source.SetPixel(0, 0, SKColors.Red);
+        source.SetPixel(1, 0, SKColors.Transparent);
+        using var masked = source.MaskCheckBoxes([]);
+        Assert.AreEqual((byte)77, masked.GetPixel(0, 0).Red);
+        Assert.AreEqual((byte)255, masked.GetPixel(1, 0).Red);
     }
     #endregion
 
@@ -150,22 +172,15 @@ public sealed class CheckBoxTests
     ///     Runs the embedded model on a blank document.
     /// </summary>
     [TestMethod]
-    public unsafe void EmbeddedModelRunsOnBlankPage()
+    public void EmbeddedModelRunsOnBlankPage()
     {
-        using var image = Image.Create(1024, 1024, 8);
-        
-        var data = image.GetData();
-        var pixels = (uint*)data.PixData;
-
-        for (var y = 0; y < image.Height; y++)
-        for (var x = 0; x < image.Width; x++)
-            Data.SetDataByte(pixels, y * data.WordsPerLine * sizeof(uint) + x, 255);
+        using var image = CreateBitmap(1024, 1024, SKColors.White);
         
         var logger = new RecordingLogger();
         
         using var detector = new CheckBoxDetector(logger);
         Assert.AreEqual(0, detector.Detect(image).Count);
-        Assert.IsTrue(logger.Entries.Any(entry => entry.Level == LogLevel.Information && entry.Message.Contains("Detected 0 checkbox(es): 0 checked and 0 unchecked")));
+        Assert.IsTrue(logger.Entries.Any(entry => entry.Level == LogLevel.Information && entry.Message.Contains("Detected '0' checkbox(es): '0' checked and '0' unchecked")));
         Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => detector.Detect(image, new CheckBoxOptions { ConfidenceThreshold = float.NaN }));
     }
 
@@ -173,15 +188,9 @@ public sealed class CheckBoxTests
     ///     Detects checked and unchecked boxes in overlapping tiles.
     /// </summary>
     [TestMethod]
-    public unsafe void EmbeddedModelRecognizesBothStatesAcrossTiles()
+    public void EmbeddedModelRecognizesBothStatesAcrossTiles()
     {
-        using var image = Image.Create(1500, 1024, 8);
-        var data = image.GetData();
-        var pixels = (uint*)data.PixData;
-
-        for (var y = 0; y < image.Height; y++)
-        for (var x = 0; x < image.Width; x++)
-            Data.SetDataByte(pixels, y * data.WordsPerLine * sizeof(uint) + x, 255);
+        using var image = CreateBitmap(1500, 1024, SKColors.White);
 
         foreach (var left in new[] { 650, 950 })
             for (var y = 200; y < 240; y++)
@@ -195,7 +204,7 @@ public sealed class CheckBoxTests
                                        (localX is >= 17 and <= 33 &&
                                         Math.Abs(localY - (29 - (localX - 17))) <= 2));
             if (border || tick)
-                Data.SetDataByte(pixels, y * data.WordsPerLine * sizeof(uint) + x, 0);
+                image.SetPixel(x, y, SKColors.Black);
         }
 
         var logger = new RecordingLogger();
@@ -206,13 +215,14 @@ public sealed class CheckBoxTests
         Assert.AreEqual(2, results.Count, description);
         Assert.IsTrue(logger.Entries.Any(entry => entry.Level == LogLevel.Debug && entry.Message.Contains("Loaded the embedded")));
         Assert.AreEqual(2, logger.Entries.Count(entry => entry.Level == LogLevel.Debug && entry.Message.Contains("Processed checkbox tile")));
-        Assert.IsTrue(logger.Entries.Any(entry => entry.Level == LogLevel.Information && entry.Message.Contains("Detected 2 checkbox(es): 1 checked and 1 unchecked") && entry.Message.Contains("2 tile(s)")));
+        Assert.IsTrue(logger.Entries.Any(entry => entry.Level == LogLevel.Information && entry.Message.Contains("Detected '2' checkbox(es): '1' checked and '1' unchecked") && entry.Message.Contains("'2' tile(s)")));
         Assert.IsTrue(results[0].IsChecked, description);
         Assert.IsFalse(results[1].IsChecked, description);
         Assert.IsTrue(results[0].BoundingBox is { X1: >= 645, X2: <= 695 }, description);
         Assert.IsTrue(results[1].BoundingBox is { X1: >= 945, X2: <= 995 }, description);
 
-        using var cropped = image.Crop(new Rect(600, 0, 500, 1024));
+        using var cropped = new SKBitmap();
+        Assert.IsTrue(image.ExtractSubset(cropped, SKRectI.Create(600, 0, 500, 1024)));
         var croppedResults = detector.Detect(cropped);
         var croppedDescription = string.Join(", ", croppedResults.Select(r => $"{r.IsChecked} {r.Confidence} {r.BoundingBox}"));
 
@@ -228,7 +238,7 @@ public sealed class CheckBoxTests
         Assert.AreEqual(2, hocrBoxes.Count);
         Assert.IsTrue(hocr.Contains("data-checkbox-checked"));
 
-        Assert.AreEqual(2, callLogger.Entries.Count(entry => entry.Level == LogLevel.Information && entry.Message.Contains("Detected 2 checkbox(es)")));
+        Assert.AreEqual(2, callLogger.Entries.Count(entry => entry.Level == LogLevel.Information && entry.Message.Contains("Detected '2' checkbox(es)")));
         var booleanWords = XDocument.Parse(booleanResult.Hocr).Descendants().Where(e => e.Attribute("data-checkbox-checked") != null).Select(e => e.Value).ToArray();
         var numericWords = XDocument.Parse(numericResult.Hocr).Descendants().Where(e => e.Attribute("data-checkbox-checked") != null).Select(e => e.Value).ToArray();
 
@@ -252,7 +262,7 @@ public sealed class CheckBoxTests
     [TestMethod]
     public void DetectionLogsThroughAllDetectorPathsAndRethrowsFailures()
     {
-        using var image = Image.Create(64, 64, 8);
+        using var image = CreateBitmap(64, 64, SKColors.Black);
         var detectorLogger = new RecordingLogger();
         var callLogger = new RecordingLogger();
         var detector = new CheckBoxDetector(detectorLogger);
@@ -271,6 +281,18 @@ public sealed class CheckBoxTests
         detector.Dispose();
         var exception = Assert.Throws<Exception>(() => detector.Detect(image, null, callLogger));
         Assert.IsTrue(callLogger.Entries.Any(entry => entry.Level == LogLevel.Error && ReferenceEquals(entry.Exception, exception)));
+    }
+    #endregion
+
+    #region CreateBitmap
+    /// <summary>
+    ///     Creates a grayscale bitmap filled with a single color.
+    /// </summary>
+    private static SKBitmap CreateBitmap(int width, int height, SKColor color)
+    {
+        var bitmap = new SKBitmap(new SKImageInfo(width, height, SKColorType.Gray8, SKAlphaType.Opaque));
+        bitmap.Erase(color);
+        return bitmap;
     }
     #endregion
 

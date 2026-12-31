@@ -295,7 +295,7 @@ public static class HocrParser
 
         if (ReadInteger(target, boxName, 0) is { } x1 && ReadInteger(target, boxName, 1) is { } y1 &&
             ReadInteger(target, boxName, 2) is { } x2 && ReadInteger(target, boxName, 3) is { } y2)
-            target.BoundingBox = Rect.FromCoords(x1, y1, x2, y2);
+            target.BoundingBox = HocrRect.FromCoords(x1, y1, x2, y2);
 
         return target;
     }

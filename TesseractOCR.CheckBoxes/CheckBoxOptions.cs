@@ -42,6 +42,11 @@ public sealed class CheckBoxOptions
     ///     Representation written into hOCR. Defaults to true and false.
     /// </summary>
     public CheckBoxValueFormat ValueFormat { get; set; } = CheckBoxValueFormat.Boolean;
+
+    /// <summary>
+    ///     Image resolution passed to the OCR engine. SkiaSharp bitmaps carry no DPI; zero (the default) means unknown.
+    /// </summary>
+    public int Dpi { get; set; }
     #endregion
 
     #region Validate
@@ -58,6 +63,9 @@ public sealed class CheckBoxOptions
 
         if (ValueFormat != CheckBoxValueFormat.Boolean && ValueFormat != CheckBoxValueFormat.Numeric)
             throw new ArgumentOutOfRangeException(nameof(ValueFormat));
+
+        if (Dpi < 0)
+            throw new ArgumentOutOfRangeException(nameof(Dpi));
     }
     #endregion
 }

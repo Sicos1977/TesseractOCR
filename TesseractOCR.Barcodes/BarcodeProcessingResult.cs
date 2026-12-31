@@ -19,13 +19,14 @@
 // limitations under the License.
 
 using System.Collections.Generic;
+using TesseractOCR.HOCR;
 
 namespace TesseractOCR.Barcodes;
 
 /// <summary>
 ///     Contains barcode results and hOCR enhanced with those results.
 /// </summary>
-public sealed class BarcodeProcessingResult
+public sealed class BarcodeProcessingResult : IHocrProcessingResult
 {
     #region Properties
     /// <summary>

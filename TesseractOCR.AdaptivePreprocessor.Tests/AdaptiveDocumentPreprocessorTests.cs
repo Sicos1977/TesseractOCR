@@ -57,9 +57,6 @@ public sealed class AdaptiveDocumentPreprocessorTests
         using var clone = cloned;
         using var actualPixels = decoded.GetPixels();
         using var clonePixels = clone.GetPixels();
-        using var pix = processor.ProcessToPix(bytes, logger: logger);
-        using var pixImage = pix.ToMagickImage();
-        using var pixPixels = pixImage.GetPixels();
         var (tiffBytes, tiffResult) = processor.Process(bytes, outputFormat: MagickFormat.Tiff);
         using var tiff = new MagickImage(tiffBytes);
         using var tiffPixels = tiff.GetPixels();
@@ -76,13 +73,10 @@ public sealed class AdaptiveDocumentPreprocessorTests
         Assert.NotSame(decoded, clone);
         Assert.Equal(expectedPixels, actualPixels.ToByteArray(PixelMapping.RGB));
         Assert.Equal(expectedPixels, clonePixels.ToByteArray(PixelMapping.RGB));
-        Assert.Equal(expectedPixels, pixPixels.ToByteArray(PixelMapping.RGB));
         Assert.Equal(expectedPixels, tiffPixels.ToByteArray(PixelMapping.RGB));
         Assert.Equal(MagickFormat.Tiff, tiff.Format);
         Assert.Equal(source.Width, decoded.Width);
         Assert.Equal(source.Height, decoded.Height);
-        Assert.Equal((int)source.Width, pix.Width);
-        Assert.Equal((int)source.Height, pix.Height);
         Assert.Equal(1.0, result.AppliedScaleFactor);
         Assert.False(result.SkewAngleCorrected);
         Assert.Equal(300, result.OutputDpi);
@@ -131,7 +125,7 @@ public sealed class AdaptiveDocumentPreprocessorTests
         var options = new PreprocessingOptions { EnableDeskew = false };
         if (mode == 0) options.ForceProcessing = true;
         if (mode == 1) options.OutputBinary = true;
-        if (mode == 2) options.RegionOfInterest = new Rect(0, 0, 400, 400);
+        if (mode == 2) options.RegionOfInterest = new MagickGeometry(0, 0, 400, 400);
         if (mode == 3) options.TargetPaperFormat = PaperFormat.A4;
         if (mode == 4) options.TargetResolution = OcrResolution.Dpi150;
         if (mode == 5) options.BorderPaddingPixels = 30;
@@ -364,7 +358,7 @@ public sealed class AdaptiveDocumentPreprocessorTests
         Assert.Throws<ArgumentNullException>(() => preprocessor.Process((MagickImage)null!));
         using var source = CreateTextImage();
         Assert.Throws<ArgumentOutOfRangeException>(() => preprocessor.Process(source, new PreprocessingOptions { BorderPaddingPixels = -1 }));
-        var invalidRegion = new PreprocessingOptions { RegionOfInterest = new Rect(-1, 0, 10, 10) };
+        var invalidRegion = new PreprocessingOptions { RegionOfInterest = new MagickGeometry(-1, 0, 10, 10) };
         Assert.Throws<ArgumentOutOfRangeException>(() => preprocessor.Process(source, invalidRegion));
         Assert.Throws<ArgumentOutOfRangeException>(() => preprocessor.Process(source, invalidRegion, cloneInput: true));
         Assert.Equal(100u, source.Width);
@@ -394,7 +388,7 @@ public sealed class AdaptiveDocumentPreprocessorTests
         using var stream = new MemoryStream(bytes);
         var (imageBytes, result) = await preprocessor.ProcessAsync(stream, options);
         using var png = Pix.Image.LoadFromMemory(imageBytes);
-        using var direct = preprocessor.ProcessToPix(bytes, options);
+        using var direct = ProcessToBinaryPix(preprocessor, bytes, options);
 
         Assert.Equal(adaptive, result.DetectedAsLowContrastOrPhoto);
         Assert.True(result.AppliedScaleFactor > 1);
@@ -435,7 +429,9 @@ public sealed class AdaptiveDocumentPreprocessorTests
         options.EnableShadowRemoval = false;
         var processor = new DocumentPreprocessor();
         var (imageBytes, result) = processor.Process(bytes, options);
-        using var direct = processor.ProcessToPix(bytes, options);
+        var (processed, _) = processor.Process(source, options, cloneInput: true);
+        using var processedImage = processed;
+        using var direct = processedImage.ToPix();
         options.OutputBinary = false;
         var (explicitGrayscale, _) = processor.Process(bytes, options);
         using var defaultImage = new MagickImage(imageBytes);
@@ -459,10 +455,10 @@ public sealed class AdaptiveDocumentPreprocessorTests
     public void UniformImageDoesNotAutomaticallyUseBinaryOutput()
     {
         using var source = new MagickImage(MagickColors.Black, 100, 80);
-        var bytes = source.ToByteArray(MagickFormat.Png);
         var processor = new DocumentPreprocessor();
-        var (_, result) = processor.Process(bytes, NoScaling());
-        using var direct = processor.ProcessToPix(bytes, NoScaling());
+        var (processed, result) = processor.Process(source, NoScaling(), cloneInput: true);
+        using var processedImage = processed;
+        using var direct = processedImage.ToPix();
 
         Assert.True(result.DetectedAsLowContrastOrPhoto);
         Assert.Equal(8, direct.Depth);
@@ -487,7 +483,7 @@ public sealed class AdaptiveDocumentPreprocessorTests
         options.ContrastStdDevThreshold = 0;
         var processor = new DocumentPreprocessor();
         using var png = Pix.Image.LoadFromMemory(processor.Process(bytes, options).ImageBytes);
-        using var direct = processor.ProcessToPix(bytes, options);
+        using var direct = ProcessToBinaryPix(processor, bytes, options);
 
         Assert.Equal(0, BinaryPixel(png, 0, 0));
         Assert.Equal(0, BinaryPixel(direct, 0, 0));
@@ -505,7 +501,9 @@ public sealed class AdaptiveDocumentPreprocessorTests
     {
         using var source = CreateTextImage();
         new Drawables().FillColor(MagickColors.Gray).Rectangle(80, 20, 85, 55).Draw(source);
-        using var result = new DocumentPreprocessor().ProcessToPix(source.ToByteArray(MagickFormat.Png), NoScaling());
+        var (processed, _) = new DocumentPreprocessor().Process(source, NoScaling(), cloneInput: true);
+        using var processedImage = processed;
+        using var result = processedImage.ToPix();
 
         Assert.Equal(8, result.Depth);
         var data = result.GetData();
@@ -536,7 +534,7 @@ public sealed class AdaptiveDocumentPreprocessorTests
         var bytes = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Data", "PSM_SingleLine.png"));
         var processor = new DocumentPreprocessor();
         var options = new PreprocessingOptions { OutputBinary = true };
-        using var input = direct ? processor.ProcessToPix(bytes, options) : Pix.Image.LoadFromMemory(processor.Process(bytes, options).ImageBytes);
+        using var input = direct ? ProcessToBinaryPix(processor, bytes, options) : Pix.Image.LoadFromMemory(processor.Process(bytes, options).ImageBytes);
         using var engine = new Engine(Path.Combine(AppContext.BaseDirectory, "tessdata"), Language.English);
         using var page = engine.Process(input, PageSegMode.SingleLine);
         Assert.Contains("This is a lot of 12 point text to test the", page.Text);
@@ -547,6 +545,19 @@ public sealed class AdaptiveDocumentPreprocessorTests
         for (var y = 0; y < input.Height; y++)
         for (var x = 0; x < input.Width; x++)
             Assert.Equal(BinaryPixel(input, x, y), BinaryPixel(thresholded, x, y));
+    }
+    #endregion
+
+    #region ProcessToBinaryPix
+    /// <summary>
+    ///     Preprocesses a decoded image and converts it to a 1-bit Pix through the ImageMagick bridge.
+    /// </summary>
+    private static Pix.Image ProcessToBinaryPix(DocumentPreprocessor processor, byte[] bytes, PreprocessingOptions options)
+    {
+        using var source = new MagickImage(bytes);
+        processor.Process(source, options);
+        using var pix = source.ToPix();
+        return pix.Binarize(128);
     }
     #endregion
 
@@ -624,13 +635,9 @@ public sealed class AdaptiveDocumentPreprocessorTests
         var (streamBytes, streamResult) = await processor.ProcessAsync(stream, options);
         using var streamImage = new MagickImage(streamBytes);
         using var streamPixels = streamImage.GetPixels();
-        using var pix = processor.ProcessToPix(bytes, options);
-        using var pixImage = pix.ToMagickImage();
-        using var pixPixels = pixImage.GetPixels();
 
         Assert.Equal(pixels.ToByteArray(PixelMapping.RGB), directPixels.ToByteArray(PixelMapping.RGB));
         Assert.Equal(pixels.ToByteArray(PixelMapping.RGB), streamPixels.ToByteArray(PixelMapping.RGB));
-        Assert.Equal(pixels.ToByteArray(PixelMapping.RGB), pixPixels.ToByteArray(PixelMapping.RGB));
         Assert.Equal(result.CleanupDecisions.Select(decision => decision.ToString()), streamResult.CleanupDecisions.Select(decision => decision.ToString()));
         Assert.Equal(result.CleanupDecisions.Select(decision => decision.ToString()), directResult.CleanupDecisions.Select(decision => decision.ToString()));
         Assert.Contains(result.CleanupDecisions, decision => decision.Step == "Shadow removal" && decision.Outcome == (shadowRemoval ? CleanupOutcome.Applied : CleanupOutcome.Skipped));

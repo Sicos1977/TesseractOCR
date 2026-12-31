@@ -62,5 +62,10 @@ public class BarcodeReadOptions
     /// <summary>Retry decoding with rotated images. Defaults to true, matching the existing API.</summary>
     /// <remarks>ZXingCpp may also retry rotations when TryHarder is enabled.</remarks>
     public bool AutoRotate { get; set; } = true;
+
+    /// <summary>
+    ///     Image resolution passed to the OCR engine. SkiaSharp bitmaps carry no DPI; zero (the default) means unknown.
+    /// </summary>
+    public int Dpi { get; set; }
     #endregion
 }

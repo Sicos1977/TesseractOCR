@@ -21,7 +21,6 @@
 
 using ImageMagick;
 using Microsoft.Extensions.Logging;
-using TesseractOCR.ImageMagick;
 
 namespace TesseractOCR.AdaptivePreprocessor;
 
@@ -41,7 +40,7 @@ public sealed class DocumentPreprocessor : IDocumentPreprocessor
     public (byte[] ImageBytes, PreprocessingResult Result) Process(byte[] imageBytes, PreprocessingOptions? options = null, ILogger? logger = null, MagickFormat outputFormat = MagickFormat.Png)
     {
         ValidateOutputFormat(outputFormat);
-        return ProcessCore(imageBytes, options, logger, (image, lowContrast, scale, angle, dpi, score, warnings, _, skipped, decisions) =>
+        return ProcessCore(imageBytes, options, logger, (image, lowContrast, scale, angle, dpi, score, warnings, skipped, decisions) =>
             (skipped && image.Format == outputFormat ? (byte[])imageBytes.Clone() : image.ToByteArray(outputFormat),
                 new PreprocessingResult(lowContrast, scale, angle,
                     checked((int)image.Width), checked((int)image.Height), dpi, score, warnings) { ProcessingSkipped = skipped, CleanupDecisions = decisions }));
@@ -64,7 +63,7 @@ public sealed class DocumentPreprocessor : IDocumentPreprocessor
         if (image == null)
             throw new ArgumentNullException(nameof(image));
 
-        return ProcessCore(() => cloneInput ? new MagickImage(image) : image, options, logger, (processed, lowContrast, scale, angle, dpi, score, warnings, _, skipped, decisions) =>
+        return ProcessCore(() => cloneInput ? new MagickImage(image) : image, options, logger, (processed, lowContrast, scale, angle, dpi, score, warnings, skipped, decisions) =>
             (processed, new PreprocessingResult(lowContrast, scale, angle,
                 checked((int)processed.Width), checked((int)processed.Height), dpi, score, warnings) { ProcessingSkipped = skipped, CleanupDecisions = decisions }),
             transferImageOwnership: cloneInput, disposeImage: cloneInput);
@@ -111,32 +110,12 @@ public sealed class DocumentPreprocessor : IDocumentPreprocessor
     }
     #endregion
 
-    #region ProcessToPix
-    /// <summary>
-    ///     Preprocesses an encoded image and returns a caller-owned Pix without encoding a PNG.
-    /// </summary>
-    /// <remarks>Quality warnings are reported through the optional logger.</remarks>
-    public Pix.Image ProcessToPix(byte[] imageBytes, PreprocessingOptions? options = null, ILogger? logger = null)
-    {
-        return ProcessCore(imageBytes, options, logger, (image, _, _, _, _, _, _, binary, _, _) =>
-        {
-            var pix = image.ToPix();
-
-            if (!binary)
-                return pix;
-
-            using (pix)
-                return pix.Binarize(128);
-        });
-    }
-    #endregion
-
     #region ProcessCore
     /// <summary>
     ///     Runs the shared preprocessing pipeline and converts the resulting image.
     /// </summary>
     private static T ProcessCore<T>(byte[] imageBytes, PreprocessingOptions? options, ILogger? logger,
-        Func<MagickImage, bool, double, bool, int, double, IReadOnlyList<string>, bool, bool, IReadOnlyList<CleanupDecision>, T> createResult)
+        Func<MagickImage, bool, double, bool, int, double, IReadOnlyList<string>, bool, IReadOnlyList<CleanupDecision>, T> createResult)
     {
         if (imageBytes == null)
             throw new ArgumentNullException(nameof(imageBytes));
@@ -149,7 +128,7 @@ public sealed class DocumentPreprocessor : IDocumentPreprocessor
     ///     Runs the shared pipeline on an image supplied for the current request.
     /// </summary>
     private static T ProcessCore<T>(Func<MagickImage> createImage, PreprocessingOptions? options, ILogger? logger,
-        Func<MagickImage, bool, double, bool, int, double, IReadOnlyList<string>, bool, bool, IReadOnlyList<CleanupDecision>, T> createResult,
+        Func<MagickImage, bool, double, bool, int, double, IReadOnlyList<string>, bool, IReadOnlyList<CleanupDecision>, T> createResult,
         bool transferImageOwnership = false, bool disposeImage = true)
     {
         options ??= new PreprocessingOptions();
@@ -175,7 +154,7 @@ public sealed class DocumentPreprocessor : IDocumentPreprocessor
                 foreach (var warning in sourceQuality.Warnings)
                     logger?.LogWarning("Preprocessing quality warning: '{Warning}'", warning);
 
-                var skippedResult = createResult(image, false, 1.0, false, dpi, sourceQuality.Score, sourceQuality.Warnings, false, true, Array.Empty<CleanupDecision>());
+                var skippedResult = createResult(image, false, 1.0, false, dpi, sourceQuality.Score, sourceQuality.Warnings, true, Array.Empty<CleanupDecision>());
                 if (transferImageOwnership)
                     image = null;
                 return skippedResult;
@@ -184,7 +163,7 @@ public sealed class DocumentPreprocessor : IDocumentPreprocessor
             if (options.RegionOfInterest is { } region)
             {
                 CropRegion(image, region);
-                logger?.LogInformation("Cropped source image to zone X={X}, Y={Y}, Width={Width}, Height={Height}.", region.X1, region.Y1, region.Width, region.Height);
+                logger?.LogInformation("Cropped source image to zone X={X}, Y={Y}, Width={Width}, Height={Height}.", region.X, region.Y, region.Width, region.Height);
             }
 
             image.ColorSpace = ColorSpace.Gray;
@@ -304,7 +283,7 @@ public sealed class DocumentPreprocessor : IDocumentPreprocessor
             foreach (var warning in warnings)
                 logger?.LogWarning("Preprocessing quality warning: '{Warning}'", warning);
 
-            var result = createResult(image, lowContrastOrPhoto, scaleFactor, angle != 0, outputDpi, quality.Score, warnings, binary, false, cleanupDecisions.AsReadOnly());
+            var result = createResult(image, lowContrastOrPhoto, scaleFactor, angle != 0, outputDpi, quality.Score, warnings, false, cleanupDecisions.AsReadOnly());
 
             if (transferImageOwnership)
                 image = null;
@@ -416,7 +395,7 @@ public sealed class DocumentPreprocessor : IDocumentPreprocessor
     /// </summary>
     private static bool IsReadyForOcr(MagickImage image, PreprocessingOptions options, double sourceDpi)
     {
-        if (options.ForceProcessing || options.RegionOfInterest.HasValue || options.OutputBinary ||
+        if (options.ForceProcessing || options.RegionOfInterest != null || options.OutputBinary ||
             options.TargetPaperFormat is not (null or PaperFormat.Default) || options.TrimExcessMargins ||
             (options.BorderPaddingPixels != 0 && options.BorderPaddingPixels != 20) ||
             image.Width < 300 || image.Height < 300 || !image.IsOpaque ||
@@ -457,15 +436,15 @@ public sealed class DocumentPreprocessor : IDocumentPreprocessor
     /// <summary>
     ///     Validates and crops a zone in decoded source-image coordinates without clipping invalid bounds.
     /// </summary>
-    private static void CropRegion(MagickImage image, Rect region)
+    private static void CropRegion(MagickImage image, IMagickGeometry region)
     {
-        if (region.X1 < 0 || region.Y1 < 0 || region.Width <= 0 || region.Height <= 0 ||
-            (long)region.X1 + region.Width > image.Width || (long)region.Y1 + region.Height > image.Height)
+        if (region.X < 0 || region.Y < 0 || region.Width == 0 || region.Height == 0 ||
+            (long)region.X + region.Width > image.Width || (long)region.Y + region.Height > image.Height)
             throw new ArgumentOutOfRangeException(nameof(PreprocessingOptions.RegionOfInterest),
                 "The region must have nonnegative X/Y, positive width/height, and lie entirely inside the source image.");
 
         image.ResetPage();
-        image.Crop(new MagickGeometry(region.X1, region.Y1, (uint)region.Width, (uint)region.Height));
+        image.Crop(new MagickGeometry(region.X, region.Y, region.Width, region.Height));
         image.ResetPage();
     }
     #endregion

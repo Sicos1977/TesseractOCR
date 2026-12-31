@@ -26,11 +26,12 @@
 using System;
 using System.Collections.Generic;
 using Microsoft.Extensions.Logging;
+using SkiaSharp;
 using TesseractOCR.Enums;
-using TesseractOCR.Pix;
+using TesseractOCR.SkiaSharp;
 using BarcodeFormat = ZXingCpp.BarcodeFormat;
 
-namespace TesseractOCR.Barcodes.ZXingCpp;
+namespace TesseractOCR.Barcodes;
 
 /// <summary>
 ///     Combines barcode detection, barcode masking, and Tesseract hOCR recognition.
@@ -51,7 +52,8 @@ public static class BarcodeWorkflowExtensions
     /// <param name="logger">The optional logger used to report barcode processing progress and errors.</param>
     /// <returns>The OCR result with injected barcode data and the detected barcodes.</returns>
     /// <exception cref="ArgumentNullException">engine or image is null.</exception>
-    public static BarcodeProcessingResult ProcessWithBarcodes(this Engine engine, Image image,
+    public static BarcodeProcessingResult ProcessWithBarcodes(this Engine engine, SKBitmap image,
+
         IEnumerable<BarcodeFormat>? formats = null, bool tryHarder = false, PageSegMode? pageSegMode = null, ILogger? logger = null)
     {
         return engine.ProcessWithBarcodes(image, new BarcodeReadOptions { TryHarder = tryHarder }, formats, pageSegMode, logger);
@@ -70,7 +72,7 @@ public static class BarcodeWorkflowExtensions
     /// <returns>The OCR result and detected barcodes.</returns>
     /// <remarks>Pure symbols and rotation retries can produce unavailable or incorrect bounds; see the barcode package README.</remarks>
     /// <exception cref="ArgumentNullException">The engine, image, or options parameter is null.</exception>
-    public static BarcodeProcessingResult ProcessWithBarcodes<TOptions>(this Engine engine, Image image, TOptions options,
+    public static BarcodeProcessingResult ProcessWithBarcodes<TOptions>(this Engine engine, SKBitmap image, TOptions options,
         IEnumerable<BarcodeFormat>? formats, PageSegMode? pageSegMode = null, ILogger? logger = null) where TOptions : BarcodeReadOptions
     {
         if (engine == null)
@@ -79,6 +81,8 @@ public static class BarcodeWorkflowExtensions
             throw new ArgumentNullException(nameof(image));
         if (options == null)
             throw new ArgumentNullException(nameof(options));
+        if (options.Dpi < 0)
+            throw new ArgumentOutOfRangeException(nameof(options), "DPI must be zero (unknown) or positive.");
 
         logger?.LogDebug("Starting OCR with barcode detection.");
         var barcodes = image.ReadBarcodes(options, formats, logger);
@@ -86,7 +90,9 @@ public static class BarcodeWorkflowExtensions
         try
         {
             using var masked = image.MaskBarcodes(barcodes);
-            using var page = engine.Process(masked, pageSegMode);
+            // The engine only accepts Leptonica images, so convert just for recognition
+            using var pix = masked.ToPix(options.Dpi);
+            using var page = engine.Process(pix, pageSegMode);
             var hocr = page.HOcrText(true);
             var result = new BarcodeProcessingResult(new HocrBarcodeInjector().Inject(hocr, barcodes), barcodes);
             logger?.LogDebug("Completed OCR and injected '{BarcodeCount}' barcode(s) into hOCR.", barcodes.Count);
@@ -112,7 +118,7 @@ public static class BarcodeWorkflowExtensions
     /// <param name="pageSegMode">The page segmentation mode used by the OCR engine.</param>
     /// <param name="logger">The optional logger used to report barcode processing progress and errors.</param>
     // ReSharper disable once UnusedMember.Global
-    public static string GetHOcrWithBarcodes(this Engine engine, Image image, out IReadOnlyList<BarcodeResult> barcodes,
+    public static string GetHOcrWithBarcodes(this Engine engine, SKBitmap image, out IReadOnlyList<BarcodeResult> barcodes,
         IEnumerable<BarcodeFormat>? formats = null, bool tryHarder = false, PageSegMode? pageSegMode = null, ILogger? logger = null)
     {
         var result = engine.ProcessWithBarcodes(image, formats, tryHarder, pageSegMode, logger);
@@ -128,13 +134,13 @@ public static class BarcodeWorkflowExtensions
     /// <param name="image">The image to process.</param>
     /// <param name="barcodes">Receives the detected barcodes.</param>
     /// <param name="options">The barcode decoding options.</param>
-    /// <param name="formats">The formats to detect, or null for ZXing's defaults.</param>
+    /// <param name="formats">The formats to detect, or null for ZXingCpp's defaults.</param>
     /// <param name="pageSegMode">The OCR page segmentation mode.</param>
     /// <param name="logger">The optional logger.</param>
     /// <returns>The enhanced hOCR.</returns>
     /// <remarks>Pure symbols and rotation retries can produce unavailable or incorrect bounds; see the barcode package README.</remarks>
     /// <exception cref="ArgumentNullException">The engine, image, or options parameter is null.</exception>
-    public static string GetHOcrWithBarcodes<TOptions>(this Engine engine, Image image, out IReadOnlyList<BarcodeResult> barcodes,
+    public static string GetHOcrWithBarcodes<TOptions>(this Engine engine, SKBitmap image, out IReadOnlyList<BarcodeResult> barcodes,
         TOptions options, IEnumerable<BarcodeFormat>? formats, PageSegMode? pageSegMode = null, ILogger? logger = null) where TOptions : BarcodeReadOptions
     {
         var result = engine.ProcessWithBarcodes(image, options, formats, pageSegMode, logger);

@@ -26,7 +26,8 @@ using System.Linq;
 using Microsoft.Extensions.Logging;
 using Microsoft.ML.OnnxRuntime;
 using Microsoft.ML.OnnxRuntime.Tensors;
-using TesseractOCR.Pix;
+using SkiaSharp;
+using TesseractOCR.HOCR;
 
 namespace TesseractOCR.CheckBoxes;
 
@@ -108,7 +109,7 @@ public sealed class CheckBoxDetector : IDisposable
     /// </summary>
     /// <param name="image">The source image, which remains owned by the caller.</param>
     /// <param name="options">Optional confidence and overlap thresholds.</param>
-    public IReadOnlyList<CheckBoxResult> Detect(Image image, CheckBoxOptions? options = null)
+    public IReadOnlyList<CheckBoxResult> Detect(SKBitmap image, CheckBoxOptions? options = null)
     {
         return Detect(image, options, null);
     }
@@ -119,19 +120,18 @@ public sealed class CheckBoxDetector : IDisposable
     /// <param name="image">The source image, which remains owned by the caller.</param>
     /// <param name="options">Optional confidence and overlap thresholds.</param>
     /// <param name="logger">Overrides the detector's logger when non-null.</param>
-    public IReadOnlyList<CheckBoxResult> Detect(Image image, CheckBoxOptions? options, ILogger? logger)
+    public IReadOnlyList<CheckBoxResult> Detect(SKBitmap image, CheckBoxOptions? options, ILogger? logger)
     {
-        if (image == null)
-            throw new ArgumentNullException(nameof(image));
+        CheckBoxImage.Validate(image);
 
         options ??= new CheckBoxOptions();
         options.Validate();
         logger ??= _logger;
         var width = image.Width;
         var height = image.Height;
-        logger?.LogDebug("Starting checkbox detection for a {Width}x{Height} image with confidence threshold {ConfidenceThreshold} and overlap threshold {NmsThreshold}.",
-            width, height, options.ConfidenceThreshold, options.NmsThreshold);
+        logger?.LogDebug("Starting checkbox detection for a '{Width}'x'{Height}' image with confidence threshold '{ConfidenceThreshold}' and overlap threshold '{NmsThreshold}'.", width, height, options.ConfidenceThreshold, options.NmsThreshold);
         var timer = Stopwatch.StartNew();
+
         try
         {
             var pixels = CheckBoxImage.ReadGrayscale(image);
@@ -145,18 +145,20 @@ public sealed class CheckBoxDetector : IDisposable
                 var previousCount = results.Count;
                 DetectTile(pixels, width, height, x, y, options.ConfidenceThreshold, tensor, results);
                 tileCount++;
-                logger?.LogDebug("Processed checkbox tile at ({OffsetX}, {OffsetY}); found {CandidateCount} candidates.", x, y, results.Count - previousCount);
+                logger?.LogDebug("Processed checkbox tile at ('{OffsetX}', '{OffsetY}'); found '{CandidateCount}' candidates.", x, y, results.Count - previousCount);
             }
 
             var accepted = SuppressOverlaps(results, options.NmsThreshold);
             var checkedCount = accepted.Count(result => result.IsChecked);
-            logger?.LogInformation("Detected {CheckBoxCount} checkbox(es): {CheckedCount} checked and {UncheckedCount} unchecked; {CandidateCount} candidates across {TileCount} tile(s), completed in {ElapsedMilliseconds} ms.",
+            
+            logger?.LogInformation("Detected '{CheckBoxCount}' checkbox(es): '{CheckedCount}' checked and '{UncheckedCount}' unchecked; '{CandidateCount}' candidates across '{TileCount}' tile(s), completed in '{ElapsedMilliseconds}' ms.",
                 accepted.Count, checkedCount, accepted.Count - checkedCount, results.Count, tileCount, timer.ElapsedMilliseconds);
+        
             return accepted;
         }
         catch (Exception exception)
         {
-            logger?.LogError(exception, "Checkbox detection failed for a {Width}x{Height} image after {ElapsedMilliseconds} ms.", width, height, timer.ElapsedMilliseconds);
+            logger?.LogError(exception, "Checkbox detection failed for a '{Width}'x'{Height}' image after '{ElapsedMilliseconds}' ms.", width, height, timer.ElapsedMilliseconds);
             throw;
         }
     }
@@ -243,7 +245,7 @@ public sealed class CheckBoxDetector : IDisposable
             var x2 = (int)Math.Ceiling(Math.Max(0, Math.Min(width, (cx + w / 2 - padX) / scale))) + offsetX;
             var y2 = (int)Math.Ceiling(Math.Max(0, Math.Min(height, (cy + h / 2 - padY) / scale))) + offsetY;
             if (x2 > x1 && y2 > y1)
-                results.Add(new CheckBoxResult(checkedScore >= uncheckedScore, confidence, Rect.FromCoords(x1, y1, x2, y2)));
+                results.Add(new CheckBoxResult(checkedScore >= uncheckedScore, confidence, HocrRect.FromCoords(x1, y1, x2, y2)));
         }
     }
     #endregion
@@ -274,7 +276,7 @@ public sealed class CheckBoxDetector : IDisposable
     /// <summary>
     ///     Computes the intersection over union of two bounding rectangles.
     /// </summary>
-    private static double IntersectionOverUnion(Rect a, Rect b)
+    private static double IntersectionOverUnion(HocrRect a, HocrRect b)
     {
         var width = Math.Max(0, Math.Min(a.X2, b.X2) - Math.Max(a.X1, b.X1));
         var height = Math.Max(0, Math.Min(a.Y2, b.Y2) - Math.Max(a.Y1, b.Y1));

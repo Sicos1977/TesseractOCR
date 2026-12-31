@@ -25,23 +25,32 @@ With **TesseractOCR**, you get the **Tesseract 5** engine and Leptonica native i
 
 ### Which package do I need?
 
+The packages originally grew around the Tesseract engine, and over time their responsibilities and dependencies became tangled. That made applications pull in engines, image backends, native libraries or models they did not need. We separated the independent components from Tesseract-specific integrations so applications can install only the functionality they use, while sharing the same hOCR result model. This split introduces breaking changes; see each package guide for migration details.
+
+Install the package for your task below; NuGet resolves its declared dependencies automatically. Add an integration package only when you need that integration. The independent recognition packages still require their own image libraries and native runtimes; independence from Tesseract does not mean they have no dependencies.
+
 | What you want to do | Install | Namespace / entry point |
 | --- | --- | --- |
-| Recognize image files or encoded bytes | `TesseractOCR` + a `TesseractOCR.Languages.*` package | `TesseractOCR`, `TesseractOCR.Pix`: `Engine.Process`, `Image.LoadFromFile` / `LoadFromMemory` |
+| Recognize image files or encoded bytes | `TesseractOCR` + trained language data (a `TesseractOCR.Languages.*` package or manual files) | `TesseractOCR`, `TesseractOCR.Pix`: `Engine.Process`, `Image.LoadFromFile` / `LoadFromMemory` |
 | Convert Windows System.Drawing.Bitmap to/from Pix | [TesseractOCR.Drawing](TesseractOCR.Drawing/README.md) | `TesseractOCR.Drawing`: `ToPix()` / `ToBitmap()` |
 | Convert Magick.NET Q8 images to/from Pix | [TesseractOCR.ImageMagick](TesseractOCR.ImageMagick/README.md) | `TesseractOCR.ImageMagick`: `ToPix()` / `ToMagickImage()` |
 | Convert SkiaSharp SKBitmap to/from Pix | [TesseractOCR.SkiaSharp](TesseractOCR.SkiaSharp/README.md) | `TesseractOCR.SkiaSharp`: `ToPix(dpi: 300)` / `ToSKBitmap()` |
 | Use Magick.NET Q8 images with PaddleOCR | [TesseractOCR.ImageMagick.SkiaSharp](TesseractOCR.ImageMagick.SkiaSharp/README.md) | `TesseractOCR.ImageMagick.SkiaSharp`: `ToSKBitmap()` |
-| Automatically clean up images or select a zone before OCR | [TesseractOCR.AdaptivePreprocessor](TesseractOCR.AdaptivePreprocessor/README.md) | `TesseractOCR.AdaptivePreprocessor`: `Process` / `ProcessToPix`, optional `RegionOfInterest`; includes the ImageMagick bridge |
+| Automatically clean up images or select a zone before OCR | [TesseractOCR.AdaptivePreprocessor](TesseractOCR.AdaptivePreprocessor/README.md) | `TesseractOCR.AdaptivePreprocessor`: `Process`, optional `RegionOfInterest`; does not depend on TesseractOCR |
 | Recognize PDF input / create full-color searchable PDFs | [TesseractOCR.Pdf.SkiaSharp](TesseractOCR.Pdf.SkiaSharp/README.md) | `TesseractOCR.Pdf.SkiaSharp`: `ProcessPdf` / `HocrPdfRenderer` |
 | Recognize PDF input using ImageMagick and separately installed Ghostscript | [TesseractOCR.Pdf.ImageMagick](TesseractOCR.Pdf.ImageMagick/README.md) | `TesseractOCR.Pdf.ImageMagick`: `ProcessPdf` |
 | Read and mask barcodes | [TesseractOCR.Barcodes](TesseractOCR.Barcodes/README.md) | `TesseractOCR.Barcodes`: `ReadBarcodes` / `MaskBarcodes` |
 | Detect checkboxes | [TesseractOCR.CheckBoxes](TesseractOCR.CheckBoxes/README.md) | `TesseractOCR.CheckBoxes`: `ReadCheckBoxes`; review model licensing |
 | Recognize printed or handwritten text using PaddleOCR | [TesseractOCR.PaddleOCR](TesseractOCR.PaddleOCR/README.md) | `TesseractOCR.PaddleOCR`: `RapidOcr` / `GetHocrDocument` |
-| Parse Tesseract hOCR into a typed object model | [TesseractOCR.HOCR](TesseractOCR.HOCR/README.md) | `TesseractOCR.HOCR`: `HocrParser` / `GetHocrDocument` |
+| Parse hOCR into a typed object model | [TesseractOCR.HOCR](TesseractOCR.HOCR/README.md) | `TesseractOCR.HOCR`: `HocrParser` / `GetHocrDocument` |
+| Combine Tesseract OCR with hOCR, barcodes or checkboxes | `TesseractOCR.HOCR.Tesseract`, `TesseractOCR.Barcodes.Tesseract`, or `TesseractOCR.CheckBoxes.Tesseract` | Install only the integration needed |
 
 
-Most optional packages bring the core and their backend dependencies transitively; the ImageMagick-to-SkiaSharp bridge depends only on its image backends. Installing the core alone does not activate integrations. Conversion does not require trained language data, but OCR does. Deploy the OCR and chosen image backend's native runtimes for your OS/architecture. See the [image conversion guide](https://sicos1977.github.io/TesseractOCR/image-conversions.html) for pixel formats, resource ownership and platform details.
+HOCR, Barcodes, CheckBoxes, PaddleOCR, AdaptivePreprocessor and the ImageMagick-to-SkiaSharp bridge do not depend on the Tesseract core. Tesseract-specific integrations pull in the core and their required backends. Installing the core alone does not activate integrations. Tesseract OCR requires trained language data; PaddleOCR uses its bundled models instead. Deploy the chosen backend's native runtimes for your OS and architecture.
+
+For example, `TesseractOCR.Barcodes` alone reads and masks barcodes; install `TesseractOCR.Barcodes.Tesseract` instead for the barcode-aware Tesseract workflow. The same applies to `TesseractOCR.CheckBoxes` and `TesseractOCR.CheckBoxes.Tesseract`. Install `TesseractOCR.HOCR.Tesseract` for `Page.GetHocrDocument()` and rectangle conversion helpers. The three integration packages pull in their corresponding components automatically. PaddleOCR targets .NET 10; the checkbox model has AGPL licensing considerations.
+
+On Linux, standalone Barcodes and CheckBoxes need a compatible `SkiaSharp.NativeAssets.Linux` or `SkiaSharp.NativeAssets.Linux.NoDependencies` package in addition to their own native decoder or ONNX runtime. Match the resolved SkiaSharp version and choose assets supported by the deployment platform; PaddleOCR already references the NoDependencies Linux package. See the [image conversion guide](https://sicos1977.github.io/TesseractOCR/image-conversions.html) for pixel formats, resource ownership and platform details.
 
 Install the NuGet package:
 
@@ -77,7 +86,7 @@ using var pix = skBitmap.ToPix(dpi: 300);
 using var skiaCopy = pix.ToSKBitmap();
 ```
 
-Results are independent caller-owned disposable copies. Incoming transparency is composited over white; reverse conversion is opaque and ignores Pix alpha. ImageMagick transfers known DPI; SKBitmap cannot retain DPI. Native platform support depends on the selected backend. AdaptivePreprocessor includes the ImageMagick bridge transitively; direct `MagickImageExtensions` calls now require the `TesseractOCR.ImageMagick` namespace instead of `TesseractOCR.AdaptivePreprocessor`.
+Results are independent caller-owned disposable copies. Incoming transparency is composited over white; reverse conversion is opaque and ignores Pix alpha. ImageMagick transfers known DPI; SKBitmap cannot retain DPI. Native platform support depends on the selected backend. AdaptivePreprocessor does not include the ImageMagick bridge; direct `MagickImageExtensions` calls now require the `TesseractOCR.ImageMagick` namespace instead of `TesseractOCR.AdaptivePreprocessor`.
 
 Barcode detection is available as a separate optional package and does not add dependencies to `TesseractOCR`:
 
@@ -85,7 +94,7 @@ Barcode detection is available as a separate optional package and does not add d
 dotnet add package TesseractOCR.Barcodes
 ```
 
-Checkbox detection is available through the optional `TesseractOCR.CheckBoxes` package. Its embedded model is treated as AGPL-3.0; see the [package guide](TesseractOCR.CheckBoxes/README.md) for licensing and usage.
+Checkbox detection is available through `TesseractOCR.CheckBoxes`; install `TesseractOCR.CheckBoxes.Tesseract` for the Tesseract OCR workflow. Its embedded model is treated as AGPL-3.0; see the [package guide](TesseractOCR.CheckBoxes/README.md) for licensing and usage.
 
 ```powershell
 dotnet add package TesseractOCR.CheckBoxes
@@ -97,7 +106,7 @@ dotnet add package TesseractOCR.CheckBoxes
 dotnet add package TesseractOCR.PaddleOCR
 ```
 
-To read words, lines, coordinates and confidences from hOCR, use the optional `TesseractOCR.HOCR` package; see the [package guide](TesseractOCR.HOCR/README.md).
+To read words, lines, coordinates and confidences from hOCR, use the independent `TesseractOCR.HOCR` package; see the [package guide](TesseractOCR.HOCR/README.md). Install `TesseractOCR.HOCR.Tesseract` for `page.GetHocrDocument()`.
 
 ```powershell
 dotnet add package TesseractOCR.HOCR
@@ -254,12 +263,12 @@ Both backends accept files, byte arrays and readable, seekable streams, and retu
 
 ## Read barcodes and create full-color searchable PDFs
 
-The optional [TesseractOCR.Barcodes](TesseractOCR.Barcodes/README.md) package uses ZXingCpp to decode 1D and 2D barcodes directly from Leptonica `Pix.Image` pixel data. The core `TesseractOCR` package does not depend on a barcode library. `ReadBarcodes` returns decoded text, format and bounding boxes; optionally specify allowed formats and decoding options. `MaskBarcodes` returns a new image with barcode areas painted white, so OCR is less likely to mistake barcode lines for text. See the [barcode package guide](TesseractOCR.Barcodes/README.md) for native runtime requirements and ZXingCpp behavior.
+The optional [TesseractOCR.Barcodes](TesseractOCR.Barcodes/README.md) package uses ZXingCpp to decode 1D and 2D barcodes from SkiaSharp `SKBitmap` images. The core `TesseractOCR` package does not depend on a barcode library. `ReadBarcodes` returns decoded text, format and bounding boxes; optionally specify allowed formats and decoding options. `MaskBarcodes` returns a new image with barcode areas painted white, so OCR is less likely to mistake barcode lines for text. See the [barcode package guide](TesseractOCR.Barcodes/README.md) for native runtime requirements and ZXingCpp behavior.
 
-`ProcessWithBarcodes` detects barcodes on the original image, masks them for OCR, and injects the decoded values into the resulting XHTML hOCR. Pass that enriched hOCR and the **original unmasked image** to `HocrPdfRenderer` from `TesseractOCR.Pdf.SkiaSharp` to retain the color scan as the PDF background while keeping both recognized words and barcode values selectable/searchable:
+Install `TesseractOCR.Barcodes.Tesseract` for the Tesseract workflow. `ProcessWithBarcodes` detects barcodes on the original image, masks them for OCR, and injects the decoded values into the resulting XHTML hOCR. Pass that enriched hOCR and the **original unmasked image** to `HocrPdfRenderer` from `TesseractOCR.Pdf.SkiaSharp` to retain the color scan as the PDF background while keeping both recognized words and barcode values selectable/searchable:
 
 ```powershell
-dotnet add package TesseractOCR.Barcodes
+dotnet add package TesseractOCR.Barcodes.Tesseract
 dotnet add package TesseractOCR.Pdf.SkiaSharp
 ```
 
@@ -269,13 +278,13 @@ using System.IO;
 using TesseractOCR;
 using TesseractOCR.Barcodes;
 using TesseractOCR.Enums;
-using TesseractOCR.Pix;
+using SkiaSharp;
 using TesseractOCR.Pdf.SkiaSharp;
 using ZXingCpp;
 
 var dataPath = Path.Combine(AppContext.BaseDirectory, "tessdata");
 var originalImageBytes = File.ReadAllBytes("invoice.png");
-using var image = Image.LoadFromMemory(originalImageBytes);
+using var image = SKBitmap.Decode(originalImageBytes);
 using var engine = new Engine(dataPath, Language.English);
 var options = new BarcodeReadOptions
 {
@@ -293,7 +302,7 @@ HocrPdfRenderer.Render(pdf, originalImageBytes, result.Hocr,
     new HocrPdfOptions { Dpi = 300, JpegQuality = 85, Title = "Invoice", Author = "Example" });
 ```
 
-For multi-page output, create an `HocrPdfPage` for each original image (or its original encoded bytes) and enriched hOCR, then pass the page sequence to `HocrPdfRenderer.Render`. Configure resolution, JPEG quality and PDF title/author with `HocrPdfOptions`. The hOCR and PDF renderer preserve their XHTML structure and image colors; masking is only applied to the separate Pix copy used for OCR. See the [barcode package README](TesseractOCR.Barcodes/README.md) and [SkiaSharp PDF README](TesseractOCR.Pdf.SkiaSharp/README.md) for API details and lifetime requirements.
+For multi-page output, create an `HocrPdfPage` for each original image (or its original encoded bytes) and enriched hOCR, then pass the page sequence to `HocrPdfRenderer.Render`. Configure resolution, JPEG quality and PDF title/author with `HocrPdfOptions`. The hOCR and PDF renderer preserve their XHTML structure and image colors; masking is only applied to the separate copy used for OCR. See the [barcode package README](TesseractOCR.Barcodes/README.md) and [SkiaSharp PDF README](TesseractOCR.Pdf.SkiaSharp/README.md) for API details and lifetime requirements.
 
 ## Recognize images in parallel with EnginePool
 

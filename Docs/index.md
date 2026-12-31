@@ -1,14 +1,14 @@
 # TesseractOCR documentation
 
-TesseractOCR is a .NET wrapper for the Tesseract OCR engine. This documentation site contains the generated API reference for the library and a quick overview of how to get started.
+TesseractOCR is an ecosystem of optional document-processing packages, originally built as a .NET wrapper for the Tesseract OCR engine. It also offers independent PaddleOCR, barcode and checkbox recognition, image preprocessing, and a shared hOCR model. This site contains the generated API reference and usage guides.
 
 ## Project and native library versions
 
 - **Tesseract API:** 5.5.5
 - **Leptonica:** 1.87.0
-- **Supported library targets:** .NET Standard 2.0 and .NET Standard 2.1
+- **Core library targets:** .NET Standard 2.0 and .NET Standard 2.1
 
-Bundled native libraries are provided for Windows (x86, x64, and ARM64), Linux (x64 and ARM64), and macOS (x64 and ARM64). Linux and macOS system dependencies may need to be installed separately; see the main README. The wrapper uses Leptonica's `Pix.Image` API to load images.
+The Tesseract core bundles native libraries for Windows (x86, x64, and ARM64), Linux/glibc and Alpine/musl (x64 and ARM64), and macOS (x64 and ARM64). Linux and macOS system dependencies may need to be installed separately; see the main README. The wrapper uses Leptonica's `Pix.Image` API to load images. Other packages have their own target frameworks and native runtime requirements; PaddleOCR targets .NET 10.
 
 ## Get started
 
@@ -34,9 +34,27 @@ Console.WriteLine($"Mean confidence: {page.MeanConfidence}");
 
 Download trained language files from [tessdata](https://github.com/tesseract-ocr/tessdata) or [tessdata_fast](https://github.com/tesseract-ocr/tessdata_fast).
 
-## Optional extensions
+## Choose the smallest package set
 
-Optional packages add Bitmap/Pix (`TesseractOCR.Drawing`, Windows-only), Magick.NET/Pix (`TesseractOCR.ImageMagick`) and SKBitmap/Pix (`TesseractOCR.SkiaSharp`) conversion, barcode recognition, barcode-aware hOCR, PDF input, and full-color searchable PDF output without adding those dependencies to the core. Start with the [image conversion and package-selection guide](image-conversions.md) to choose the integration you need. The [optional extensions guide](extensions.md) documents barcode and PDF workflows and image/stream ownership.
+As the project grew, engine, image and feature dependencies became intertwined. The packages are now separated so applications do not need unrelated OCR engines, backends, native libraries or models. NuGet resolves each selected package's declared dependencies automatically; standalone packages still bring their own required dependencies. Shared hOCR provides a uniform model and image-pixel coordinates across recognition features.
+
+| Task | Install |
+| --- | --- |
+| Tesseract OCR | `TesseractOCR` and trained language data or a `TesseractOCR.Languages.*` package |
+| Parse existing hOCR | `TesseractOCR.HOCR` |
+| Parse a Tesseract `Page` as hOCR | `TesseractOCR.HOCR.Tesseract` |
+| Detect and mask barcodes | `TesseractOCR.Barcodes` |
+| Detect barcodes and run Tesseract | `TesseractOCR.Barcodes.Tesseract` |
+| Detect and mask checkboxes | `TesseractOCR.CheckBoxes` |
+| Detect checkboxes and run Tesseract | `TesseractOCR.CheckBoxes.Tesseract` |
+| PaddleOCR printed or handwritten text | `TesseractOCR.PaddleOCR` (.NET 10) |
+| Image preprocessing | `TesseractOCR.AdaptivePreprocessor` |
+| Image conversions | `TesseractOCR.Drawing` (Windows), `TesseractOCR.ImageMagick`, `TesseractOCR.SkiaSharp`, or `TesseractOCR.ImageMagick.SkiaSharp` as needed |
+| PDF input and full-color searchable output | `TesseractOCR.Pdf.SkiaSharp`; alternatively `TesseractOCR.Pdf.ImageMagick` for PDF input with ImageMagick and Ghostscript |
+
+HOCR, Barcodes, CheckBoxes, PaddleOCR, AdaptivePreprocessor and the ImageMagick-to-SkiaSharp bridge do not depend on Tesseract. The `.Tesseract` integration packages bring in the engine and their respective feature packages. CheckBoxes includes an ONNX model with AGPL licensing considerations. On Linux, standalone Barcodes and CheckBoxes require a compatible `SkiaSharp.NativeAssets.Linux` or `SkiaSharp.NativeAssets.Linux.NoDependencies` package; PaddleOCR already references the latter. Check platform and architecture support for all selected native assets.
+
+Start with the [image conversion guide](image-conversions.md), [optional extensions guide](extensions.md), and the [main README](https://github.com/Sicos1977/TesseractOCR/blob/master/README.md) for examples and migration details.
 
 For adaptive Magick.NET image preprocessing, see the [image preprocessing guide](adaptive-preprocessor.md). It covers grayscale cleanup, deskew, resolution normalization, standard paper canvases and alignment, ROI considerations, quality warnings, and application-controlled fallback to the original image.
 

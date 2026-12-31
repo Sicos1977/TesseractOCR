@@ -6,10 +6,11 @@
 
 ```powershell
 dotnet add package TesseractOCR.AdaptivePreprocessor
+dotnet add package TesseractOCR.ImageMagick
 dotnet add package TesseractOCR.Languages.English
 ```
 
-The package targets .NET Standard 2.0 and .NET Standard 2.1. It depends on `TesseractOCR.ImageMagick`, which supplies Magick.NET Q8 and TesseractOCR transitively. Install trained language data separately, as described in [Get started](index.md#get-started).
+The package targets .NET Standard 2.0 and .NET Standard 2.1. It depends on Magick.NET Q8, not on TesseractOCR; `TesseractOCR.ImageMagick` is only needed to OCR the result. Install trained language data separately, as described in [Get started](index.md#get-started).
 
 ## Preprocess and recognize an image
 
@@ -43,14 +44,12 @@ A `MagickImage` can also be passed directly to `Process`, which returns `(Image,
 
 ## Direct Pix conversion
 
-Use `using var image = preprocessor.ProcessToPix(sourceBytes);` to avoid PNG encoding and decoding. Its existing preprocessing and optional binary-output behavior are unchanged.
-
-For direct conversion of existing Magick.NET Q8 images, import **`TesseractOCR.ImageMagick`** and use `magickImage.ToPix()` or `pix.ToMagickImage()`. `MagickImageExtensions` has moved out of the preprocessing namespace; update old imports and fully qualified/static references. The bridge is installed transitively. See the [image conversion guide](image-conversions.md) for both directions, alpha, DPI and ownership rules.
+`ProcessToPix` was removed in 2.0.0. To avoid PNG encoding and decoding, pass a `MagickImage` to `Process`, then install `TesseractOCR.ImageMagick` and call `ToPix()` on the result. See the [image conversion guide](image-conversions.md) for both directions, alpha, DPI and ownership rules.
 
 ## Recognize only a zone (region of interest)
 
 Use `PreprocessingOptions.RegionOfInterest` to select a
-`TesseractOCR.Rect(x, y, width, height)` in **original input-image pixels**.
+`ImageMagick.MagickGeometry(x, y, width, height)` in **original input-image pixels**.
 The origin is the top-left of the decoded source. Null processes the entire
 image. X/Y must be nonnegative, width/height positive, and the zone must lie
 entirely inside the source; otherwise `ArgumentOutOfRangeException` is thrown.
@@ -62,11 +61,12 @@ using TesseractOCR.AdaptivePreprocessor;
 
 var options = new PreprocessingOptions
 {
-    RegionOfInterest = new Rect(72, 144, 216, 72),
+    RegionOfInterest = new MagickGeometry(72, 144, 216, 72),
     TargetResolution = OcrResolution.Dpi300
 };
 var preprocessor = new DocumentPreprocessor();
-using var zoneImage = preprocessor.ProcessToPix(sourceBytes, options);
+var (zoneBytes, _) = preprocessor.Process(sourceBytes, options);
+using var zoneImage = Image.LoadFromMemory(zoneBytes);
 using var page = engine.Process(zoneImage);
 Console.WriteLine(page.Text);
 ```
@@ -179,7 +179,7 @@ Pass `PreprocessingOptions` to `Process` or `ProcessAsync`, or omit it to use th
 
 | Option | Default | Description |
 | --- | ---: | --- |
-| `RegionOfInterest` | `null` | Optional `Rect(x, y, width, height)` in original source pixels; cropped before preprocessing. Must lie entirely inside the source. |
+| `RegionOfInterest` | `null` | Optional `MagickGeometry(x, y, width, height)` in original source pixels; cropped before preprocessing. Must lie entirely inside the source. |
 | `ForceProcessing` | `false` | Force the full pipeline even when the readiness check passes. |
 | `UseProblemBasedCleanup` | `false` | Use independently assessed grayscale cleanup. |
 | `TargetResolution` | `Dpi300` | Target DPI and output density metadata. `null` disables DPI normalization and reduction. |

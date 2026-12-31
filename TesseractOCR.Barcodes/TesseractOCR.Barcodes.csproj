@@ -7,12 +7,14 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
     <PackageId>TesseractOCR.Barcodes</PackageId>
-    <Version>2.0.0</Version>
+    <Version>3.0.0</Version>
     <Authors>Kees van Spelde</Authors>
         <Copyright>Copyright 2026-2027 Kees van Spelde</Copyright>
     <Description>Barcode reading and hOCR integration for TesseractOCR using ZXingCpp.</Description>
     <PackageTags>Tesseract OCR barcode QRCode ZXingCpp hOCR</PackageTags>
-    <PackageReleaseNotes>Breaking change: replaces ZXing.Net with ZXingCpp, and BarcodeResult.Format and format filters now use ZXingCpp.BarcodeFormat. Update format names to ZXingCpp's enum values and add the native runtime assets supplied by ZXingCpp. Barcode-aware OCR workflows and hOCR integration remain available; Code 39 and Codabar options now follow ZXingCpp's native behavior.</PackageReleaseNotes>
+    <PackageReleaseNotes>Breaking change in 3.0.0: the public image type is SkiaSharp SKBitmap, bounds use HocrRect, and Tesseract engine workflows moved to TesseractOCR.Barcodes.Tesseract. Adds BarcodeReadOptions.Dpi. On Linux, install compatible SkiaSharp native assets separately.
+
+Breaking change in 2.0.0: replaces ZXing.Net with ZXingCpp, and BarcodeResult.Format and format filters now use ZXingCpp.BarcodeFormat. Update format names to ZXingCpp's enum values and add the native runtime assets supplied by ZXingCpp. Barcode-aware OCR workflows and hOCR integration remain available; Code 39 and Codabar options now follow ZXingCpp's native behavior.</PackageReleaseNotes>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/Sicos1977/TesseractOCR</PackageProjectUrl>
     <PackageIcon>ocr.png</PackageIcon>
@@ -21,8 +23,8 @@
     <RepositoryType>git</RepositoryType>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="..\TesseractOCR\TesseractOCR.csproj" />
     <ProjectReference Include="..\TesseractOCR.HOCR\TesseractOCR.HOCR.csproj" />
+    <PackageReference Include="SkiaSharp" Version="4.159.0" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.1" />
     <PackageReference Include="ZXingCpp" Version="0.5.7" />

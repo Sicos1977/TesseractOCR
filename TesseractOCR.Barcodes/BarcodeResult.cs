@@ -18,6 +18,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+using TesseractOCR.HOCR;
 using BarcodeFormat = ZXingCpp.BarcodeFormat;
 
 namespace TesseractOCR.Barcodes;
@@ -41,7 +42,7 @@ public sealed class BarcodeResult
     /// <summary>
     ///     The barcode bounds in source image pixels.
     /// </summary>
-    public Rect BoundingBox { get; }
+    public HocrRect BoundingBox { get; }
     #endregion
 
     #region Constructor
@@ -51,7 +52,7 @@ public sealed class BarcodeResult
     /// <param name="text">The decoded barcode text.</param>
     /// <param name="format">The barcode format.</param>
     /// <param name="boundingBox">The bounding box enclosing the barcode.</param>
-    public BarcodeResult(string text, BarcodeFormat format, Rect boundingBox)
+    public BarcodeResult(string text, BarcodeFormat format, HocrRect boundingBox)
     {
         Text = text;
         Format = format;

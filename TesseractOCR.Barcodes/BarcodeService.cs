@@ -21,7 +21,7 @@
 using System;
 using System.Collections.Generic;
 using Microsoft.Extensions.Logging;
-using TesseractOCR.Pix;
+using SkiaSharp;
 using BarcodeFormat = ZXingCpp.BarcodeFormat;
 using NativeBarcodeReader = ZXingCpp.BarcodeReader;
 
@@ -40,7 +40,7 @@ public sealed class BarcodeService : IBarcodeReader, IDisposable
 
     #region ReadBarcodes
     /// <summary>Decodes an image with default settings or a format filter.</summary>
-    public IReadOnlyList<BarcodeResult> ReadBarcodes(Image image, IEnumerable<BarcodeFormat>? formats = null, bool tryHarder = false, ILogger? logger = null)
+    public IReadOnlyList<BarcodeResult> ReadBarcodes(SKBitmap image, IEnumerable<BarcodeFormat>? formats = null, bool tryHarder = false, ILogger? logger = null)
     {
         lock (_sync)
         {
@@ -65,7 +65,7 @@ public sealed class BarcodeService : IBarcodeReader, IDisposable
     }
 
     /// <summary>Decodes an image with per-call options and an optional format filter.</summary>
-    public IReadOnlyList<BarcodeResult> ReadBarcodes<TOptions>(Image image, TOptions options, IEnumerable<BarcodeFormat>? formats, ILogger? logger = null) where TOptions : BarcodeReadOptions
+    public IReadOnlyList<BarcodeResult> ReadBarcodes<TOptions>(SKBitmap image, TOptions options, IEnumerable<BarcodeFormat>? formats, ILogger? logger = null) where TOptions : BarcodeReadOptions
     {
         lock (_sync)
         {
