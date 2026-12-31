@@ -21,6 +21,21 @@ var document = result.GetHocrDocument(); // Parse without repeating OCR.
 
 The package depends on `TesseractOCR.HOCR`. Alternatively, `engine.GetHocrDocumentWithCheckBoxes(image, out var boxes, detector)` runs the workflow and returns an `HocrDocument`. Checkbox attributes and coordinates remain available in the parsed words. The string APIs remain unchanged; parsing invalid hOCR throws `FormatException`.
 
+## Dependency injection
+
+```csharp
+using Microsoft.Extensions.DependencyInjection;
+using TesseractOCR.CheckBoxes;
+
+var services = new ServiceCollection();
+services.AddCheckBoxes();
+using var provider = services.BuildServiceProvider();
+var detector = provider.GetRequiredService<CheckBoxDetector>(); // Resolve at startup to load the model.
+// Pass detector to image.ReadCheckBoxes(detector) or engine.ProcessWithCheckBoxes(image, detector).
+```
+
+The container owns the singleton detector and disposes its ONNX session at shutdown. The model loads on first resolution, not during registration; resolving it at startup loads the session without running inference. Repeated registrations retain the first registration. An `ILogger<CheckBoxDetector>` is used if registered; logging is optional. Pass the resolved detector to each checkbox operation: omitting it creates a temporary detector and reloads the model. Do not dispose the detector or provider while operations are running; callers retain ownership of images and engines. Do not share an engine concurrently.
+
 The default hOCR representation is `true` or `false`. Set `new CheckBoxOptions { ValueFormat = CheckBoxValueFormat.Numeric }` to write `1` or `0`. `IsChecked` always remains a Boolean. `image.ReadCheckBoxes(detector, options)` detects without running OCR; `image.MaskCheckBoxes(results)` returns an independent grayscale copy. `HocrCheckBoxInjector.Inject` can enrich existing hOCR, and `GetHOcrWithCheckBoxes` returns the hOCR and detections via an `out` parameter. The engine and original image remain caller-owned. As with other Engine operations, do not use an engine concurrently.
 
 Pass a `Microsoft.Extensions.Logging.ILogger` to `new CheckBoxDetector(logger)` to log model loading and every detection using that detector. Alternatively, pass a per-call logger using `detector.Detect(image, options, logger)`, `image.ReadCheckBoxes(detector, options, logger)`, `engine.ProcessWithCheckBoxes(image, detector, options, pageSegMode, logger)`, or `engine.GetHOcrWithCheckBoxes(image, out checkBoxes, detector, options, pageSegMode, logger)`. Pass `null` for unused options or to create a temporary detector. A non-null per-call logger overrides the detector logger; a null logger falls back to it. Debug logs include image dimensions, thresholds and per-tile candidate counts; information logs summarize detections and timing, and errors are logged and rethrown. No image content or individual checkbox values are logged.

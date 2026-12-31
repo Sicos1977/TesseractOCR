@@ -7,12 +7,12 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
     <PackageId>TesseractOCR.CheckBoxes</PackageId>
-    <Version>1.0.2</Version>
+    <Version>1.0.3</Version>
     <Authors>Kees van Spelde</Authors>
         <Copyright>Copyright 2026-2027 Kees van Spelde</Copyright>
     <Description>Checkbox detection and hOCR integration for TesseractOCR using an embedded ONNX model.</Description>
     <PackageTags>Tesseract OCR checkbox detection forms ONNX hOCR</PackageTags>
-    <PackageReleaseNotes>Reuse the inference input tensor across image tiles to reduce allocations during checkbox detection.</PackageReleaseNotes>
+    <PackageReleaseNotes>Add dependency injection registration for a reusable singleton checkbox detector. The embedded ONNX model loads on first resolution and is reused across operations; the container disposes the detector at shutdown.</PackageReleaseNotes>
     <PackageLicenseExpression>Apache-2.0 AND AGPL-3.0-only</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/Sicos1977/TesseractOCR</PackageProjectUrl>
     <RepositoryUrl>https://github.com/Sicos1977/TesseractOCR</RepositoryUrl>
@@ -23,6 +23,7 @@
   <ItemGroup>
     <ProjectReference Include="..\TesseractOCR\TesseractOCR.csproj" />
     <ProjectReference Include="..\TesseractOCR.HOCR\TesseractOCR.HOCR.csproj" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.1" />
     <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.32.0" />
     <EmbeddedResource Include="checkbox_yolo12n.onnx" />
     <None Include="..\TesseractOCR\ocr.png" Pack="true" PackagePath="\" />

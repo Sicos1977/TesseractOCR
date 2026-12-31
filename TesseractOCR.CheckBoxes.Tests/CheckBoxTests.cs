@@ -23,6 +23,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Xml.Linq;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using TesseractOCR.Enums;
@@ -34,6 +35,59 @@ namespace TesseractOCR.CheckBoxes.Tests;
 [TestClass]
 public sealed class CheckBoxTests
 {
+    #region AddCheckBoxes
+    /// <summary>
+    ///     Verifies lazy initialization, reuse across scopes, logging, and container ownership.
+    /// </summary>
+    [TestMethod]
+    public void AddCheckBoxesReusesAndDisposesDetector()
+    {
+        var logger = new RecordingLogger();
+        var services = new ServiceCollection();
+        services.AddSingleton<ILogger<CheckBoxDetector>>(logger);
+        Assert.AreSame(services, services.AddCheckBoxes());
+        services.AddCheckBoxes();
+        Assert.AreEqual(1, services.Count(descriptor => descriptor.ServiceType == typeof(CheckBoxDetector)));
+        Assert.AreEqual(0, logger.Entries.Count);
+
+        var provider = services.BuildServiceProvider();
+        var detector = provider.GetRequiredService<CheckBoxDetector>();
+        var scope = provider.CreateScope();
+        Assert.AreSame(detector, scope.ServiceProvider.GetRequiredService<CheckBoxDetector>());
+        Assert.AreEqual(1, logger.Entries.Count(entry => entry.Message.Contains("Loaded the embedded")));
+
+        using var image = Image.Create(64, 64, 8);
+        detector.Detect(image);
+        image.ReadCheckBoxes(scope.ServiceProvider.GetRequiredService<CheckBoxDetector>());
+        Assert.AreEqual(2, logger.Entries.Count(entry => entry.Level == LogLevel.Information));
+        Assert.AreEqual(1, logger.Entries.Count(entry => entry.Message.Contains("Loaded the embedded")));
+
+        scope.Dispose();
+        provider.Dispose();
+        Assert.Throws<Exception>(() => detector.Detect(image));
+    }
+
+    /// <summary>
+    ///     Verifies null validation and that existing registrations are retained.
+    /// </summary>
+    [TestMethod]
+    public void AddCheckBoxesValidatesAndRetainsExistingRegistration()
+    {
+        Assert.ThrowsExactly<ArgumentNullException>(() => ServiceCollectionExtensions.AddCheckBoxes(null!));
+        using var detector = new CheckBoxDetector();
+        var services = new ServiceCollection();
+        services.AddSingleton(detector);
+        services.AddCheckBoxes();
+        using var provider = services.BuildServiceProvider();
+        Assert.AreSame(detector, provider.GetRequiredService<CheckBoxDetector>());
+
+        var defaultServices = new ServiceCollection();
+        defaultServices.AddCheckBoxes();
+        using var defaultProvider = defaultServices.BuildServiceProvider();
+        Assert.IsNotNull(defaultProvider.GetRequiredService<CheckBoxDetector>());
+    }
+    #endregion
+
     #region Inject
     /// <summary>Tests both output formats and original-image bounding boxes.</summary>
     [TestMethod]
@@ -224,7 +278,7 @@ public sealed class CheckBoxTests
     /// <summary>
     ///     Captures log entries for verification.
     /// </summary>
-    private sealed class RecordingLogger : ILogger
+    private sealed class RecordingLogger : ILogger<CheckBoxDetector>
     {
         #region Properties
         /// <summary>
