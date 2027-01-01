@@ -111,7 +111,7 @@ public sealed class PaddleOcrServiceTests
     [TestMethod]
     public void InvalidRegistrationAndInitialization()
     {
-        Assert.ThrowsExactly<ArgumentNullException>(() => ServiceCollectionExtensions.AddPaddleOcr(null!));
+        Assert.ThrowsExactly<ArgumentNullException>(() => PaddleOCR.ServiceCollectionExtensions.AddPaddleOcr(null!));
         var services = new ServiceCollection();
         services.AddPaddleOcr(_ => throw new InvalidOperationException("model initialization failed"));
         using var provider = services.BuildServiceProvider();
