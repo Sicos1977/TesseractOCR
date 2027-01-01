@@ -45,7 +45,19 @@ public class Engine : DisposableBase
     #region Fields
     private HandleRef _handle;
     private int _processCount;
-    internal HandleRef Handle => _handle;
+    internal HandleRef Handle
+    {
+        get
+        {
+            if (PoolCallbackActive)
+                PoolStateUncertain = true;
+            return _handle;
+        }
+    }
+    internal HandleRef PoolSafeHandle => _handle;
+    internal bool PoolCallbackActive { get; set; }
+    internal bool PoolStateUncertain { get; set; }
+    internal bool HasActivePage => _processCount != 0;
     #endregion
 
     #region Properties
@@ -263,7 +275,11 @@ public class Engine : DisposableBase
             TessApi.Native.BaseApiSetImage(_handle, image.Handle);
 
             if (!string.IsNullOrEmpty(inputName))
+            {
+                if (PoolCallbackActive)
+                    PoolStateUncertain = true;
                 TessApi.Native.BaseApiSetInputName(_handle, inputName);
+            }
 
             var page = new Page(this, image, inputName, region, actualPageSegmentMode, 1);
             page.Disposed += OnIteratorDisposed;
@@ -431,6 +447,8 @@ public class Engine : DisposableBase
     /// </summary>
     public void ClearPersistentCache()
     {
+        if (PoolCallbackActive)
+            throw new InvalidOperationException("The global cache cannot be cleared from a pool callback.");
         TessApi.Native.BaseAPIClearPersistentCache(_handle);
     }
     #endregion
@@ -444,6 +462,8 @@ public class Engine : DisposableBase
     /// <returns></returns>
     public bool SetDebugVariable(string name, string value)
     {
+        if (PoolCallbackActive)
+            throw new InvalidOperationException("Debug variables cannot be changed from a pool callback.");
         return TessApi.BaseApiSetDebugVariable(_handle, name, value) != 0;
     }
     #endregion
@@ -457,8 +477,15 @@ public class Engine : DisposableBase
     /// <returns>Returns <c>True</c> if successful; otherwise <c>False</c>.</returns>
     public bool SetVariable(string name, string value)
     {
+        if (PoolCallbackActive && name != "tessedit_char_whitelist" && name != "tessedit_char_blacklist")
+            throw new InvalidOperationException($"Variable '{name}' is not supported in a pool callback.");
+        if (PoolCallbackActive && (value == null || value.IndexOf('\0') >= 0))
+            throw new ArgumentException("The variable value must not be null or contain null characters.", nameof(value));
         Logger.LogInformation($"Setting variable '{name}' to '{value}'");
-        return TessApi.BaseApiSetVariable(_handle, name, value) != 0;
+        var result = TessApi.BaseApiSetVariable(_handle, name, value) != 0;
+        if (PoolCallbackActive && !result)
+            throw new InvalidOperationException($"Failed to set variable '{name}'.");
+        return result;
     }
     #endregion
 
@@ -471,9 +498,14 @@ public class Engine : DisposableBase
     /// <returns>Returns <c>True</c> if successful; otherwise <c>False</c>.</returns>
     public bool SetVariable(string name, bool value)
     {
+        if (PoolCallbackActive && name != "hocr_char_boxes")
+            throw new InvalidOperationException($"Variable '{name}' is not supported in a pool callback.");
         var strEncodedValue = value ? "TRUE" : "FALSE";
         Logger.LogInformation($"Setting variable '{name}' to '{strEncodedValue}'");
-        return TessApi.BaseApiSetVariable(_handle, name, strEncodedValue) != 0;
+        var result = TessApi.BaseApiSetVariable(_handle, name, strEncodedValue) != 0;
+        if (PoolCallbackActive && !result)
+            throw new InvalidOperationException($"Failed to set variable '{name}'.");
+        return result;
     }
 
     /// <summary>
@@ -484,6 +516,8 @@ public class Engine : DisposableBase
     /// <returns>Returns <c>True</c> if successful; otherwise <c>False</c>.</returns>
     public bool SetVariable(string name, int value)
     {
+        if (PoolCallbackActive)
+            throw new InvalidOperationException($"Variable '{name}' is not supported in a pool callback.");
         var strEncodedValue = value.ToString("D", CultureInfo.InvariantCulture.NumberFormat);
         Logger.LogInformation($"Setting variable '{name}' to '{strEncodedValue}'");
         return TessApi.BaseApiSetVariable(_handle, name, strEncodedValue) != 0;
@@ -497,6 +531,8 @@ public class Engine : DisposableBase
     /// <returns>Returns <c>True</c> if successful; otherwise <c>False</c>.</returns>
     public bool SetVariable(string name, double value)
     {
+        if (PoolCallbackActive)
+            throw new InvalidOperationException($"Variable '{name}' is not supported in a pool callback.");
         var strEncodedValue = value.ToString("R", CultureInfo.InvariantCulture.NumberFormat);
         Logger.LogInformation($"Setting variable '{name}' to '{strEncodedValue}'");
         return TessApi.BaseApiSetVariable(_handle, name, strEncodedValue) != 0;

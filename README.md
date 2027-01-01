@@ -333,6 +333,47 @@ As with `AddPaddleOcr`, registration is lazy: resolving the singleton warms one 
 
 The provider trims, sorts and deduplicates language names using ordinal, case-sensitive comparison: `nld+eng` and `eng+nld` share the same pool. This also means Tesseract receives the sorted order, which can affect recognition compared with a deliberately ordered expression. Use a standalone `EnginePool` if language priority must be preserved. Install all requested traineddata files before warming a pool.
 
+For initialization settings other than the provider defaults, construct an immutable configuration and warm it explicitly at startup:
+
+```csharp
+using System.Collections.Generic;
+using TesseractOCR.Enums;
+
+var settings = new EnginePoolConfiguration(dataPath, "eng", EngineMode.LstmOnly,
+    initialOptions: new Dictionary<string, object>
+    {
+        ["load_system_dawg"] = false,
+        ["load_freq_dawg"] = false
+    },
+    userWords: "invoiceword\ncustomerword\n");
+var configuredPool = pools.GetPool(settings); // Initializes and warms this configuration.
+```
+
+A configuration snapshots its options, configuration file bytes and UTF-8 user words at construction. Alternatively, pass `user_words_file` in `initialOptions`; its contents, not its source path, determine identity. Files are copied into pool-owned temporary storage and deleted only after shutdown and the last active engine is disposed. Data path, normalized languages, engine mode, initial options, ordered configuration file contents, `setOnlyNonDebugVariables` and word contents all contribute to pool identity. Keep traineddata files unchanged while pools use them. Different configurations have separate capacity limits; restrict untrusted configuration input.
+
+To prevent process-wide Tesseract parameter changes, configuration files and initial options currently accept only `load_system_dawg`, `load_freq_dawg`, `tessedit_char_whitelist`, `tessedit_char_blacklist`, `hocr_char_boxes` and `preserve_interword_spaces`; `user_words_file` is accepted only in `initialOptions`. Other variables, including instance-local ones not yet verified, are rejected. Configuration files must be UTF-8 without BOM, contain at most 200 UTF-8 bytes per line and use unindented parameter lines. Tesseract's native LSTM implementation may use its own dictionary defaults even when the corresponding engine variables are set; verify dictionary behavior for the installed native runtime and language data.
+
+`ExecuteAsync` provides exclusive engine access until the asynchronous callback completes. Use and dispose pages, iterators and renderers inside the callback, and return only independent results. Never dispose or retain the engine. A callback can change `DefaultPageSegMode`, the string variables `tessedit_char_whitelist` and `tessedit_char_blacklist`, and the boolean `hocr_char_boxes`. These are restored and verified, and adaptive classifier and document dictionary state is cleared before reuse. Tesseract's native adaptive reset returns no status, so its success cannot be independently checked. Other variables and global cache changes are rejected because some Tesseract parameters are process-wide. If the callback uses other native operations, including layout iterators, orientation detection, PDF rendering or a named input, the engine is discarded instead of reused because their full state cannot be verified. Callback or reset failures also discard the engine.
+
+```csharp
+// The DI container owns pools and engines; each request owns its image.
+var pool = pools.GetPool("eng");
+async Task<OcrResult> RecognizeAsync(string path, CancellationToken token)
+{
+    using var image = TesseractOCR.Pix.Image.LoadFromFile(path);
+    return await pool.ExecuteAsync(engine =>
+    {
+        using var page = engine.Process(image);
+        return Task.FromResult(new OcrResult(page.Text, page.MeanConfidence, page.HOcrText()));
+    }, token);
+}
+
+var first = await RecognizeAsync("invoice1.bmp", CancellationToken.None);
+var second = await RecognizeAsync("invoice2.bmp", CancellationToken.None);
+
+record OcrResult(string Text, float MeanConfidence, string Hocr);
+```
+
 Set `OMP_THREAD_LIMIT` at process startup, before any Tesseract or OpenMP initialization. It is process-wide and may affect other OpenMP libraries; setting it later may have no effect. Tune the pool size for available memory and workload rather than assuming more engines are always faster.
 
 The following example targets .NET 6 or later (`Parallel.ForEachAsync`); the library itself also supports .NET Standard. Each worker owns and disposes its image. Exceptions propagate from `Parallel.ForEachAsync`, and disposal occurs even on failure:
@@ -369,7 +410,7 @@ for (int i = 0; i < paths.Length; i++)
 
 The example uses BMP files. Image format support depends on the native Leptonica build.
 
-`ProcessAsync` waits asynchronously for capacity, but recognition itself runs synchronously on the calling worker. Cancellation stops waiting and is checked before recognition; it cannot interrupt a native scan already in progress. Do not share or dispose an image during a scan. Disposing the pool rejects new and waiting requests and disposes idle engines immediately; scans already running may finish and dispose their engines on return. Await all workers before disposing the pool when shutdown must wait for them. The pool is intended for independent documents and does not expose mutable engines or `Page` objects. For custom engine variables, result iterators, or other output formats, continue to use the existing `Engine` API with your own lifetime management.
+`ProcessAsync` and `ExecuteAsync` wait asynchronously for capacity, but native recognition runs synchronously on the calling worker. Cancellation stops waiting and is checked before execution; it cannot interrupt a native scan already in progress. Do not share or dispose an image during a scan. Disposing the pool rejects new and waiting requests and disposes idle engines immediately; callbacks already running may finish and dispose their engines on return. Await all workers before disposing the pool when shutdown must wait for them.
 
 ## Choose an OCR engine and page segmentation mode
 

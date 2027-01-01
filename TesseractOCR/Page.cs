@@ -121,7 +121,7 @@ public sealed class Page : DisposableBase
             _regionOfInterest = value;
 
             // Update region of interest in image
-            TessApi.Native.BaseApiSetRectangle(Engine.Handle, _regionOfInterest.X1, _regionOfInterest.Y1, _regionOfInterest.Width, _regionOfInterest.Height);
+            TessApi.Native.BaseApiSetRectangle(Engine.PoolSafeHandle, _regionOfInterest.X1, _regionOfInterest.Y1, _regionOfInterest.Width, _regionOfInterest.Height);
 
             // Request rerun of recognition on the next call that requires recognition
             _runRecognitionPhase = false;
@@ -216,7 +216,7 @@ public sealed class Page : DisposableBase
         get
         {
             Recognize();
-            return TessApi.BaseApiGetUTF8Text(Engine.Handle);
+            return TessApi.BaseApiGetUTF8Text(Engine.PoolSafeHandle);
         }
     }
 
@@ -231,7 +231,7 @@ public sealed class Page : DisposableBase
         Recognize();
 
         Engine.SetVariable("hocr_char_boxes", hocrCharBoxes);
-        var result = TessApi.BaseApiGetHOcrText(Engine.Handle, Number);
+        var result = TessApi.BaseApiGetHOcrText(Engine.PoolSafeHandle, Number);
 
         return useXHtml
             ? XhtmlBeginTag + result + XhtmlEndTag
@@ -459,7 +459,7 @@ public sealed class Page : DisposableBase
         get
         {
             Recognize();
-            return TessApi.Native.BaseApiMeanTextConf(Engine.Handle) / 100.0f;
+            return TessApi.Native.BaseApiMeanTextConf(Engine.PoolSafeHandle) / 100.0f;
         }
     }
 
@@ -571,7 +571,7 @@ public sealed class Page : DisposableBase
 
         var monitorHandle = new HandleRef(this, IntPtr.Zero);
 
-        if (TessApi.Native.BaseApiRecognize(Engine.Handle, monitorHandle) != Constants.False)
+        if (TessApi.Native.BaseApiRecognize(Engine.PoolSafeHandle, monitorHandle) != Constants.False)
         {
             const string message = "Recognition of image failed";
             Logger.LogInformation(message);
@@ -610,7 +610,7 @@ public sealed class Page : DisposableBase
     protected override void Dispose(bool disposing)
     {
         if (disposing)
-            TessApi.Native.BaseApiClear(Engine.Handle);
+            TessApi.Native.BaseApiClear(Engine.PoolSafeHandle);
     }
     #endregion
 }

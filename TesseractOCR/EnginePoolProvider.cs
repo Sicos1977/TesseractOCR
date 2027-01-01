@@ -87,22 +87,30 @@ public sealed class EnginePoolProvider : IDisposable
     /// <param name="languages">A plus-separated language expression.</param>
     /// <returns>A pool owned by this provider.</returns>
     /// <remarks>Language names are sorted and deduplicated before initializing Tesseract. Do not dispose the returned pool.</remarks>
-    public EnginePool GetPool(string languages)
+    public EnginePool GetPool(string languages) =>
+        GetPool(new EnginePoolConfiguration(_dataPath, languages, _engineMode));
+
+    /// <summary>Gets a shared, warmed pool for an immutable initialization configuration.</summary>
+    /// <param name="configuration">Initialization settings and file snapshots.</param>
+    /// <returns>A pool owned by this provider.</returns>
+    /// <remarks>Configurations with identical initialization inputs share a pool. Do not dispose the returned pool.</remarks>
+    public EnginePool GetPool(EnginePoolConfiguration configuration)
     {
-        var key = NormalizeLanguages(languages);
+        if (configuration == null)
+            throw new ArgumentNullException(nameof(configuration));
         lock (_sync)
         {
             if (_disposed)
                 throw new ObjectDisposedException(nameof(EnginePoolProvider));
-            if (_pools.TryGetValue(key, out var existing))
+            if (_pools.TryGetValue(configuration.Key, out var existing))
                 return existing;
 
-            var pool = new EnginePool(_dataPath, key, _logger, _engineMode, _maximumEngines);
+            var pool = new EnginePool(configuration, _logger, _maximumEngines);
             var added = false;
             try
             {
                 pool.WarmUp();
-                _pools.Add(key, pool);
+                _pools.Add(configuration.Key, pool);
                 added = true;
                 return pool;
             }
@@ -117,7 +125,7 @@ public sealed class EnginePoolProvider : IDisposable
 
     #region NormalizeLanguages
     /// <summary>Creates a stable key and engine expression for a set of language names.</summary>
-    private static string NormalizeLanguages(string languages)
+    internal static string NormalizeLanguages(string languages)
     {
         if (languages == null)
             throw new ArgumentNullException(nameof(languages));
@@ -137,9 +145,21 @@ public sealed class EnginePoolProvider : IDisposable
             if (_disposed)
                 return;
             _disposed = true;
+            var errors = new List<Exception>();
             foreach (var pool in _pools.Values)
-                pool.Dispose();
+            {
+                try
+                {
+                    pool.Dispose();
+                }
+                catch (Exception exception)
+                {
+                    errors.Add(exception);
+                }
+            }
             _pools.Clear();
+            if (errors.Count != 0)
+                throw new AggregateException("One or more engine pools could not be closed.", errors);
         }
     }
     #endregion
