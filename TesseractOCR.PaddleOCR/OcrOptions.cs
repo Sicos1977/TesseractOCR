@@ -215,5 +215,12 @@ public sealed record OcrOptions
     ///     emitted at single-character granularity rather than per-word.
     /// </summary>
     public bool ReturnSingleCharBox { get; init; }
+
+    /// <summary>
+    ///     When true, nearby detected regions with matching vertical alignment are combined
+    ///     before recognition, which can keep labels and their values on one output line.
+    ///     Disable this when adjacent columns should remain separate.
+    /// </summary>
+    public bool MergeSameLineTextBoxes { get; init; }
     #endregion
 }

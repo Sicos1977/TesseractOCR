@@ -25,6 +25,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.ML.OnnxRuntime;
 using Microsoft.ML.OnnxRuntime.Tensors;
 using SkiaSharp;
+// ReSharper disable UnusedMember.Global
 
 namespace TesseractOCR.PaddleOCR;
 
@@ -38,10 +39,12 @@ public sealed class TextClassifier : IDisposable
     ///     Fallback width for models with dynamic input dimensions.
     /// </summary>
     private const int DefaultAngleDstWidth = 192;
+
     /// <summary>
     ///     Fallback height for models with dynamic input dimensions.
     /// </summary>
     private const int DefaultAngleDstHeight = 48;
+
     /// <summary>
     ///     Number of orientation classes.
     /// </summary>
@@ -56,6 +59,7 @@ public sealed class TextClassifier : IDisposable
     ///     Pixel-space normalization means.
     /// </summary>
     private static readonly float[] MeanValues = [127.5F, 127.5F, 127.5F];
+
     /// <summary>
     ///     Inverse pixel-space normalization standard deviations.
     /// </summary>
@@ -66,6 +70,7 @@ public sealed class TextClassifier : IDisposable
     ///     Input width required by the classifier.
     /// </summary>
     private int _angleDstWidth = DefaultAngleDstWidth;
+
     /// <summary>
     ///     Input height required by the classifier.
     /// </summary>
@@ -74,11 +79,12 @@ public sealed class TextClassifier : IDisposable
     /// <summary>
     ///     Loaded classifier inference session.
     /// </summary>
-    private InferenceSession _angleNet;
+    private InferenceSession _angleNet = null!;
+
     /// <summary>
     ///     Name of the classifier input tensor.
     /// </summary>
-    private string _inputName;
+    private string _inputName = null!;
     #endregion
 
     #region Constructors
@@ -115,17 +121,12 @@ public sealed class TextClassifier : IDisposable
             // NCHW input: dims[2] is height, dims[3] is width. A dimension of -1 means
             // dynamic, in which case we keep the legacy 48x192 default.
             var dims = _angleNet.InputMetadata[_inputName].Dimensions;
-            if (dims is { Length: 4 })
-            {
-                if (dims[2] > 0) _angleDstHeight = dims[2];
-
-                if (dims[3] > 0) _angleDstWidth = dims[3];
-            }
+            if (dims is not { Length: 4 }) return;
+            if (dims[2] > 0) _angleDstHeight = dims[2];
+            if (dims[3] > 0) _angleDstWidth = dims[3];
         });
     }
-    #endregion
 
-    #region InitModel
     /// <summary>
     ///     Loads the classifier model with default session options.
     /// </summary>
@@ -140,6 +141,10 @@ public sealed class TextClassifier : IDisposable
     /// <summary>
     ///     Classifies the orientation of each crop, optionally using the majority orientation.
     /// </summary>
+    /// <param name="partImgs">The list of image crops to classify.</param>
+    /// <param name="doAngle">Whether to perform angle classification.</param>
+    /// <param name="mostAngle">Whether to use the majority orientation.</param>
+    /// <param name="preserveAspectRatio">Whether to preserve the aspect ratio during resizing.</param>
     /// <param name="cancellationToken">
     ///     Observed between crops and, via <see cref="RunOptions.Terminate" />, within each crop's own
     ///     inference. Only meaningful when <paramref name="doAngle" /> is set; the no-angle path does
@@ -158,17 +163,13 @@ public sealed class TextClassifier : IDisposable
             }
 
             // Most Possible AngleIndex
-            if (mostAngle)
-            {
-                var sum = 0;
-                foreach (var a in angles) sum += a.Index;
-                double halfPercent = angles.Length / 2.0f;
+            if (!mostAngle) return angles;
+            var sum = angles.Sum(a => a.Index);
+            double halfPercent = angles.Length / 2.0f;
 
-                var mostAngleIndex = sum < halfPercent ? 0 : 1; // All angles set to 0 or 1
-                _logger?.LogDebug("Using majority orientation {OrientationIndex} for {CropCount} crops", mostAngleIndex, angles.Length);
-                System.Diagnostics.Debug.WriteLine($"Set All Angle to mostAngleIndex({mostAngleIndex})");
-                foreach (var angle in angles) angle.Index = mostAngleIndex;
-            }
+            var mostAngleIndex = sum < halfPercent ? 0 : 1; // All angles set to 0 or 1
+            _logger?.LogDebug("Using majority orientation {OrientationIndex} for {CropCount} crops", mostAngleIndex, angles.Length);
+            foreach (var angle in angles) angle.Index = mostAngleIndex;
         }
         else
         {
@@ -189,12 +190,12 @@ public sealed class TextClassifier : IDisposable
     ///     Classifies a crop using the default preprocessing.
     /// </summary>
     public Angle GetAngle(SKBitmap src) => GetAngle(src, preserveAspectRatio: false);
-    #endregion
 
-    #region GetAngle
     /// <summary>
     ///     Classifies a crop using the specified preprocessing.
     /// </summary>
+    /// <param name="src">The source image to classify.</param>
+    /// <param name="preserveAspectRatio">Whether to preserve the aspect ratio during resizing.</param>
     /// <param name="cancellationToken">
     ///     Observed before the run and, through <see cref="RunOptions.Terminate" />, during it.
     /// </param>
@@ -226,7 +227,7 @@ public sealed class TextClassifier : IDisposable
             using (var canvas = new SKCanvas(angleImg))
             {
                 canvas.Clear(new SKColor(128, 128, 128));
-                canvas.DrawBitmap(resized, 0, 0);
+                canvas.DrawBitmap(resized, 0, 0, OcrUtils.NetworkSampling);
             }
             inputTensors = OcrUtils.SubtractMeanNormalize(angleImg, MeanValues, NormValues);
         }
@@ -252,7 +253,7 @@ public sealed class TextClassifier : IDisposable
             if (outputTensor.AsTensor<float>() is DenseTensor<float> dt)
                 outputData = dt.Buffer.Span;
             else
-                outputData = outputTensor.AsEnumerable<float>().ToArray();
+                outputData = [.. outputTensor.AsEnumerable<float>()];
 
             var angle = ScoreToAngle(outputData, AngleCols);
             angle.Time = (float)sw.ElapsedMilliseconds;

@@ -73,22 +73,24 @@ public sealed record OcrModelSet
     /// <summary>
     ///     ImageNet detector mean in pixel space.
     /// </summary>
-    private static readonly IReadOnlyList<float> ImageNetMean = Array.AsReadOnly(new[] { 0.485F * 255F, 0.456F * 255F, 0.406F * 255F });
+    private static readonly IReadOnlyList<float> ImageNetMean = Array.AsReadOnly([0.485F * 255F, 0.456F * 255F, 0.406F * 255F
+    ]);
 
     /// <summary>
     ///     ImageNet detector standard deviation in pixel space.
     /// </summary>
-    private static readonly IReadOnlyList<float> ImageNetStd = Array.AsReadOnly(new[] { 0.229F * 255F, 0.224F * 255F, 0.225F * 255F });
+    private static readonly IReadOnlyList<float> ImageNetStd = Array.AsReadOnly([0.229F * 255F, 0.224F * 255F, 0.225F * 255F
+    ]);
 
     /// <summary>
     ///     PP-OCRv6 detector mean in pixel space.
     /// </summary>
-    private static readonly IReadOnlyList<float> HalfMean = Array.AsReadOnly(new[] { 127.5F, 127.5F, 127.5F });
+    private static readonly IReadOnlyList<float> HalfMean = Array.AsReadOnly([127.5F, 127.5F, 127.5F]);
 
     /// <summary>
     ///     PP-OCRv6 detector standard deviation in pixel space.
     /// </summary>
-    private static readonly IReadOnlyList<float> HalfStd = Array.AsReadOnly(new[] { 127.5F, 127.5F, 127.5F });
+    private static readonly IReadOnlyList<float> HalfStd = Array.AsReadOnly([127.5F, 127.5F, 127.5F]);
 
     /// <summary>
     ///     Filename of the classifier shared by the presets.

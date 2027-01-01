@@ -147,9 +147,12 @@ public static class PdfImage
     private static IEnumerable<Image> RenderStream(Stream stream, int dpi, string? password, CancellationToken token, ILogger? logger)
     {
         logger?.LogDebug("Rendering PDF pages with PDFium at '{Dpi}' DPI.", dpi);
+
         using var pages = Conversion.ToImages(stream, leaveOpen: true, password: password,
             options: new RenderOptions(Dpi: dpi, WithAnnotations: true, WithFormFill: true)).GetEnumerator();
+
         var pageNumber = 0;
+
         while (true)
         {
             token.ThrowIfCancellationRequested();
@@ -171,7 +174,7 @@ public static class PdfImage
             }
 
             pageNumber++;
-            var image = RenderPage(pages.Current, dpi, pageNumber, logger);
+            var image = RenderPage(pages.Current!, dpi, pageNumber, logger);
             var transferred = false;
             try
             {

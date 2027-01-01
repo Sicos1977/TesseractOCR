@@ -342,7 +342,7 @@ public sealed class Ocr : IDisposable
         return DetectOnce(input,
             options.BoxScoreThresh, options.BoxThresh, options.UnClipRatio,
             options.DoAngle, options.MostAngle,
-            options.ReturnWordBox, options.ReturnSingleCharBox,
+            options.ReturnWordBox, options.ReturnSingleCharBox, options.MergeSameLineTextBoxes,
             options.TextScore, options.ClsThresh,
             options.ClsPreserveAspectRatio,
             options.RecMaxDegreeOfParallelism,
@@ -400,8 +400,7 @@ public sealed class Ocr : IDisposable
 
     #region DetectBoxesAsync
     /// <summary>
-    ///     Awaits a <see cref="DetectBoxes(SKBitmap, OcrOptions, CancellationToken)" /> on the
-    ///     thread pool. See the remarks on
+    ///     Awaits a <see cref="DetectBoxes(SKBitmap, OcrOptions, CancellationToken)" /> on the thread pool. See the remarks on
     ///     <see cref="DetectAsync(SKBitmap, OcrOptions, IProgress{ValueTuple{int, int}}, CancellationToken)" />
     ///     for what awaiting does and does not buy you.
     /// </summary>
@@ -462,11 +461,14 @@ public sealed class Ocr : IDisposable
         cancellationToken.ThrowIfCancellationRequested();
 
         // Map from letterboxed-image space back into the original image's space.
-        return textBoxes.Select(box => new TextBox
-        {
-            BoxPoints = input.MapToOriginal(box.BoxPoints),
-            Score = box.Score
-        }).ToArray();
+        return
+        [
+            .. textBoxes.Select(box => new TextBox
+            {
+                BoxPoints = input.MapToOriginal(box.BoxPoints),
+                Score = box.Score
+            })
+        ];
     }
     #endregion
 
@@ -674,8 +676,8 @@ public sealed class Ocr : IDisposable
     /// </summary>
     private OcrResult DetectOnce(in DetectorInput input, float boxScoreThresh,
         float boxThresh, float unClipRatio, bool doAngle, bool mostAngle,
-        bool returnWordBox, bool returnSingleCharBox, float textScore, float clsThresh,
-        bool clsPreserveAspectRatio, int recMaxDegreeOfParallelism,
+        bool returnWordBox, bool returnSingleCharBox, bool mergeSameLineTextBoxes,
+        float textScore, float clsThresh, bool clsPreserveAspectRatio, int recMaxDegreeOfParallelism,
         IProgress<(int Completed, int Total)>? progress = null,
         CancellationToken cancellationToken = default)
     {
@@ -689,6 +691,9 @@ public sealed class Ocr : IDisposable
         // step: dbNet getTextBoxes
         var textBoxes = _textDetector.GetTextBoxes(src, input.Scale, boxScoreThresh, boxThresh, unClipRatio,
             cancellationToken) ?? [];
+        if (mergeSameLineTextBoxes)
+            textBoxes = MergeSameLineTextBoxes(textBoxes);
+
         var dbNetTime = sw.ElapsedMilliseconds;
 
         // Cheapest place to abandon a page: detection is done, but the per-line stages that
@@ -831,6 +836,90 @@ public sealed class Ocr : IDisposable
             DetectTime = (float)fullDetectTime,
             StrRes = strRes.ToString()
         };
+    }
+    #endregion
+
+    #region MergeSameLineTextBoxes
+    /// <summary>
+    ///     Joins nearby detected boxes whose vertical positions indicate that they belong to the same text line.
+    /// </summary>
+    private static IReadOnlyList<TextBox> MergeSameLineTextBoxes(IReadOnlyList<TextBox> textBoxes)
+    {
+        if (textBoxes.Count < 2) return textBoxes;
+
+        var bounds = textBoxes.Select(box =>
+        {
+            var points = box.BoxPoints;
+            return (
+                Left: points.Min(point => point.X),
+                Top: points.Min(point => point.Y),
+                Right: points.Max(point => point.X),
+                Bottom: points.Max(point => point.Y));
+        }).ToArray();
+        var parents = Enumerable.Range(0, textBoxes.Count).ToArray();
+
+        int FindRoot(int index)
+        {
+            while (parents[index] != index)
+            {
+                parents[index] = parents[parents[index]];
+                index = parents[index];
+            }
+
+            return index;
+        }
+
+        for (var i = 0; i < bounds.Length; i++)
+        for (var j = i + 1; j < bounds.Length; j++)
+        {
+            var first = bounds[i];
+            var second = bounds[j];
+            var firstHeight = first.Bottom - first.Top;
+            var secondHeight = second.Bottom - second.Top;
+            var smallerHeight = Math.Min(firstHeight, secondHeight);
+            if (smallerHeight <= 0) continue;
+
+            var verticalOverlap = Math.Max(0, Math.Min(first.Bottom, second.Bottom) - Math.Max(first.Top, second.Top));
+            var maxHeight = Math.Max(firstHeight, secondHeight);
+            var horizontalGap = Math.Max(0, Math.Max(first.Left, second.Left) - Math.Min(first.Right, second.Right));
+            if (verticalOverlap / (float)smallerHeight < 0.5f ||
+                Math.Abs(first.Bottom - second.Bottom) > maxHeight * 0.5f ||
+                horizontalGap > maxHeight * 2f)
+                continue;
+
+            var firstRoot = FindRoot(i);
+            var secondRoot = FindRoot(j);
+            if (firstRoot != secondRoot)
+                parents[secondRoot] = firstRoot;
+        }
+
+        return
+        [
+            .. Enumerable.Range(0, textBoxes.Count)
+                .GroupBy(FindRoot)
+                .Select(group =>
+                {
+                    var indices = group.ToArray();
+                    var left = indices.Min(index => bounds[index].Left);
+                    var top = indices.Min(index => bounds[index].Top);
+                    var right = indices.Max(index => bounds[index].Right);
+                    var bottom = indices.Max(index => bounds[index].Bottom);
+
+                    return new TextBox
+                    {
+                        BoxPoints =
+                        [
+                            new SKPointI(left, top),
+                            new SKPointI(right, top),
+                            new SKPointI(right, bottom),
+                            new SKPointI(left, bottom)
+                        ],
+                        Score = indices.Min(index => textBoxes[index].Score)
+                    };
+                })
+                .OrderBy(box => box.BoxPoints[0].Y)
+                .ThenBy(box => box.BoxPoints[0].X)
+        ];
     }
     #endregion
 

@@ -23,14 +23,18 @@ ocr.InitModels(
 	Path.Combine(modelDirectory, "latin_PP-OCRv5_rec_mobile_infer.onnx"),
 	Path.Combine(modelDirectory, "ppocrv5_latin_dict.txt"));
 using var image = SKBitmap.Decode("scan.png");
-var result = ocr.Detect(image, RapidOcrOptions.Default with { ReturnWordBox = true });
+var result = ocr.Detect(image, RapidOcrOptions.Default with
+{
+    ReturnWordBox = true,
+    MergeSameLineTextBoxes = true
+});
 var document = result.GetHocrDocument(image.Width, image.Height);
 foreach (var word in document.Words)
 	Console.WriteLine($"{word.Text}: {word.BoundingBox} ({word.Confidence})");
 string hocr = result.ToHocr(image.Width, image.Height);
 ```
 
-The hOCR conversion uses the same `TesseractOCR.HOCR.HocrDocument` model as Tesseract. PaddleOCR and HOCR do not depend on the Tesseract engine or its native runtime. Each detected line becomes a separate text area and paragraph; these containers do not imply document layout analysis. Polygon bounds are converted to axis-aligned pixel rectangles, and word confidence is converted from 0–1 to 0–100. Enable `ReturnWordBox` and leave `ReturnSingleCharBox` disabled: the converter requires word boxes and does not synthesize character boxes, baseline, language or font information. `OcrResult` retains the original polygons. `ToHocr` also supports empty pages and throws if a nonempty line lacks word boxes.
+The hOCR conversion uses the same `TesseractOCR.HOCR.HocrDocument` model as Tesseract. PaddleOCR and HOCR do not depend on the Tesseract engine or its native runtime. Each detected line becomes a separate text area and paragraph; these containers do not imply document layout analysis. Set `MergeSameLineTextBoxes = true` to combine nearby detected regions that share vertical alignment before recognition, which can keep a label and its value together even when their text heights differ. This is a geometric heuristic and can combine neighboring columns, so leave it disabled when those must remain separate. Polygon bounds are converted to axis-aligned pixel rectangles, and word confidence is converted from 0–1 to 0–100. Enable `ReturnWordBox` and leave `ReturnSingleCharBox` disabled: the converter requires word boxes and does not synthesize character boxes, baseline, language or font information. `OcrResult` retains the original polygons. `ToHocr` also supports empty pages and throws if a nonempty line lacks word boxes.
 
 Result collections, polygon points and model-normalization values are exposed as `IReadOnlyList<T>`; use `Count` and indexing rather than array-specific APIs. This interface prevents modification through the property but does not guarantee that the underlying collection or its elements are immutable. Shared built-in model normalization presets use read-only wrappers.
 
