@@ -79,12 +79,12 @@ public sealed class TextClassifier : IDisposable
     /// <summary>
     ///     Loaded classifier inference session.
     /// </summary>
-    private InferenceSession _angleNet = null!;
+    private InferenceSession? _angleNet;
 
     /// <summary>
     ///     Name of the classifier input tensor.
     /// </summary>
-    private string _inputName = null!;
+    private string? _inputName;
     #endregion
 
     #region Constructors
@@ -219,9 +219,11 @@ public sealed class TextClassifier : IDisposable
             // the standard (pixel - 127.5) / 127.5 normalization on the whole image.
             var ratio = src.Width / (float)src.Height;
             var resizedW = Math.Min(_angleDstWidth, (int)Math.Ceiling(_angleDstHeight * ratio));
+            
             resizedW = Math.Max(resizedW, 1);
 
             var angleInfo = new SKImageInfo(_angleDstWidth, _angleDstHeight, SKColorType.Bgra8888, SKAlphaType.Opaque);
+            
             using var resized = src.Resize(new SKSizeI(resizedW, _angleDstHeight), OcrUtils.NetworkSampling);
             using var angleImg = new SKBitmap(angleInfo);
             using (var canvas = new SKCanvas(angleImg))
@@ -229,6 +231,7 @@ public sealed class TextClassifier : IDisposable
                 canvas.Clear(new SKColor(128, 128, 128));
                 canvas.DrawBitmap(resized, 0, 0, OcrUtils.NetworkSampling);
             }
+
             inputTensors = OcrUtils.SubtractMeanNormalize(angleImg, MeanValues, NormValues);
         }
         else
@@ -239,21 +242,18 @@ public sealed class TextClassifier : IDisposable
             inputTensors = OcrUtils.SubtractMeanNormalize(angleImg, MeanValues, NormValues);
         }
 
-        IReadOnlyCollection<NamedOnnxValue> inputs =
-        [
-            NamedOnnxValue.CreateFromTensor(_inputName, inputTensors)
-        ];
+        IReadOnlyCollection<NamedOnnxValue> inputs = [NamedOnnxValue.CreateFromTensor(_inputName, inputTensors)];
 
         try
         {
-            using var results = OrtRun.Run(_angleNet, inputs, cancellationToken);
+            using var results = OrtRun.Run(_angleNet!, inputs, cancellationToken);
             var outputTensor = results[0];
 
             ReadOnlySpan<float> outputData;
             if (outputTensor.AsTensor<float>() is DenseTensor<float> dt)
                 outputData = dt.Buffer.Span;
             else
-                outputData = [.. outputTensor.AsEnumerable<float>()];
+                outputData = outputTensor.AsEnumerable<float>().ToArray();
 
             var angle = ScoreToAngle(outputData, AngleCols);
             angle.Time = (float)sw.ElapsedMilliseconds;

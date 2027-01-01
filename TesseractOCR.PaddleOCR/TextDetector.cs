@@ -273,7 +273,7 @@ public sealed class TextDetector : IDisposable
         if (outputTensor.AsTensor<float>() is DenseTensor<float> dt)
             predData = dt.Buffer.Span;
         else
-            predData = [.. outputTensor.AsEnumerable<float>()];
+            predData = outputTensor.AsEnumerable<float>().ToArray();
 
         var gray8 = new SKImageInfo
         {
