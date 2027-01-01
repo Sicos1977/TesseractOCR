@@ -28,39 +28,72 @@ using TesseractOCR.Internal;
 
 namespace TesseractOCR;
 
-/// <summary>Immutable initialization settings and file snapshots for a provider-owned pool.</summary>
+/// <summary>
+///     Immutable initialization settings and file snapshots for a provider-owned pool.</summary>
 /// <remarks>
-/// Configuration files and user words are copied when this object is constructed. Only explicitly
-/// supported instance-local variables are accepted; process-global and unverified variables are rejected.
-/// Language expressions are sorted and deduplicated as in <see cref="EnginePoolProvider.GetPool(string)"/>.
+///     Configuration files and user words are copied when this object is constructed. Only explicitly
+///     supported instance-local variables are accepted; process-global and unverified variables are rejected.
+///     Language expressions are sorted and deduplicated as in <see cref="EnginePoolProvider.GetPool(string)"/>.
 /// </remarks>
 public sealed class EnginePoolConfiguration
 {
     #region Fields
+    /// <summary>
+    ///     Names of Tesseract variables supported by the engine pool configuration.
+    /// </summary>
     private static readonly HashSet<string> SupportedVariables = new(StringComparer.Ordinal)
     {
         "load_system_dawg", "load_freq_dawg", "tessedit_char_whitelist", "tessedit_char_blacklist",
         "hocr_char_boxes", "preserve_interword_spaces"
     };
+
+    /// <summary>
+    ///     The initial engine options.
+    /// </summary>
     private readonly Dictionary<string, object> _initialOptions;
+
+    /// <summary>
+    ///     Contains the configuration files.
+    /// </summary>
     private readonly byte[][] _configFiles;
+
+    /// <summary>
+    ///     The words supplied by the user.
+    /// </summary>
     private readonly byte[] _userWords;
     #endregion
 
     #region Properties
-    /// <summary>Gets the absolute traineddata directory.</summary>
+    /// <summary>
+    ///     Gets the absolute traineddata directory.
+    /// </summary>
     public string DataPath { get; }
-    /// <summary>Gets the normalized recognition languages.</summary>
+
+    /// <summary>
+    ///     Gets the normalized recognition languages.
+    /// </summary>
     public string Languages { get; }
-    /// <summary>Gets the engine mode.</summary>
+
+    /// <summary>
+    ///     Gets the engine mode.
+    /// </summary>
     public EngineMode EngineMode { get; }
-    /// <summary>Gets whether only non-debug variables are set during initialization.</summary>
+
+    /// <summary>
+    ///     Gets whether only non-debug variables are set during initialization.
+    /// </summary>
     public bool SetOnlyNonDebugVariables { get; }
+
+    /// <summary>
+    ///     Gets the key.
+    /// </summary>
     internal string Key { get; }
     #endregion
 
     #region Constructor
-    /// <summary>Snapshots initialization options, configuration files and optional UTF-8 user words.</summary>
+    /// <summary>
+    ///     Snapshots initialization options, configuration files and optional UTF-8 user words.
+    /// </summary>
     /// <param name="dataPath">Directory containing traineddata files.</param>
     /// <param name="languages">Plus-separated language expression.</param>
     /// <param name="engineMode">Tesseract engine mode.</param>
@@ -72,15 +105,21 @@ public sealed class EnginePoolConfiguration
         IEnumerable<string> configFiles = null, IDictionary<string, object> initialOptions = null,
         bool setOnlyNonDebugVariables = false, string userWords = null)
     {
-        var effectivePath = string.IsNullOrEmpty(dataPath) ? Environment.GetEnvironmentVariable("TESSDATA_PREFIX") : dataPath;
+        var effectivePath = string.IsNullOrEmpty(dataPath) 
+                ? Environment.GetEnvironmentVariable("TESSDATA_PREFIX") 
+                : dataPath;
+
         if (string.IsNullOrWhiteSpace(effectivePath))
             throw new ArgumentException("A data path or TESSDATA_PREFIX is required.", nameof(dataPath));
+
         DataPath = Path.GetFullPath(effectivePath.Trim());
         Languages = EnginePoolProvider.NormalizeLanguages(languages);
         EngineMode = engineMode;
         SetOnlyNonDebugVariables = setOnlyNonDebugVariables;
         _initialOptions = new Dictionary<string, object>(StringComparer.Ordinal);
-        byte[] words = userWords == null ? null : new UTF8Encoding(false, true).GetBytes(userWords);
+
+        var words = userWords == null ? null : new UTF8Encoding(false, true).GetBytes(userWords);
+
         if (initialOptions != null)
         {
             foreach (var option in initialOptions.OrderBy(pair => pair.Key, StringComparer.Ordinal))
@@ -94,52 +133,71 @@ public sealed class EnginePoolConfiguration
                     words = File.ReadAllBytes(path);
                     continue;
                 }
+
                 ValidateVariable(option.Key);
+
                 if (!TessConvert.TryToString(option.Value, out var value))
                     throw new ArgumentException($"Unsupported value for '{option.Key}'.", nameof(initialOptions));
+
                 ValidateValue(option.Key, value);
                 _initialOptions.Add(option.Key, value);
             }
         }
+
         if (words != null)
         {
             var text = new UTF8Encoding(false, true).GetString(words);
+
             if (text.IndexOf('\0') >= 0 || (text.Length != 0 && text[0] == '\uFEFF'))
                 throw new ArgumentException("User words must be UTF-8 without a BOM or null characters.", nameof(userWords));
         }
+
         _userWords = words;
-        _configFiles = (configFiles ?? Array.Empty<string>()).Select(ReadConfiguration).ToArray();
+        _configFiles = [.. (configFiles ?? []).Select(ReadConfiguration)];
         Key = CreateKey();
     }
     #endregion
 
     #region ReadConfiguration
-    /// <summary>Reads and validates one configuration file before it can affect native global state.</summary>
+    /// <summary>
+    ///     Reads and validates one configuration file before it can affect native global state.
+    /// </summary>
     private byte[] ReadConfiguration(string name)
     {
         if (string.IsNullOrWhiteSpace(name) || name.StartsWith("+", StringComparison.Ordinal) || name.StartsWith("-", StringComparison.Ordinal))
             throw new ArgumentException("A configuration file must have an unprefixed path or name.", nameof(name));
+
         var path = Path.Combine(DataPath, "configs", name);
+        
         if (!File.Exists(path))
             path = Path.Combine(DataPath, "tessconfigs", name);
+        
         if (!File.Exists(path))
             path = name;
+        
         var bytes = File.ReadAllBytes(path);
         var text = new UTF8Encoding(false, true).GetString(bytes);
+        
         if (text.Length > 0 && text[0] == '\uFEFF')
             throw new ArgumentException("Configuration files must be UTF-8 without a BOM.", nameof(name));
+        
         using var reader = new StringReader(text);
-        string line;
-        while ((line = reader.ReadLine()) != null)
+
+        while (reader.ReadLine() is { } line)
         {
             if (line.IndexOf('\0') >= 0 || Encoding.UTF8.GetByteCount(line) > 200)
                 throw new ArgumentException($"Configuration line in '{name}' is invalid or too long.", nameof(name));
+
             if (line.Length == 0 || line[0] == '#')
                 continue;
-            var separator = line.IndexOfAny(new[] { ' ', '\t' });
+
+            var separator = line.IndexOfAny([' ', '\t']);
+
             if (separator <= 0 || string.IsNullOrWhiteSpace(line.Substring(separator)))
                 throw new ArgumentException($"Invalid configuration line in '{name}'.", nameof(name));
+
             var variable = line.Substring(0, separator);
+            
             ValidateVariable(variable);
             ValidateValue(variable, line.Substring(separator).Trim());
         }
@@ -148,7 +206,9 @@ public sealed class EnginePoolConfiguration
     #endregion
 
     #region ValidateVariable
-    /// <summary>Rejects variables not verified to be local to an engine.</summary>
+    /// <summary>
+    ///     Rejects variables not verified to be local to an engine.
+    /// </summary>
     private static void ValidateVariable(string name)
     {
         if (name == null || !SupportedVariables.Contains(name))
@@ -157,26 +217,42 @@ public sealed class EnginePoolConfiguration
     #endregion
 
     #region ValidateValue
-    /// <summary>Rejects values that native initialization would silently ignore or truncate.</summary>
+    /// <summary>
+    ///     Rejects values that native initialization would silently ignore or truncate.
+    /// </summary>
     private static void ValidateValue(string name, string value)
     {
         if (value == null || value.IndexOf('\0') >= 0)
             throw new ArgumentException($"Invalid value for '{name}'.");
-        if (name == "tessedit_char_whitelist" || name == "tessedit_char_blacklist")
-            return;
-        if (name == "preserve_interword_spaces")
+
+        switch (name)
         {
-            if (value != "0" && value != "1")
-                throw new ArgumentException($"Variable '{name}' requires 0 or 1.");
+            case "tessedit_char_whitelist":
+            case "tessedit_char_blacklist":
+                return;
+
+            case "preserve_interword_spaces":
+            {
+                if (value != "0" && value != "1")
+                    throw new ArgumentException($"Variable '{name}' requires 0 or 1.");
+                break;
+            }
+
+            default:
+            {
+                if (value != "0" && value != "1" && !string.Equals(value, "true", StringComparison.OrdinalIgnoreCase)
+                    && !string.Equals(value, "false", StringComparison.OrdinalIgnoreCase))
+                    throw new ArgumentException($"Variable '{name}' requires a boolean value.");
+                break;
+            }
         }
-        else if (value != "0" && value != "1" && !string.Equals(value, "true", StringComparison.OrdinalIgnoreCase)
-                 && !string.Equals(value, "false", StringComparison.OrdinalIgnoreCase))
-            throw new ArgumentException($"Variable '{name}' requires a boolean value.");
     }
     #endregion
 
     #region CreateKey
-    /// <summary>Encodes every initialization input without ambiguous separators.</summary>
+    /// <summary>
+    ///     Encodes every initialization input without ambiguous separators.
+    /// </summary>
     private string CreateKey()
     {
         using var stream = new MemoryStream();
@@ -187,39 +263,52 @@ public sealed class EnginePoolConfiguration
             writer.Write((int)EngineMode);
             writer.Write(SetOnlyNonDebugVariables);
             writer.Write(_initialOptions.Count);
+
             foreach (var option in _initialOptions.OrderBy(pair => pair.Key, StringComparer.Ordinal))
             {
                 writer.Write(option.Key);
                 writer.Write((string)option.Value);
             }
+
             writer.Write(_configFiles.Length);
+            
             foreach (var file in _configFiles)
             {
                 writer.Write(file.Length);
                 writer.Write(file);
             }
+            
             writer.Write(_userWords != null);
-            if (_userWords != null)
-            {
-                writer.Write(_userWords.Length);
-                writer.Write(_userWords);
-            }
+
+            if (_userWords == null) 
+                return Convert.ToBase64String(stream.ToArray());
+
+            writer.Write(_userWords.Length);
+            writer.Write(_userWords);
         }
+
         return Convert.ToBase64String(stream.ToArray());
     }
     #endregion
 
     #region Materialize
-    /// <summary>Creates pool-owned files from the snapshots and returns native initialization inputs.</summary>
+    /// <summary>
+    ///     Creates pool-owned files from the snapshots and returns native initialization inputs.
+    /// </summary>
     internal (string Directory, string[] ConfigFiles, Dictionary<string, object> Options) Materialize()
     {
         var options = new Dictionary<string, object>(_initialOptions, StringComparer.Ordinal);
+
         if (_configFiles.Length == 0 && _userWords == null)
-            return (null, Array.Empty<string>(), options);
-        var directory = Path.Combine(Path.GetTempPath(), "TesseractOCR-pool-" + Guid.NewGuid().ToString("N"));
+            return (null, [], options);
+
+        var directory = Path.Combine(Path.GetTempPath(), $"TesseractOCR-pool-{Guid.NewGuid():N}");
+        
         Directory.CreateDirectory(directory);
+
         var files = new List<string>();
         var complete = false;
+
         try
         {
             for (var index = 0; index < _configFiles.Length; index++)
@@ -228,6 +317,7 @@ public sealed class EnginePoolConfiguration
                 files.Add(path);
                 File.WriteAllBytes(path, _configFiles[index]);
             }
+
             if (_userWords != null)
             {
                 var path = Path.Combine(directory, "user-words");
@@ -235,8 +325,10 @@ public sealed class EnginePoolConfiguration
                 File.WriteAllBytes(path, _userWords);
                 options.Add("user_words_file", path);
             }
+
             complete = true;
-            return (directory, files.Take(_configFiles.Length).ToArray(), options);
+
+            return (directory, [.. files.Take(_configFiles.Length)], options);
         }
         finally
         {
